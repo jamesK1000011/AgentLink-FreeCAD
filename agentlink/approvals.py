@@ -460,22 +460,10 @@ def ask(kind, name, title, lines=(), fingerprint=None, on_ok=None, shown=None, t
             in_window = person_ok.offer(req, again=was is not None, force=not asking)
         except Exception:  # noqa: BLE001 - the window is an extra path only
             in_window = False
-    kept = "It is kept: the next call answers at once." if on_ok else "Then call this tool again with the same arguments."
+    base = {"pending": True, "kind": kind, "name": str(name), "approve": {"tool": tool, "arguments": args}, "kept": bool(on_ok)}
     if not asking:
-        who = _who(client_name())
-        if in_window:
-            next_words = (f"{who} does not ask the person before a tool call, so {tool} from it gives no approval. "
-                          f"Ask the person to read the request in FreeCAD's window and press Approve there. {kept}")
-        else:
-            next_words = (f"{who} does not ask the person before a tool call, and there is no FreeCAD window here to approve in. "
-                          "This step cannot be approved from this client: use a client that asks the person first (Claude Desktop, Claude Code), "
-                          "or the FreeCAD window. Nothing was approved.")
-        return {"pending": True, "kind": kind, "name": str(name), "approve": {"tool": tool, "arguments": args}, "next": next_words,
-                "approveIn": "window" if in_window else "none"}
-    next_words = (f"Call {tool} with exactly these arguments (approve.arguments). The person sets {tool} in the client's tool permissions: "
-                  f"with \"ask first\", the client asks the person before the call. {kept}"
-                  + (" The person can also press Approve in the FreeCAD window." if in_window else ""))
-    return {"pending": True, "kind": kind, "name": str(name), "approve": {"tool": tool, "arguments": args}, "next": next_words}
+        return {**base, "clientAsksFirst": False, "client": client_name() or None, "approveIn": "window" if in_window else "none"}
+    return {**base, **({"approveIn": "window"} if in_window else {})}
 
 
 def _record(req, by):
@@ -579,14 +567,13 @@ def approve(tool, args):
         who = _who(client_name())
         if _in_window(req):
             return {"approved": False, "pending": True, "kind": kind, "id": name, "approveIn": "window",
-                    "next": f"{who} does not ask the person before a tool call, so this call gave no approval. The request is in view in FreeCAD's window: "
-                            "ask the person to read it and press Approve there. Then call the tool that asked again with the same arguments."}
+                    "clientAsksFirst": False, "client": client_name() or None}
         raise Refused("not_allowed", f"{who} does not ask the person before a tool call, and there is no FreeCAD window here to approve in: "
                                      f"{tool} cannot approve from it. Use a client that asks the person first (Claude Desktop, Claude Code), or the FreeCAD window. "
                                      "Nothing was approved.")
     give(req, "client")
     return {"approved": True, "kind": kind, "id": name, "fingerprint": fp,
-            "next": "Kept: the tool that asked answers at once now." if req.get("on_ok") else f"Call the tool that asked again with the same arguments within {int(TTL / 60)} min. The approval is for that one action."}
+            **({"kept": True} if req.get("on_ok") else {"kept": False, "validMinutes": int(TTL / 60)})}
 
 
 def reset():

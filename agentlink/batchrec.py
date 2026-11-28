@@ -77,20 +77,6 @@ class BatchRecord:
             self.slow = True
 
 
-# The file's own note in a batch { to } reply.
-TO_NOTE = ("Each call's whole answer is in the file (results[i].result; a call with a writeTo of its own: in that file, written here); "
-           "here: ok, a refusal's words and the health. record_read { path: the file, at: \"results.0.result\" } gives any part of it "
-           "back (results count from this part's first call, i minus start).")
-
-
-# The part of a health reading that stands from call to call: the objects
-# that were failing before the call (health.recompute.failingBefore).
-STANDING_NOTE = ("A line's health leaves out recompute.failingBefore when it is the same as in the "
-                 "last line that gave it: it is given at the first call it shows in and again only when it changes "
-                 "(\"as before\": nothing else was given). The file has the whole health of every call.")
-
-
-# Said once a conversation, not on every reply (agentlink/once.py).
 from . import once as _once  # noqa: E402
 from . import health as _health  # noqa: E402
 
@@ -106,16 +92,6 @@ def clock_start(prev, now=None):
     if isinstance(prev, dict) and not prev.get("answered") and prev.get("t0"):
         return prev["t0"]
     return now
-
-# A batch's calls run one after another, never at the same time: said once a
-# conversation on the batch's answer (local-model runs, 23 Nov: a model
-# took the calls of a batch to run in parallel).
-ORDER_NOTE = "The calls ran one at a time, in order: each call saw what the calls before it made."
-
-_once.register("batch", "order", ORDER_NOTE)
-_once.register("batch", "toNote", TO_NOTE)
-_once.register("batch", "note", TO_NOTE)
-_once.register("batch", "healthNote", STANDING_NOTE)
 
 
 def brief_verdicts(verdicts):
@@ -146,10 +122,8 @@ def to_reply(got, first, path, size, lines="all"):
     """A batch's answer as batch { to } gives it back once the whole of it
     is in the file at path: a line per call (ok, a refusal's words, the
     health verdict, a call's own file) and every other key of the answer
-    as it is — the batch's own note among them. A batch that stopped
-    before a heavy read or out of time says in its note how to go on
-    (next, notRun, heavy): that note stays as note, and the file's is
-    toNote beside it; with no note of the batch's own, note is the file's."""
+    as it is. failingBeforeCut: true when a line left out the standing
+    recompute.failingBefore."""
     only, lines, faults = lines, [], set()
     for i, r in enumerate(got.get("results") or []):
         row = {"i": first + i, "tool": r.get("tool"), "ok": bool(r.get("ok"))}
@@ -185,11 +159,7 @@ def to_reply(got, first, path, size, lines="all"):
     if counts is not None:
         short["counts"] = counts
     if cut:
-        short["healthNote"] = STANDING_NOTE
-    if isinstance(got.get("note"), str) and got["note"].strip():
-        short["toNote"] = TO_NOTE
-    else:
-        short["note"] = TO_NOTE
+        short["failingBeforeCut"] = True
     return short
 
 

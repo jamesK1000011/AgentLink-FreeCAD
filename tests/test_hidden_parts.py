@@ -69,7 +69,8 @@ class Parts(unittest.TestCase):
         """)
         self.assertEqual(out["bodies"], ["Plate"])            # the assembly is not drawn over its parts
         self.assertEqual(out["hidden"], ["Stem", "M8x25-Screw"])  # the study's helper is not a part
-        self.assertIn("hidden, so not in bodies", out["state"]["hiddenNote"].lower().replace("hidden, so", "hidden, so"))
+        self.assertEqual(out["state"]["hidden"], ["Stem", "M8x25-Screw"])
+        self.assertNotIn("hiddenNote", out["state"])
         self.assertEqual(out["state"]["assemblies"][0]["name"], "StemAssembly")
         self.assertEqual(out["state"]["assemblies"][0]["type"], "assembly")
 

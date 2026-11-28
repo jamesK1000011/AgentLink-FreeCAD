@@ -76,7 +76,7 @@ EXPECT = {
     ("import_file", "an STL as a mesh"): {"format": "stl", "count": 1},
     ("import_file", "a JT where the reader is left out"): ["refused", "unavailable", "JT needs FreeCAD's JtReader, which this build leaves out: export STEP from the program that made it."],
     ("import_file", "an SVG of many paths"): {"format": "svg", "count": 14, "more": "9 more (14 Part::Feature): doc_list or session_state lists them all."},
-    ("import_file", "a glTF by FreeCAD's own reader"): {"format": "gltf", "read": {"reader": "FreeCAD's glTF reader (Import)"}, "count": 1},
+    ("import_file", "a glTF by FreeCAD's own reader"): {"format": "gltf", "read": {"reader": "Import"}, "count": 1},
     ("export", "one body, STEP"): {"objects": ["Block"], "format": "step", "verify": {"volume": 1000.0, "volumeDiff": 0.0, "solids": 1, "faces": 6}},
     ("export", "a mesh, as it is"): {"objects": ["Scan"], "meshes": ["Scan"], "format": "stl", "verify": {"triangles": 12, "trianglesWritten": 12, "closed": True, "volume": 1000.0}},
     ("export", "a mesh as STEP"): ["refused", "invalid_input", "Scan: a mesh, written as stl, obj, 3mf, ply, off, wrl, x3d, glb, gltf, dae — not STEP. For STEP, import_file the mesh again with "

@@ -615,17 +615,12 @@ def report(days=7, where=None, top=12):
     out = {"days": days, "calls": t["calls"], "tokens": t["tokens"] + list_tok, "callTokens": t["tokens"], "toolListTokens": list_tok,
            "imageTokens": t["imageTokens"], "errors": t["errors"] + amended, "perDay": sorted(per_day.values(), key=lambda x: x["day"]),
            "sessions": len(sessions), "topTools": t["byTool"][:top],
-           "note": "Estimates from what passed through Agent Link (text at ~3.5 characters a token, pictures at width × height / 750): where the cost goes, not your AI client's own count. The tool list is paid at each session's start; your plan's usage page has the real totals."}
-    tips = []
-    if out["tokens"] and list_tok > 0.3 * out["tokens"]:
-        tips.append("The tool list is over a third of it: fewer groups listed (tool_groups disable) cuts every session's start.")
-    if t["tokens"] and t["imageTokens"] > 0.4 * t["tokens"]:
-        tips.append("Pictures are over 40 %: smaller ones (view_snapshot width) or inline: false where a file will do.")
+           "estimate": {"charsPerToken": 3.5, "imagePixelsPerToken": 750}}
+    out["toolListShare"] = round(list_tok / out["tokens"], 2) if out["tokens"] else 0
+    out["imageShare"] = round(t["imageTokens"] / t["tokens"], 2) if t["tokens"] else 0
     big = [b for b in t["byTool"] if b["calls"] and b["tokens"] / b["calls"] > 4000]
     if big:
-        tips.append("Large answers: " + ", ".join(f"{b['tool']} (~{b['tokens'] // b['calls']} a call)" for b in big[:4]) + " — ask for less (detail: false, a filter, a range).")
-    if tips:
-        out["tips"] = tips
+        out["largeAnswers"] = [{"tool": b["tool"], "tokensPerCall": b["tokens"] // b["calls"]} for b in big[:4]]
     return out
 
 
@@ -772,8 +767,7 @@ def log_report(days=7, where=None, jobs=8, watchdog=True):
            "answers": {"bytes": sum(r.get("bytes", r.get("out", 0)) for r in calls), "tokens": sum(r.get("tok", est_tokens(r.get("out", 0))) for r in calls),
                        "largestByTool": dict(sorted(big.items(), key=lambda x: -x[1])[:5])},
            "pictures": {"count": sum(r["imgs"] for r in pics), "bytes": sum(r.get("imgBytes", 0) for r in pics), "tokens": sum(r.get("img", 0) for r in pics)},
-           "lastJobs": jl,
-           "note": "From the usage log on this side (~/AgentLink/usage). No file contents, arguments or geometry are kept. Tokens are estimates."}
+           "lastJobs": jl}
     out["versions"] = [json.loads(v) for v in out["versions"]]
     for j in job_rows.values():
         out["modes"][j.get("mode") or "?"] = out["modes"].get(j.get("mode") or "?", 0) + 1
@@ -815,5 +809,12 @@ def text(r):
     lines += [f"Last {r['days']} days: {r['calls']} calls, ~{_k(r['tokens'])} tokens (tool lists ~{_k(r['toolListTokens'])}, pictures ~{_k(r['imageTokens'])}).", ""]
     lines += [f"{d['day']}: {d['calls']} calls, ~{_k(d['tokens'])}" for d in r.get("perDay", [])[-7:]]
     lines += ["", "Most costly tools:"] + [f"  {b['tool']}: {b['calls']} calls, ~{_k(b['tokens'])}" for b in r.get("topTools", [])[:8]]
-    lines += [""] + r.get("tips", []) + ["", r.get("note", "")]
+    tips = []
+    if r.get("toolListShare", 0) > 0.3:
+        tips.append("The tool list is over a third of it: fewer groups listed (tool_groups disable) cuts every session's start.")
+    if r.get("imageShare", 0) > 0.4:
+        tips.append("Pictures are over 40 %: smaller ones (view_snapshot width) or inline: false where a file will do.")
+    if r.get("largeAnswers"):
+        tips.append("Large answers: " + ", ".join(f"{b['tool']} (~{b['tokensPerCall']} a call)" for b in r["largeAnswers"]) + " — ask for less (detail: false, a filter, a range).")
+    lines += [""] + tips + ["", "Estimates from what passed through Agent Link (text at ~3.5 characters a token, pictures at width x height / 750): where the cost goes, not your AI client's own count. The tool list is paid at each session's start; your plan's usage page has the real totals."]
     return "\n".join(lines)

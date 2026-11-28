@@ -165,7 +165,7 @@ class FixedJointFollowsTheLcs(unittest.TestCase):
         self.assertEqual(len(got), 1, got)
         self.assertTrue(got[0]["red"])
         self.assertIn("but the fixed joint Hold on LCS_A did not follow: Hold frames 0.0 mm, 90.0 degrees apart", got[0]["line"])
-        self.assertIn("asm_joint_remove Hold, then asm_joint again", got[0]["todo"])
+        self.assertNotIn("todo", got[0])
 
     def test_frames_that_meet_move_nothing(self):
         got = child(LCS, '''

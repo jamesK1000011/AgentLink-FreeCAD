@@ -32,9 +32,6 @@ SHOT_SETTLE_MS = 40  # a shot with a dialog or menu up: its layout and paint eve
 MAX_NOTCHES = 50
 MAX_TEXT = 2000
 ANSWER_MAX = 3000    # characters of the answer's text
-# Said with "open" in an answer: what still holds the window, and how to close it.
-OPEN_NOTE = ("A menu or dialog is still open and holds the window: more gui_input steps act inside it ({menu_item: \"text\"}, "
-             "{item: {text}} in a drop-down list, {key: \"Escape\"}), dialog_answer presses a dialog's button, gui_unstick closes it.")
 BUTTONS = ("left", "right", "middle")
 MODIFIERS = ("shift", "ctrl", "alt", "meta")
 TARGETS = ("view", "view_world", "widget", "window", "tab", "item", "menu_item")
@@ -1350,7 +1347,7 @@ class Run:
         except Exception:
             sub = None
         if sub is not None:
-            hit["menu"] = "submenu opened"
+            hit["menu"] = "submenuOpened"
             return
         if fired:
             hit["menu"] = "clicked"
@@ -1363,13 +1360,13 @@ class Run:
                     return
             if getattr(self, "menu_fired", None) is False:
                 self._trigger(menu, act)
-            hit["menu"] = "picked with Return (the click did not take)"
+            hit["menu"] = "pickedWithReturn"
             return
         if fired is False:
             # The click closed the menu and ran nothing: the item is run
             # as the menu runs it (live 82).
             if self._trigger(menu, act):
-                hit["menu"] = "item run (the click closed the menu and did not run it)"
+                hit["menu"] = "itemRun"
                 return
         hit["menu"] = "clicked"
 
@@ -1686,16 +1683,16 @@ class Run:
         try:
             menu.popup(b.mapToGlobal(self.qt.QtCore.QPoint(0, b.height())))
         except Exception as e:
-            out.setdefault("hit", {})["menu"] = f"not opened ({type(e).__name__}: {e})"[:120]
+            out.setdefault("hit", {}).update(menu="notOpened", error=f"{type(e).__name__}: {e}"[:120])
             return
         self.pump(MOVE_GAP_MS)
         hit = out.setdefault("hit", {})
         if self.app().activePopupWidget() is menu:
-            hit["menu"] = "opened (popup: the click alone opened none)"
+            hit["menu"] = "popupOpened"
             out["menu"] = menu_items(menu, 20)
             self._tell(self.open_info())
         else:
-            hit["menu"] = "not opened: no menu came to the front"
+            hit["menu"] = "notOpened"
 
     def _arrow_part(self, w, x):
         """True when x falls on a MenuButtonPopup tool button's own arrow."""
@@ -2131,7 +2128,7 @@ class Run:
         after = self._check_state(view, ix)
         hit = out.setdefault("hit", {})
         if before is None and after is None:
-            hit["check"] = "not checkable"
+            hit["check"] = "notCheckable"
             return
         if after != before:
             hit["check"] = "clicked"
@@ -2140,7 +2137,7 @@ class Run:
             new = _enum(Qt, "CheckState", "Unchecked" if before == checked else "Checked")
             view.model().setData(ix, new, _enum(Qt, "ItemDataRole", "CheckStateRole"))
             after = self._check_state(view, ix)
-            hit["check"] = "set through the model (the click on its box did not take)"
+            hit["check"] = "setThroughModel"
         hit["checked"] = after == _int(_enum(Qt, "CheckState", "Checked"))
 
     def _step(self, st, out):
@@ -2478,7 +2475,7 @@ class Run:
             except Exception:
                 pass
 
-    def answer(self, steps, note=None, open_=None):
+    def answer(self, steps, open_=None):
         out = {"steps": steps}
         if self.as_:
             out["as"] = self.as_
@@ -2488,9 +2485,6 @@ class Run:
             out["shots"] = len(self.shots)
         if open_:
             out["open"] = open_
-            note = (note + " " if note else "") + OPEN_NOTE
-        if note:
-            out["note"] = note
         return cap_answer(out)
 
     def _go(self):

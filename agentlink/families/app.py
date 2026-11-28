@@ -362,14 +362,14 @@ def restart_plan(docs, changed, rule, mine, discard=False):
 def _carry_settings(app):
     """Run the other release headless to copy this one's settings and
     add-ons into its versioned folders (and, on a Mac, turn off the pop-up
-    notifications that hang 1.1.3 there); says what it did."""
+    notifications that hang 1.1.3 there); returns what it did as a record."""
     import platform
     import subprocess
 
     bin_ = os.path.join(app, "Contents", "Resources", "bin")
     cmd = next((os.path.join(bin_, n) for n in ("freecadcmd", "FreeCADCmd") if os.path.exists(os.path.join(bin_, n))), None)
     if cmd is None:
-        return "no FreeCADCmd in " + app + ": its first start asks about settings itself"
+        return {"carried": "noCommand", "app": app}
 
     def run(code):
         try:
@@ -381,10 +381,14 @@ def _carry_settings(app):
         return (m.group(1), m.group(2)) if m else (None, out.strip()[-300:] or "no answer")
 
     kind, what = run(_MIGRATE)
-    said = {"migrated": "settings and add-ons copied: " + what, "already": "it has its own settings already: " + what, "unversioned": "it shares this one's settings folder"}.get(kind, "not carried over: " + what)
+    said = {"carried": {"migrated": "copied", "already": "alreadyOwn", "unversioned": "sharedFolder"}.get(kind, "notCarried")}
+    if kind != "unversioned":
+        said["detail"] = what
     if platform.system() == "Darwin":
         q, w = run(_QUIET)
-        said += "; pop-up notifications off (they hang 1.1.3 on this macOS)" if q == "quiet" else "; pop-up notifications NOT turned off: " + w
+        said["notifications"] = "off" if q == "quiet" else "notOff"
+        if q != "quiet":
+            said["notificationsDetail"] = w
     return said
 
 
@@ -1080,7 +1084,7 @@ def tools(session):
 
             app = QtWidgets.QApplication.instance()
         QtCore.QTimer.singleShot(300, app.quit)
-        return {"restarting": True, "saved": saved, "reopens": reopen, **({"keptInPlace": kept} if kept else {}), **({"fromCopies": [c["label"] for c in copied]} if copied else {}), **({"discarded": dropped} if dropped else {}), **({"app": bundle, "settings": migrated} if target else {}), "note": "FreeCAD quits and opens again in a few seconds with these documents, its link on by itself. Each call meanwhile waits for it, up to 45 s, and never goes to the hidden FreeCAD. The agent works in its document of before."}
+        return {"restarting": True, "saved": saved, "reopens": reopen, **({"keptInPlace": kept} if kept else {}), **({"fromCopies": [c["label"] for c in copied]} if copied else {}), **({"discarded": dropped} if dropped else {}), **({"app": bundle, "settings": migrated} if target else {}), "waitLimitSeconds": 45}
 
     def app_install(a):
         """Install another FreeCAD release beside this one (a Mac): started
@@ -1106,14 +1110,14 @@ def tools(session):
                 return got
             said = _carry_settings(app)
             subprocess.Popen(["/usr/bin/open", "-a", app], start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env=_clean_env())
-            return {"opening": app, "settings": said, "note": "Its window opens in a few seconds; its link comes on by itself once Agent Link is among its add-ons."}
+            return {"opening": app, "settings": said}
         version = a.get("version")
         if not version:
             if cur is None:
-                return {"state": "none", "running_version": ".".join(FreeCAD.Version()[:3]), "next": "app_install { version: \"1.1.3\" } (or \"latest\")"}
+                return {"state": "none", "running_version": ".".join(FreeCAD.Version()[:3]), "installed": False}
             out = dict(cur)
             if cur.get("state") == "installed":
-                out["next"] = "app_restart { app: \"%s\" } opens it, settings and add-ons carried over" % cur.get("app")
+                out["restartApp"] = cur.get("app")
             elif cur.get("state") not in ("failed",) and not running:
                 out["state"] = "stopped"
             return out
@@ -1135,7 +1139,7 @@ def tools(session):
             os.remove(state)
         log = open(os.path.join(_INSTALL_DIR, "install.log"), "w")
         p = subprocess.Popen([py, "-I", job, version, state], start_new_session=True, stdout=log, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL)
-        return {"started": True, "pid": p.pid, "version": version, "note": "Downloading FreeCAD's official disk image from its GitHub release, SHA-256 checked against the release's; the FreeCAD.app there now is kept under its version's name. app_install with no arguments follows it (a few minutes)."}
+        return {"started": True, "pid": p.pid, "version": version}
 
     def pref_import(a):
         """Merge another settings file (the release before this one's, by
@@ -1190,7 +1194,7 @@ def tools(session):
                         shutil.copy2(os.path.join(old_mac, n), os.path.join(new_mac, n))
                         copied.append(n)
         _settings_changed("pref_import", "BaseApp/Preferences", f"import {os.path.basename(src)}", None, f"{len(merged)} groups")
-        return {"from": src, "groups": merged, **({"settings": settings} if settings is not None else {}), "backup": backup if os.path.exists(backup) else None, "kept": {"/".join(k): v for k, v in keep.items()}, "macros": copied, **({"guardedKept": put_back} if put_back else {}), "note": "Merged: the file's values win, this one's other settings stay — except the guarded ones (what an agent may do, extension repositories, the macro folder, program paths), which stay as they were. Some (theme, toolbars) show after app_restart. To undo, the backup is a whole settings file: a merge of it puts back the values it held but leaves keys the import added."}
+        return {"from": src, "groups": merged, **({"settings": settings} if settings is not None else {}), "backup": backup if os.path.exists(backup) else None, "kept": {"/".join(k): v for k, v in keep.items()}, "macros": copied, **({"guardedKept": put_back} if put_back else {})}
 
     return [
         Tool("app_install", "Install another FreeCAD release next to this one on a Mac. version: \"1.1.3\", \"latest\", from FreeCAD's GitHub release; the tool checks SHA-256. The "
@@ -1198,12 +1202,13 @@ def tools(session):
                             "reads its state (downloading … installed | failed) and the path of the app. Then app_restart { app } switches the window over. With the window closed, "
                             "open: an .app carries settings over and opens it. On systems other than macOS, the tool refuses. Ask the person before you install. "
                             "An install and open need the person's approval: the first call answers pending with the approve_code arguments. Call approve_code with them, "
-                            "then call again. A release older than the running one is shown as older. open takes only a FreeCAD app in /Applications or ~/Applications.",
+                            "then call again. Answer: started, pid, version; with no arguments: state (none | downloading … | installed | failed | stopped), installed false when no install ran, restartApp (the app path once installed); with open: opening, settings (carried, detail, notifications). The download is FreeCAD's official disk image from its GitHub release, SHA-256 checked; it takes a few minutes. A release older than the running one is shown as older. open takes only a FreeCAD app in /Applications or ~/Applications.",
              obj({"version": {"type": "string"}, "open": {"type": "string"}}), app_install, changes=False),
         Tool("pref_import", "Bring settings over from another settings file. By default: the user.cfg of the release before this one (after a FreeCAD upgrade). Or path. The tool "
                             "merges them in, and the values of the file win. It first copies this FreeCAD's settings to a backup (answer: backup). The guarded settings stay as "
-                            "they were. It also copies macros that the new release does not have (macros: false does not). Answer: from, groups, settings (how many values came in), backup, macros, guardedKept. Some "
-                            "(theme, toolbars) show after app_restart.",
+                            "they were. It also copies macros that the new release does not have (macros: false does not). Answer: from, groups, settings (how many values came in), backup, macros, guardedKept. Guarded settings (what an agent may do, extension repositories, the macro folder, "
+                            "program paths) stay as they were. Some (theme, toolbars) show after app_restart. To undo, the backup is a whole settings file: a merge of it puts back "
+                            "the values it held but leaves keys the import added.",
              obj({"path": {"type": "string"}, "macros": {"type": "boolean"}}), pref_import),
         Tool("app_restart", "Quit this FreeCAD window and open it again, with the same documents. Use it for new add-on code, a theme, or a setting that needs a restart. Window "
                             "only. The call answers first. Then FreeCAD quits about 0.3 s later, and is back in a few seconds with its link on automatically. Each call made during "
@@ -1217,7 +1222,8 @@ def tools(session):
                             "tells you to use doc_save on them first. discard: true drops the never-saved documents instead. A task panel or sketch left open is not carried over. "
                             "app: the path of another FreeCAD .app (one that app_install put there). It opens that release instead. It must first pass the smoke test with these "
                             "add-ons. Else the tool refuses, and the window stays as it is. The tool carries this release's settings and add-ons into its folders. Answer: "
-                            "restarting true, saved (documents written), reopens (what will open again), keptInPlace, fromCopies, discarded, app and settings (with app), note. Use "
+                            "restarting true, saved (documents written), reopens (what will open again), keptInPlace, fromCopies, discarded, app and settings (with app: carried, "
+                            "detail, notifications), waitLimitSeconds. The agent's calls never go to the hidden FreeCAD meanwhile. Use "
                             "it only when a restart is necessary. After it, every open task panel, the undo history and the selection are gone. For a window that no longer answers "
                             "at all, use app_force_restart, not this tool.",
              obj({"discard": {"type": "boolean"}, "app": {"type": "string"}, "save": {"type": "string", "enum": ["agent", "none", "all"]}}), app_restart),

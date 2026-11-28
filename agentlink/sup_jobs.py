@@ -136,15 +136,11 @@ class Jobs:
         now = self.clock() if now is None else now
         secs = int(now - j["started"])
         b = j.get("behind")
+        out = {"job": jid, "tool": j["tool"], "status": "running", "running": secs, "reason": "noWait" if secs < 1 else "time"}
         if b:
-            where = f"It waits behind {b['tool']}" + (f" ({b['job']})" if b.get("job") else "") + ", which still runs in FreeCAD; it runs after that."
-        else:
-            where = "It goes on in FreeCAD."
-        first = (f"{j['tool']} started as {jid}; this answer does not wait for it." if secs < 1 else
-                 f"{j['tool']} has no answer after {secs} s, so it moved to the background as {jid}.")
-        return {"job": jid, "tool": j["tool"], "status": "running", "running": secs,
-                "note": f"{first} {where} Nothing was stopped.",
-                "next": f"job_status {{ job: \"{jid}\", wait: 25 }} gives its answer. Calls sent meanwhile wait their turn behind it."}
+            out["behind"] = {"tool": b["tool"], **({"job": b["job"]} if b.get("job") else {})}
+        out["next"] = f"job_status {{ job: \"{jid}\", wait: 25 }}"
+        return out
 
     # ---- job_status ---------------------------------------------------------------------
 
@@ -156,7 +152,7 @@ class Jobs:
         out = {"job": j["job"], "tool": j["tool"], "status": j["status"]}
         if j["status"] == "running":
             out["running"] = round(now - j["started"], 1)
-            out["next"] = f"job_status {{ job: \"{j['job']}\", wait: 25 }} waits for it and gives its answer."
+            out["next"] = f"job_status {{ job: \"{j['job']}\", wait: 25 }}"
         else:
             out["took"] = round(max(0.0, (j.get("finished") or now) - j["started"]), 1)
         return out
@@ -195,15 +191,13 @@ class Jobs:
     def stop_words(self, j):
         """job_status { job: "call-N", stop: true } (fault 89). A call-N job
         runs on FreeCAD's own thread: nothing is injected there, so it cannot
-        stop in the middle. The words say so, and the next steps."""
+        stop in the middle. The record says so, with the next calls."""
         if j["status"] != "running":
-            return f"Nothing to stop: the call is {j['status']}."
+            return {"state": "notRunning", "jobState": j["status"]}
         cp = checkpoint_since(j["started"])
-        lost = (f"The checkpoint {cp} from before the call is kept: tool_find {{ query: \"restore checkpoint\" }} finds the tool that goes back to it."
-                if cp else "Unsaved work in FreeCAD is lost. tool_find { query: \"recover documents\" } finds a tool that lists the copies FreeCAD kept.")
-        return (f"{j['tool']} ({j['job']}) runs on FreeCAD's own thread, so it cannot stop in the middle. Nothing was stopped. "
-                f"job_status {{ job: \"{j['job']}\", wait: 25 }} waits for it; "
-                f"app_force_restart stops FreeCAD and starts it again. {lost}")
+        return {"state": "cannotStop", "tool": j["tool"], "job": j["job"],
+                **({"checkpoint": cp} if cp else {"unsavedWorkLost": True}),
+                "next": [f"job_status {{ job: \"{j['job']}\", wait: 25 }}", "app_force_restart"]}
 
     def _prune(self):
         now = self.clock()

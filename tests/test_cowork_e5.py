@@ -166,19 +166,19 @@ class BatchRollbackKeepsThePersonsStep(unittest.TestCase):
         body = got["body"]
         self.assertEqual(body["undone"], 1, body)
         self.assertEqual(body["result"], "partial")
-        self.assertIn("history_restore to the agent checkpoint goes back without your step", body["rollbackNote"])
-        self.assertIn("Pocket", body["rollbackNote"])
+        self.assertEqual(body["foreignStep"], "Pocket")
+        self.assertEqual(body["agentSteps"], 2)
         self.assertEqual(got["stack"], ["Pocket", "probe_change", "earlier"])
 
     def test_no_foreign_step_rolls_back_whole(self):
         got = run_case("clean")
         body = got["body"]
         self.assertEqual((body["undone"], body["result"]), (2, "rolled_back"), body)
-        self.assertNotIn("rollbackNote", body)
+        self.assertNotIn("foreignStep", body)
         self.assertEqual(got["stack"], ["earlier"])
         # The calls before the refusal say they were taken back (22 Nov).
         self.assertTrue(all(r.get("takenBack") for r in body["results"] if r.get("ok")))
-        self.assertIn("Taken back: probe_change", body["takenBackNote"])
+        self.assertEqual(body["takenBackCalls"], ["probe_change", "probe_change"])
 
 
 # ---- #8: the hold -----------------------------------------------------------------------------

@@ -23,7 +23,7 @@ from agentlink import resultline as rl  # noqa: E402
 OLD = (0, 40, 0, 20, 0, 5)
 
 # The other keys of each answer (the answers' own, agentlink/data/tools.json and agentlink/tools.py).
-FEATURE_KEYS = {"feature", "type", "valid", "body", "solid", "volume", "volumeChange", "faces", "solids", "box", "bounds", "added", "removed", "beyond",
+FEATURE_KEYS = {"validNotChecked", "feature", "type", "valid", "body", "solid", "volume", "volumeChange", "faces", "solids", "box", "bounds", "added", "removed", "beyond",
                 "opens", "where", "profiles", "fills", "changed", "stored", "bodyPlacement", "containerPlacement", "boxNote", "health", "notGiven"}
 DRESSUP_KEYS = FEATURE_KEYS | {"on"}
 SKETCH_ADD_KEYS = {"sketch", "added", "state", "constraints", "constraintList", "dims", "dimsNote", "notGiven", "ids", "kind"}

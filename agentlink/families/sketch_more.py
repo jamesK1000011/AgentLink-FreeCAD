@@ -366,7 +366,6 @@ def attach_edge(doc, sk, b, a):
     out = {"sketch": sk.Label, "on": what, "mode": mode, "support": what}
     if changed:
         out["repaired"] = changed
-        out["note"] = f"{sk.Label} now names {', '.join(changed)} by number: the same element as before if the object's edges kept their order. sketch_state and the body's health show the result."
     try:
         out["at"] = round(float(sk.MapPathParameter), 4)
     except Exception:

@@ -105,7 +105,7 @@ class NothingRefusedThatFreeCADKept(unittest.TestCase):
         ''')
         self.assertIs(got[0], False)
         self.assertIsInstance(got[1], dict)  # the fact is the answer's valid: false, not a sentence
-        self.assertEqual(got[2], "not checked: the shape has 5000 faces, and the check runs for 3000 at most")  # a limit that is used is said
+        self.assertEqual(got[2], {"notChecked": {"faces": 5000, "limit": 3000}})  # a limit that is used is said
         self.assertIsNone(got[3])
 
     def test_freecads_error_is_passed_with_measured_facts_only(self):
@@ -275,7 +275,7 @@ class BlindfoldGaps(unittest.TestCase):
         ''')
         self.assertEqual(got[0], {"AttachmentSupport": "Pad: Face3", "MapMode": "FlatFace", "MapReversed": False,
                                   "AttachmentOffset": {"at": [1.0, 2.0, 0.0], "axis": [0.0, 0.0, 1.0], "angle": 0.0},
-                                  "setBy": "Agent Link set AttachmentOffset (a face sketch is lined up with the world). FreeCAD's own value is the identity."})
+                                  "setBy": {"AttachmentOffset": "a face sketch is lined up with the world"}})
         self.assertNotIn("setBy", got[1])
         self.assertIn('"attachment": "=attachment(sk, wrote)"', json.dumps(entries()["sketch_new"]["answer"]))
 
@@ -369,7 +369,7 @@ class OpinionOut(unittest.TestCase):
         body = types.SimpleNamespace(Label="Body", Group=[base] + frees)
         print(json.dumps(pc.used_sketch_note(base, body, "sketch_add")))
         ''')
-        self.assertEqual(got, "Base is used by Pad, so this change also changes Pad. Body also has sketches that no feature uses: Free4, Free3, Free2 and 2 more.")
+        self.assertEqual(got, {"sketch": "Base", "usedBy": ["Pad"], "profileOf": ["Pad"], "unusedSketches": {"body": "Body", "sketches": ["Free4", "Free3", "Free2"], "more": 2}})
 
 
 class HealthIsWhatFreeCADReports(unittest.TestCase):
@@ -418,7 +418,7 @@ class HealthIsWhatFreeCADReports(unittest.TestCase):
         f = source("fastpath.py")
         for gone in ('"clean"', "not clean", "check ok"):
             self.assertNotIn(gone, f, gone)
-        self.assertIn('"health: no fault in the readings of the calls"', f)
+        self.assertNotIn("no fault in the readings", f)
 
     def test_lines_refused_keeps_calls_with_a_recompute_error(self):
         from agentlink import batchrec
@@ -485,7 +485,7 @@ class LimitsAndRewritesAreSaid(unittest.TestCase):
         a = {"kind": "circle", "centre": [1, 2]}
         said = protocol.check_input(schema, a, "sketch_add")
         self.assertEqual(a, {"kind": "circle", "center": [1, 2]})
-        self.assertEqual(said, ["centre as center"])
+        self.assertEqual(said, [{"given": "centre", "as": "center"}])
 
     def test_a_cut_list_says_how_many_are_left_out(self):
         from agentlink import options
@@ -554,8 +554,8 @@ class MeasuredFactsCorrected(unittest.TestCase):
         change = pc.used_change(sk, mark)
         print(json.dumps([change, pc.used_sketch_note(sk, body, "sketch_add", change)]))
         ''')
-        self.assertEqual(got[0], "Body is not recomputed yet (its features are Touched), so its change is not measured here.")
-        self.assertEqual(got[1], "Note: Base is the profile of Pad. " + got[0])
+        self.assertEqual(got[0], {"body": "Body", "measured": False, "reason": "notRecomputed"})
+        self.assertEqual(got[1], {"sketch": "Base", "usedBy": ["Pad"], "profileOf": ["Pad"], "change": got[0]})
 
 
 class HubFactsOfTheBrief(unittest.TestCase):
@@ -723,10 +723,10 @@ class ReviewFixes(unittest.TestCase):
                   {"recompute": "ok", "fault": True, "window": {"dialog": "Missing link"}}):
             self.assertEqual(json.loads(fastpath._health_words({"health": h})), h, h)
         self.assertIsNone(fastpath._health_words({"health": {"recompute": "ok", "fault": False, "shapes": [{"object": "Body", "valid": True, "closed": True, "solids": 1}]}}))
-        run = types.SimpleNamespace(calls=1, made=[], health_bad=1)
-        self.assertIn("health: a fault or no reading after 1 call (warnings)", fastpath._summary(run, True, 0.1, None, None))
+        run = types.SimpleNamespace(calls=1, made=[], health_bad=1, health_first={"step": "calls.0", "tool": "pd_pad", "health": {"fault": True}})
+        self.assertEqual(fastpath._summary(run, True, 0.1, None, None), {"ran": 1, "seconds": 0.1, "healthFaults": 1, "healthFirst": run.health_first})
         run.health_bad = 0
-        self.assertTrue(fastpath._summary(run, True, 0.1, None, None).endswith("health: no fault in the readings of the calls"))
+        self.assertEqual(fastpath._summary(run, True, 0.1, None, None), {"ran": 1, "seconds": 0.1, "healthFaults": 0})
         self.assertNotIn("no recompute error", source("fastpath.py"))
 
     def test_a2_nothing_is_said_only_when_the_state_pass_ran(self):
@@ -746,7 +746,7 @@ class ReviewFixes(unittest.TestCase):
         cut = sketch.cross_words(names, lambda i, j: (0, 0))
         print(json.dumps([len(every), len(cut), cut[-1]]))
         ''')
-        self.assertEqual(got, [10, 5, "and 6 more loops that meet"])
+        self.assertEqual(got, [10, 5, {"more": 6}])
         src = source("families", "sketch.py")
         self.assertIn("return cross_words([name(w) for w in loops], meet, cap=None)", src)
         self.assertIn('out["wiresMeet"] = len(cross)  # every pair that meets', src)
@@ -878,7 +878,7 @@ class ReviewFixes(unittest.TestCase):
         print(json.dumps([sketch.by_default({"kind": "parabola", "vertex": [0, 0], "focal": 3, "construction": False}), held]))
         ''')
         self.assertEqual(got[0], {"rotation": 0, "from": -6.0, "to": 6.0})
-        self.assertEqual(got[1], 'The document\'s recompute is held (a batch with build: "end"), so the change of Body is not measured here.')
+        self.assertEqual(got[1], {"body": "Body", "measured": False, "reason": "recomputeHeld"})
 
 
 class LiveProof1127(unittest.TestCase):
@@ -921,7 +921,7 @@ class LiveProof1127(unittest.TestCase):
         one = sketch.cross_words(["circle 0", "circle 1"], lambda i, j: (10, 0))
         print(json.dumps([two, one]))
         ''')
-        self.assertEqual(got, [["circle 0 meets circle 1 at (4, 9.165) and (4, -9.165)"], ["circle 0 meets circle 1 at (10, 0)"]])
+        self.assertEqual(got, [[{"loops": ["circle 0", "circle 1"], "at": [[4.0, 9.165], [4.0, -9.165]]}], [{"loops": ["circle 0", "circle 1"], "at": [[10.0, 0.0]]}]])
         src = source("families", "sketch.py")
         self.assertIn("found += [v.Point for v in a.section(b).Vertexes]", src)
         for key in ('out["openEnds"] = gaps', 'out["branches"] = branches', 'out["meets"] = cross', 'st["moved"] = words'):
@@ -1127,7 +1127,7 @@ class QaS1127e(unittest.TestCase):
         pdc = source("families", "pd_common.py")
         body = pdc[pdc.index("def profile_results"):pdc.index("\ndef ", pdc.index("def profile_results") + 5)]
         self.assertIn("hole_d is not None", body)
-        self.assertIn("drilled {hit.Volume:.4g} mm³", body)
+        self.assertIn('"result": "drilled"', body)
         self.assertLess(body.index("hole_d is not None"), body.index("whole = f.Area"))
 
     def test_4_part_boolean_lists_the_inputs_left_in_the_document(self):
@@ -1152,8 +1152,8 @@ class QaS1127e(unittest.TestCase):
         f2 = types.SimpleNamespace(Diameter=6.0, ThreadSize="", Threaded=False)
         print(json.dumps([feature.hole_size_facts(a, f, sk), feature.hole_size_facts({"diameter": 6}, f2, sk)]))
         ''')
-        self.assertEqual(got[0]["diameterNotSet"], "diameter 5 given and not set: with thread, ThreadSize M6x1.0 is set, and FreeCAD sets Diameter from it (clearance): Diameter 6.6")
-        self.assertEqual(got[0]["circles"], "the sketch has circles of diameter 6; FreeCAD's Hole drills its Diameter 6.6 at each circle's centre")
+        self.assertEqual(got[0]["diameterNotSet"], {"given": 5.0, "threadSize": "M6x1.0", "diameter": 6.6, "diameterFrom": "clearance"})
+        self.assertEqual(got[0]["circles"], {"diameters": [6.0], "holeDiameter": 6.6})
         self.assertEqual(got[1], {})
         self.assertIn("hole_size_facts(a, f, sk)", json.dumps(entries()["pd_hole"]))
 
@@ -1284,7 +1284,7 @@ class QaS1127f(unittest.TestCase):
         pc.in_body_frame = lambda b, t: "cut"
         print(json.dumps(pc.fills_cuts(me, body, R())))
         ''')
-        self.assertEqual(got, "the new material fills 50 mm³ of the cut of Pocket")
+        self.assertEqual(got, [{"cut": "Pocket", "volume": 50.0}])
 
 
 if __name__ == "__main__":

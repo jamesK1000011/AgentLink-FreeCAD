@@ -151,7 +151,7 @@ def _curv_map(s, a):
     else:  # all one way: the colours spent on its own spread
         rng = [lo5, hi95] if hi95 > lo5 else [lo5 - 1e-6, hi95 + 1e-6]
     return {"layers": [{"name": o.Label, "V": V_, "F": F_, "values": vals, "creases": True}], "unit": "1/mm", "cmap": "jet", "range": rng,
-            "worst": "abs", "label": f"CURVATURE ({kind.upper()})", "note": f"{o.Label}: {kind} curvature at each point (1 / radius); 5% beyond the colours' ends."}
+            "worst": "abs", "label": f"CURVATURE ({kind.upper()})", "info": {"of": o.Label, "curvature": kind, "clippedPercent": 5}}
 
 
 render.register_map("curvature", _curv_map, "A document mesh's curvature (mesh names which; curvature mean | gauss | max).")

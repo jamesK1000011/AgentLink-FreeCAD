@@ -195,7 +195,7 @@ class Stubbed(unittest.TestCase):
     def test_a_sketch_with_dof_left_is_a_record(self):
         d = Doc()
         h = self.run_call(d, lambda: [Sketch(d, "Sketch", dof=4, free=[(0, 1), (1, 1), (2, 1), (3, 1)])], SketchTool)
-        self.assertEqual(h["sketches"], [{"sketch": "Sketch", "dof": 4, "free": ["the start of lines 0, 1, 2, 3"]}])
+        self.assertEqual(h["sketches"], [{"sketch": "Sketch", "dof": 4, "free": [{"kind": "line", "ids": [0, 1, 2, 3], "point": "start"}]}])
         self.assertEqual((h["recompute"], h["fault"]), ("ok", False))
         self.assertNotIn("needRecompute", h)
 

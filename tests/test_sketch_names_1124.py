@@ -203,13 +203,13 @@ class UsedSketchNote(unittest.TestCase):
 ''')
         err, r = got["used"]
         self.assertFalse(err)
-        self.assertEqual(r["sketchNote"], "Sketch 2 is used by Pad 2, so this change also changes Pad 2. Body also has sketches that no feature uses: "
-                                          "Sketch 4, Sketch 3.")
+        self.assertEqual(r["sketchNote"]["usedBy"], ["Pad 2"])
+        self.assertEqual(r["sketchNote"]["unusedSketches"], {"body": "Body", "sketches": ["Sketch 4", "Sketch 3"]})
         self.assertNotIn("sketchNote", got["unused"][1])
         self.assertNotIn("sketchNote", got["read"][1])  # a read changes nothing
         # Blind QA, 24 Nov: holes went into a Pad's own sketch, then that sketch was pocketed. Every used sketch gets the note.
-        self.assertEqual(got["allUsed"][1]["sketchNote"], "Note: Sketch 2 is used by Pad 2; adding to it changes Pad 2.")
-        self.assertEqual(got["profile"][1]["sketchNote"], "Note: Sketch 2 is the profile of Pad 2; adding to it changes Pad 2.")
+        self.assertEqual(got["allUsed"][1]["sketchNote"], {"sketch": "Sketch 2", "usedBy": ["Pad 2"]})
+        self.assertEqual(got["profile"][1]["sketchNote"], {"sketch": "Sketch 2", "usedBy": ["Pad 2"], "profileOf": ["Pad 2"]})
         self.assertNotIn("sketchNote", got["profileRead"][1])
 
 

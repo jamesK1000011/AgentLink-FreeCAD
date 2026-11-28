@@ -304,10 +304,18 @@ def _at(p):
     return f"({geo.r3(p[0]):g}, {geo.r3(p[1]):g})"
 
 
-def _end_words(gid, kind, pos, p):
-    """An open end in words, with its ref for sketch_constrain: "the end of
-    line 3 [3, 2] (10, 0)"."""
-    return f"{POS[pos]} {kind} {gid} [{gid}, {pos}] {_at(p)}"
+def _pt2(p):
+    """A point of the sketch as [x, y] (mm, 3 places)."""
+    return [geo.r3(p[0]) + 0.0, geo.r3(p[1]) + 0.0]
+
+
+END_NAME = {1: "start", 2: "end", 3: "centre"}
+
+
+def _end_rec(gid, kind, pos, p):
+    """An open end as a record, with its ref for sketch_constrain: { kind:
+    line, id: 3, end: end, ref: [3, 2], at: [10, 0] }."""
+    return {"kind": kind, "id": gid, "end": END_NAME.get(pos, str(pos)), "ref": [gid, pos], "at": _pt2(p)}
 
 
 def _mm(d):
@@ -320,9 +328,10 @@ OPEN_ENDS_SHOWN = 4  # phrases of open ends one todo says
 
 
 def open_end_words(ends, curves, size, dist, rounds=(), joined=None):
-    """The todo words for the open ends of a sketch's outline: each open end
+    """The open ends of a sketch's outline as records: each open end
     with its ref and the measured distance (mm) to the nearest other open
-    end. Two ends that are each the other's nearest are one phrase. An
+    end ({ end, nearest { …, mm }, mutual } | { end, only } | { more }). Two
+    ends that are each the other's nearest are one record. An
     end that lies on another curve (within SAME_POINT) is a branch:
     branch_words says it, and here it is only a nearest end of others.
     ends: [(gid, kind, pos, (x, y))], pos 1 start / 2 end; curves: the ids
@@ -344,38 +353,34 @@ def open_end_words(ends, curves, size, dist, rounds=(), joined=None):
         if key in said or key in branch:
             continue
         said.add(key)
-        me = _end_words(gid, kind, pos, p)
+        me = _end_rec(gid, kind, pos, p)
         if key not in nearest:
-            words.append(f"{me} is an open end, the only one")
+            words.append({"end": me, "only": True})
             continue
         d, other = nearest[key]
         g2, k2, s2, q = by_key[other]
         if nearest[other][1] == key and other not in said and other not in branch:
-            # each is the other's nearest: one phrase for the two
+            # each is the other's nearest: one record for the two
             said.add(other)
-            words.append(f"{me} and {_end_words(g2, k2, s2, q)} are open ends, {_mm(d)} mm apart")
+            words.append({"end": me, "nearest": {**_end_rec(g2, k2, s2, q), "mm": float(_mm(d))}, "mutual": True})
         else:
-            words.append(f"{me} is an open end; the nearest other open end is {_end_words(g2, k2, s2, q)}, {_mm(d)} mm away")
+            words.append({"end": me, "nearest": {**_end_rec(g2, k2, s2, q), "mm": float(_mm(d))}})
     if len(words) > OPEN_ENDS_SHOWN:
-        words = words[:OPEN_ENDS_SHOWN] + [f"and {len(words) - OPEN_ENDS_SHOWN} more open ends (openVertices)"]
+        words = words[:OPEN_ENDS_SHOWN] + [{"more": len(words) - OPEN_ENDS_SHOWN}]
     return words
 
 
 def _names(items):
-    """(kind, gid) pairs in words, by kind: "lines 2 and 4, circle 0"."""
+    """(kind, gid) pairs as records by kind: [{ kind: line, ids: [2, 4] }, { kind: circle, ids: [0] }]."""
     groups = {}
     for k, g in items:
         if g not in groups.setdefault(k, []):
             groups[k].append(g)
-    out = []
-    for k, gs in groups.items():
-        ids = [str(g) for g in gs]
-        out.append(f"{k} {ids[0]}" if len(ids) == 1 else f"{k}s {', '.join(ids[:-1])} and {ids[-1]}")
-    return ", ".join(out)
+    return [{"kind": k, "ids": gs} for k, gs in groups.items()]
 
 
 def branch_words(ends, curves, size, dist, rounds=(), joins=()):
-    """The todo words for each point where a wire branches: three or more
+    """The records of each point where a wire branches ({ at, meet, through }): three or more
     edges meet there (an outline has two at each joint), as the ends of
     curves and the curves that pass through it. ends: [(gid, kind, pos,
     (x, y))], every end of the open curves; curves: {gid: kind}; size and
@@ -408,17 +413,14 @@ def branch_words(ends, curves, size, dist, rounds=(), joins=()):
         through = [(curves[g], g) for g in curves if g not in mine and dist(g, p) <= tol and not joined(mine, p, g)]
         if len(at_) + 2 * len(through) < 3:
             continue
-        who = _names(at_)
+        rec = {"at": _pt2(p), "meet": _names(at_)}
         if through:
-            words.append(f"{who} {'meets' if len(at_) == 1 else 'meet'} {_names(through)} at {_at(p)}")
-        else:
-            words.append(f"{who} meet at {_at(p)}")
+            rec["through"] = _names(through)
+        words.append(rec)
     if not words:
         return []
     if len(words) > 4:
-        words = words[:4] + [f"and {len(words) - 4} more points where a wire branches"]
-    # The measured fact, once: on the first point.
-    words[0] += ": a wire branches there"
+        words = words[:4] + [{"more": len(words) - 4}]
     return words
 
 
@@ -430,7 +432,7 @@ def _and_words(items):
 
 
 def cross_words(loops, meet, cap=CROSS_SHOWN):
-    """The todo words for closed loops that cross or touch each other (a
+    """The records of closed loops that cross or touch each other ({ loops: [a, b], at: [[x, y] …] }) (a
     loop inside another, apart from it, is a hole: no words). loops: their
     names; meet(i, j): the points where loops i and j meet (one (x, y) or
     a list of them), or None. One phrase for each pair, with every point.
@@ -443,11 +445,11 @@ def cross_words(loops, meet, cap=CROSS_SHOWN):
             if p is None or p == []:
                 continue
             pts = [p] if isinstance(p, tuple) else list(p)
-            words.append(f"{loops[i]} meets {loops[j]} at {_and_words([_at(q) for q in pts])}")
+            words.append({"loops": [loops[i], loops[j]], "at": [_pt2(q) for q in pts]})
     if not words:
         return []
     if cap is not None and len(words) > cap:
-        words = words[:cap] + [f"and {len(words) - cap} more loops that meet"]
+        words = words[:cap] + [{"more": len(words) - cap}]
     return words
 
 
@@ -493,20 +495,20 @@ MAX_LOOPS = 40   # closed wires past which the crossing test is not run
 
 def cross_test(sk, wires):
     """The crossing test of the closed wires of sketch sk, as facts (27 Nov,
-    facts only): (words, why). words: cross_words' list ([] when no two
+    facts only): (records, why). records: cross_words' list ([] when no two
     closed wires meet), or None when the test did not run; why: the reason
-    then ("" when it ran). The test compares each closed wire with each
+    then, as a record ({ reason: wiresNotRead | tooManyWires, … }; None when it ran). The test compares each closed wire with each
     other closed wire. It does not compare a wire with itself."""
     try:
         loops = [w for w in wires if w.isClosed()]
     except Exception:  # noqa: BLE001
-        return None, "the wires were not read"
+        return None, {"reason": "wiresNotRead"}
     if len(loops) > MAX_LOOPS:
-        return None, f"{len(loops)} closed wires, and the test runs for {MAX_LOOPS} at most"
+        return None, {"reason": "tooManyWires", "closedWires": len(loops), "limit": MAX_LOOPS}
     if len(loops) < 2:
-        return [], ""
+        return [], None
     got = _cross_words(sk, wires)
-    return (None, "the wires were not read") if got is None else (got, "")
+    return (None, {"reason": "wiresNotRead"}) if got is None else (got, None)
 
 
 def _cross_words(sk, wires):
@@ -529,8 +531,8 @@ def _cross_words(sk, wires):
                 if g is not None and d <= max(tol, 1e-4) and g not in ids:
                     ids.append(g)
             if len(ids) == 1:
-                return f"{curves[ids[0]]} {ids[0]}"
-            return f"the loop of {_names([(curves[g], g) for g in ids])}" if ids else "a loop"
+                return {"kind": curves[ids[0]], "id": ids[0]}
+            return {"loopOf": _names([(curves[g], g) for g in ids])} if ids else {"loop": True}
 
         def meet(i, j):
             a, b = loops[i], loops[j]
@@ -666,12 +668,12 @@ def state_of(sk):
     if closed:
         cross, why_not = cross_test(sk, wires)
         if cross is None:
-            out["wiresMeet"] = f"not tested: {why_not}"
+            out["wiresMeetNotTested"] = why_not
             cross = []
         else:
             out["wiresMeet"] = len(cross)  # every pair that meets (27 Nov review, A3)
             if len(cross) > CROSS_SHOWN:
-                cross = cross[:CROSS_SHOWN] + [f"and {len(cross) - CROSS_SHOWN} more loops that meet"]
+                cross = cross[:CROSS_SHOWN] + [{"more": len(cross) - CROSS_SHOWN}]
         out["selfCrossing"] = "not tested"
     # The measured words, each kind under its own key (27 Nov live proof:
     # the key was "todo", for a list of facts).
@@ -1143,11 +1145,11 @@ def join_moves(sk, joins):
 
 
 def join_move_words(st, sk, joins):
-    """st (state_of's) with the todo words first for each join that moved:
-    "coincident joined the end of arc 0 (0.9, 20) and the start of line 3
-    (170.7, -12.5), 172 mm apart: the shape moved". Never raises."""
+    """st (state_of's) with a record for each join that moved the shape:
+    { constraint: coincident, joined: [{ ref: [0, 2], at: [0.9, 20] }, { ref:
+    [3, 1], at: [170.7, -12.5] }], gapMm: 172 }. Never raises."""
     try:
-        words = [f"{kind} joined {ref_words(sk, g1, p1)} {_at(a)} and {ref_words(sk, g2, p2)} {_at(b)}, {geo.r3(d):g} mm apart: the shape moved"
+        words = [{"constraint": kind, "joined": [{"ref": [g1, p1], "at": _pt2(a)}, {"ref": [g2, p2], "at": _pt2(b)}], "gapMm": geo.r3(d) + 0.0}
                  for kind, (g1, p1, g2, p2), a, b, d, _pts in join_moves(sk, joins)]
     except Exception:  # noqa: BLE001
         return st
@@ -1520,7 +1522,7 @@ def attachment(sk, wrote=""):
     property names: AttachmentSupport (as "Label: Face3"), MapMode,
     MapReversed and AttachmentOffset { at, axis, angle }. wrote: the reason
     Agent Link set AttachmentOffset itself (a face sketch lined up with the
-    world, up, offset), said in setBy; "" when it did not."""
+    world, up, offset), given in setBy; "" when it did not."""
     out = {}
     try:
         sup = getattr(sk, pc.support_prop(sk), None) or []
@@ -1537,7 +1539,7 @@ def attachment(sk, wrote=""):
         ao = sk.AttachmentOffset
         out["AttachmentOffset"] = picks.placement_json(ao)
         if wrote:
-            out["setBy"] = f"Agent Link set AttachmentOffset ({wrote}). FreeCAD's own value is the identity."
+            out["setBy"] = {"AttachmentOffset": wrote}
     except Exception:  # noqa: BLE001 - a reading only
         pass
     return out
@@ -1571,28 +1573,30 @@ def axes(pl):
 def on_words(what, pl):
     """sketch_new's on for a face: which face (face_said) and where the
     sketch origin is (the world origin's foot on the face)."""
-    o = ", ".join(orient.num(c) for c in frame(pl)["origin"])
-    return f"{what}; sketch origin at [{o}]"
+    o = [round(float(c), 2) + 0.0 for c in frame(pl)["origin"]]
+    return {**(what if isinstance(what, dict) else {"on": what}), "sketchOrigin": o}
 
 
 def face_said(b, link, what):
-    """Which face a sketch is on, by its side: "the face +z at z 5" (the
-    words of a feature's answer, pd_common.side_word: the outward normal's
-    axis and where the face is along it; a slanted face: its normal and a
-    point on it), and whose it is when a feature before the tip made it.
+    """Which face a sketch is on, by its side, as a record { face: "+z at z 5"
+    (pd_common.side_word: the outward normal's axis and where the face is
+    along it; a slanted face: its normal and a point on it), of: the feature
+    whose it is when one before the tip made it }.
     27 Nov QA: "face at [30.0, 15.0, 5.0]" gave the face's centre, and a
     model read it as the sketch origin. When the face is not read: what
-    (plane_ref's words), marked as the face's centre."""
+    (plane_ref's), with isCentre when it names the face's centre."""
     try:
         obj, subs = link
         f = obj.Shape.getElement(subs[0])
         u0, u1, v0, v1 = f.ParameterRange
         n = f.normalAt((u0 + u1) / 2, (v0 + v1) / 2)
         c = f.CenterOfMass
-        words = "the face " + pc.side_word((n.x, n.y, n.z), (c.x, c.y, c.z))
-        return words + ("" if obj is getattr(b, "Tip", None) else f" ({obj.Label}'s)")
+        rec = {"face": pc.side_word((n.x, n.y, n.z), (c.x, c.y, c.z))}
+        if obj is not getattr(b, "Tip", None):
+            rec["of"] = obj.Label
+        return rec
     except Exception:  # noqa: BLE001 - not read: the words that plane_ref gave, which name the face's centre
-        return f"{what} (its centre)" if str(what).startswith("face at") else what
+        return {"face": what, **({"isCentre": True} if str(what).startswith("face at") else {})}
 
 
 def geo_of_edge(e):
@@ -1642,18 +1646,17 @@ def fillet(sk, chamfer, *args):
 
 
 def fillet_made(sk, n0, chamfer=False):
-    """What a fillet made and what it took away, for its answer: the new
-    arc (or chamfer line) by id, the kept corner point, and the named
-    constraints that are gone."""
+    """What a fillet made and what it took away, for its answer, as a record:
+    { kind: arc | line, ids, cornerPoint, namedConstraintsGone }."""
     kind = "Part::GeomLineSegment" if chamfer else "Part::GeomArcOfCircle"
     made = [i for i in range(n0, len(sk.Geometry)) if sk.Geometry[i].TypeId == kind]
     points = [i for i in range(n0, len(sk.Geometry)) if sk.Geometry[i].TypeId == "Part::GeomPoint"]
-    out = ("line " if chamfer else "arc ") + ", ".join(str(i) for i in made or [len(sk.Geometry) - 1])
+    out = {"kind": "line" if chamfer else "arc", "ids": list(made or [len(sk.Geometry) - 1])}
     if points:
-        out += f"; corner kept as point {points[0]}"
+        out["cornerPoint"] = points[0]
     lost = [n for n in _FILLET_BEFORE.pop(id(sk), []) if n not in set(_named(sk))]
     if lost:
-        out += f"; named constraints gone: {', '.join(lost)} (bind them again)"
+        out["namedConstraintsGone"] = lost
     return out
 
 

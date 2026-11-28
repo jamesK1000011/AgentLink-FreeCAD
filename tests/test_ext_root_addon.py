@@ -57,7 +57,7 @@ class RootAddon(unittest.TestCase):
         os.makedirs(os.path.join(self.mod, "Home"))
         out = ext.sync(cache=os.path.join(self.tmp, "cache"))
         self.assertEqual(out["installed"], [])
-        self.assertIn("already there", out["failed"][0]["why"])
+        self.assertEqual(out["failed"][0]["why"], "folderTaken")
 
 
 if __name__ == "__main__":

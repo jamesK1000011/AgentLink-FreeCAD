@@ -32,7 +32,7 @@ class SortFind(unittest.TestCase):
         self.assertIsNone(loose_name(Srv, "pad sketch"))
         self.assertIsNone(loose_name(Srv, "fillet"))  # a word, not a name
         _, _, read_as = sort_find(Srv, {"queries": ["pd_poket", "x y"]})
-        self.assertTrue(any("pd_pocket" in r for r in read_as))
+        self.assertIn({"given": "pd_poket", "as": "pd_pocket"}, read_as)
 
     def test_word_in_tool_is_searched(self):
         names, qs, read_as = sort_find(Srv, {"card": "round edges"})

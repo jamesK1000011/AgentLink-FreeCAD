@@ -62,7 +62,7 @@ class WorkerJobStop(Home):
         self.assertEqual(got["status"], "failed", got)
         self.assertEqual(got["error"]["code"], "stopped")
         self.assertIn("changed nothing", got["error"]["message"])
-        self.assertIn("Sent", got["stop"])
+        self.assertEqual(got["stop"], {"state": "sent"})
         self.assertEqual(jobs.running(), [])
         n = len(steps)
         time.sleep(0.1)
@@ -100,8 +100,8 @@ class WorkerJobStop(Home):
         jobs.stop_job(job)
         self.assertEqual(job["status"], "stopping")
         self.assertIn(job, jobs.running())
-        self.assertIn("next Python step", jobs.summary(job)["note"])
-        self.assertIn("before", jobs.stop_job(job))
+        self.assertEqual(jobs.summary(job)["status"], "stopping")
+        self.assertEqual(jobs.stop_job(job), {"state": "alreadySent"})
         got = jobs.status({"job": job["job"], "wait": 5})
         self.assertEqual(got["error"]["code"], "stopped", got)
 
@@ -111,7 +111,7 @@ class WorkerJobStop(Home):
         got = jobs.status({"job": job["job"], "stop": True})
         self.assertEqual(got["status"], "done")
         self.assertEqual(got["result"], {"read": 1})
-        self.assertIn("Nothing to stop", got["stop"])
+        self.assertEqual(got["stop"], {"state": "notRunning", "jobState": "done"})
 
     def test_a_writer_job_says_its_file_may_be_part(self):
         go = threading.Event()
@@ -147,30 +147,29 @@ class CallJobStop(Home):
         st, err = self.j.status({"job": "call-1", "stop": True, "wait": 25})
         self.assertFalse(err)
         self.assertEqual(st["status"], "running")
-        self.assertIn("cannot stop in the middle", st["stop"])
-        self.assertIn("Nothing was stopped", st["stop"])
-        self.assertIn("job_status { job: \"call-1\", wait: 25 }", st["stop"])
-        self.assertIn("app_force_restart", st["stop"])
-        self.assertIn("Unsaved work", st["stop"])
-        self.assertNotIn("app_recover", st["stop"])
+        self.assertEqual(st["stop"]["state"], "cannotStop")
+        self.assertEqual((st["stop"]["tool"], st["stop"]["job"]), ("part_loft", "call-1"))
+        self.assertEqual(st["stop"]["next"], ["job_status { job: \"call-1\", wait: 25 }", "app_force_restart"])
+        self.assertIs(st["stop"]["unsavedWorkLost"], True)
+        self.assertNotIn("checkpoint", st["stop"])
 
     def test_the_checkpoint_is_named(self):
         keep.mark_call_checkpoint("part_loft", "cp-12", t=1000.5)
         st, _ = self.j.status({"job": "call-1", "stop": True})
-        self.assertIn("checkpoint cp-12", st["stop"])
+        self.assertEqual(st["stop"]["checkpoint"], "cp-12")
         keep.clear_call_checkpoint()
         self.assertIsNone(keep.call_checkpoint(0))
 
     def test_an_old_checkpoint_is_not_named(self):
         keep.mark_call_checkpoint("part_loft", "cp-old", t=500.0)
         st, _ = self.j.status({"job": "call-1", "stop": True})
-        self.assertNotIn("cp-old", st["stop"])
+        self.assertNotIn("cp-old", json.dumps(st["stop"]))
 
     def test_a_call_job_that_ended(self):
         self.j.write(json.dumps({"jsonrpc": "2.0", "id": 7, "result": {"content": [{"type": "text", "text": json.dumps({"body": "Loft"})}]}}))
         st, _ = self.j.status({"job": "call-1", "stop": True})
         self.assertEqual(st["status"], "done")
-        self.assertIn("Nothing to stop", st["stop"])
+        self.assertEqual(st["stop"], {"state": "notRunning", "jobState": "done"})
 
     def test_stop_must_be_true_or_left_out(self):
         st, err = self.j.status({"job": "call-1", "stop": 1})

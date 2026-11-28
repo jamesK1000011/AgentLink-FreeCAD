@@ -202,62 +202,19 @@ def _tool_names(calls, idx, fixed=None):
     return ", ".join(names[:8]) + (f" … and {len(names) - 8} more" if len(names) > 8 else "")
 
 
-def _start_words(sent):
-    """The words about start after the calls not run: only when the batch
-    was sent with start (26 Nov QA). A fact of the input, no step to take."""
-    return " start counts in the list that is sent: a list's first call is its call 1." if sent else ""
-
-
-def _resend_words(calls, i, start_sent=False):
-    """The calls not run after a stop before calls[i] (budget, heavy read)
-    of an inline list, in order (facts only, s1127e QA H19: no next-batch
-    advice)."""
-    rest = list(range(i, len(calls)))
-    return f"{_tool_names(calls, rest)}.{_start_words(start_sent)}"
-
-
-def _span_words(idx):
-    """Indices as short words: "0-3", "0, 2, 5-7"."""
-    idx = sorted(set(idx))
-    out, j = [], 0
-    while j < len(idx):
-        e = j
-        while e + 1 < len(idx) and idx[e + 1] == idx[e] + 1:
-            e += 1
-        out.append(f"{idx[j]}-{idx[e]}" if e > j + 1 else (f"{idx[j]}, {idx[e]}" if e == j + 1 else str(idx[j])))
-        j = e + 1
-    return ", ".join(out)
-
-
-_STATUS_WORDS = {"not_started": "it changed nothing", "rolled_back": "its own change was taken back",
-                 "cleanup_incomplete": "parts of its change stay (left names them)"}
-
-
-def _refused_note(ref, rows, calls, first, k, out, mine):
-    """The note of a batch stopped at a refused call: what the refused call
-    left, which calls stay or were taken back, and the calls not run (facts
-    only, s1127e QA H19: no next-batch advice)."""
-    if ref.get("buildFailed"):
-        what = f"Call {first + k} ({ref['tool']}): the build after it left objects failing."
-    else:
-        what = f"Call {first + k} ({ref['tool']}) was refused; {_STATUS_WORDS.get(ref.get('status'), 'it changed nothing')}."
-    done = out.get("done") or []
-    gone = out.get("takenBack") or []
-    rel = lambda xs: [x - first for x in xs]  # noqa: E731
-    parts = [what]
-    if gone:
-        parts.append(f"Calls {', '.join(map(str, gone))} ({_tool_names(calls, rel(gone))}) were taken back (rollback: true).")
-    elif done:
-        parts.append(f"Calls {', '.join(map(str, done))} ({_tool_names(calls, rel(done))}) ran and stay.")
-    rest = list(range(k + 1, len(calls)))
-    if rest:
-        one = len(rest) == 1
-        parts.append(f"{'Call' if one else 'Calls'} {_span_words([first + j for j in rest])} ({_tool_names(calls, rest)}) {'was' if one else 'were'} not run.")
+def _left_facts(calls, i, mine):
+    """What a batch stop leaves: the tools of the calls not run (at most 8,
+    in order), and where they are: the file that holds the calls, or that
+    start counts in the list that is sent."""
+    names = [str(c.get("tool") or "?") for c in calls[i:i + 8] if isinstance(c, dict)]
+    out = {"notRunTools": names}
     if mine.get("file"):
-        parts.append(f"The calls are in the file {mine['file']}; batch {{ path, start }} starts at call start of it.")
+        out["file"] = mine["file"]
     elif mine.get("startSent"):
-        parts.append(_start_words(True).strip())
-    return " ".join(parts)
+        out["startSent"] = True
+    return out
+
+
 
 
 def roll_back(s, start, made, own, names0, results=(), label="batch"):
@@ -285,22 +242,19 @@ def roll_back(s, start, made, own, names0, results=(), label="batch"):
         s.snapshot(f"{label} rolled back")
     out["undone"] = undone
     out["result"] = "ran_none" if not made else ("rolled_back" if undone >= made else "partial")
-    if any(isinstance(r.get("written"), dict) for r in results):
-        out["writtenNote"] = "The files the calls wrote (written) stay: they hold answers from before the rollback."
     if s.doc is not start:
         # Say what was taken back where (live, 22 Nov: "only <the person's
         # document>'s steps were taken back" when none were, and the agent
         # thought the person's document had changed).
-        here = (f"{undone} step{'s were' if undone != 1 else ' was'} taken back in {start.Label}" if undone
-                else f"nothing in {start.Label} was changed")
-        out["warning"] = f"The {label} moved to another document ({s.doc.Label if s.doc else 'none'}): {here}; what was done in {s.doc.Label if s.doc else 'it'} stays."
+        out["movedTo"] = s.doc.Label if s.doc else None
+        out["startDocument"] = start.Label
     elif foreign is not None:
         out["result"] = "partial"
-        out["rollbackNote"] = (f"Stopped at a step that is not the agent's ({foreign}). {undone} of {made} agent steps were taken back. "
-                               "The person's step stays, and the agent steps under it stay. "
-                               "history_restore to the agent checkpoint goes back without your step.")
+        out["foreignStep"] = foreign
+        out["agentSteps"] = made
     elif undone < made:
-        out["warning"] = f"Only {undone} of {made} steps could be taken back (FreeCAD's undo stack): the rest stay."
+        out["reason"] = "undoStack"
+        out["agentSteps"] = made
     if out["result"] == "rolled_back":
         # The calls before the refusal answered ok, and what they made is
         # gone now: say so on each, and name it (live, 22 Nov: a model kept
@@ -313,7 +267,7 @@ def roll_back(s, start, made, own, names0, results=(), label="batch"):
                 what = next((res[k] for k in ("sketch", "feature", "body", "object", "document") if isinstance(res.get(k), str)), None)
                 gone.append(f"{r.get('tool')}{' ' + what if what else ''}")
         if gone:
-            out["takenBackNote"] = f"Taken back: {', '.join(gone)}. What those calls made is not in the document now."
+            out["takenBackCalls"] = gone
     if undone:
         from .protocol import ROLLED_BACK, note_rolled_back
 
@@ -755,7 +709,7 @@ class Session:
 
             out["features"] = diffing.fingerprint(doc, (previous or {}).get("features"))
         except Exception as e:
-            out["features"] = {"_unchecked": f"the features could not be read ({e})"}
+            out["features"] = {"_unchecked": {"reason": "notRead", "error": str(e)}}
         return out
 
     def stats_of(self, o):
@@ -822,15 +776,13 @@ class Session:
         # Whose document it is, as a record (28 Nov: answers as records); the person's
         # document keeps its rule beside it. How to make a document is doc_new's card.
         got["agentDocumentOwner"] = "agent" if mine else ("start" if is_start_doc(self.doc) else "person")
-        if got["agentDocumentOwner"] == "person":
-            got["rule"] = "This is the person's document: do not change, save or close it unless they ask."
         return got
 
     # Every top-level part that session_state's answer can have: the names
     # that its input what takes (27 Nov, decision 11).
-    STATE_PARTS = ("document", "label", "freecad", "bodies", "documents", "hidden", "hiddenNote", "assemblies", "step", "steps", "stepsLeftOut", "outDir",
+    STATE_PARTS = ("document", "label", "freecad", "bodies", "documents", "hidden", "assemblies", "step", "steps", "stepsLeftOut", "outDir",
                    "where", "next", "options", "toolsChanged", "leftOut", "warning", "machine", "queue", "dialog", "agentDocument", "frontDocument",
-                   "mismatch", "time", "note", "launcher")
+                   "mismatch", "time", "supervised", "launcher")
 
     def session_state(self, a):
         what = a.get("what")
@@ -858,7 +810,7 @@ class Session:
             (("document", "label", "freecad"), lambda: {"document": self.doc.Name, "label": self.doc.Label, "freecad": ".".join(FreeCAD.Version()[:3])}),
             (("bodies",), lambda: {"bodies": [self._body_row(o) for o in self.bodies()]}),
             (("documents",), lambda: {"documents": self.documents_state()}),
-            (("hidden", "hiddenNote", "assemblies"), self._hidden_state),
+            (("hidden", "assemblies"), self._hidden_state),
             (("step",), lambda: {"step": len(self.steps)}),
             (("steps", "stepsLeftOut"), self._steps_state),
             (("outDir", "where"), lambda: {"outDir": self.out_dir, "where": getattr(self, "where", "hidden")}),
@@ -869,7 +821,7 @@ class Session:
             (("machine", "queue", "dialog"), lambda: self._unattended_state(machine=bool(a.get("machine")))),
             (("agentDocument", "frontDocument", "mismatch"), self._front_state),
             (("time",), _time_state),
-            (("note",), lambda: {**({"note": "The hidden FreeCAD answered: this is not the document on screen."} if getattr(self, "where", "hidden") == "hidden" and os.environ.get("AGENTLINK_SUPERVISED") else {})}),
+            (("supervised",), lambda: {**({"supervised": True} if getattr(self, "where", "hidden") == "hidden" and os.environ.get("AGENTLINK_SUPERVISED") else {})}),
             (("launcher",), lambda: {"launcher": _launcher()} if a.get("launcher") else {}),
         ]
 
@@ -945,7 +897,6 @@ class Session:
             hid = []
         if hid:
             out["hidden"] = hid
-            out["hiddenNote"] = "Hidden, so not in bodies and not drawn by view_render: " + ", ".join(hid) + " (object_set { Visibility: true } shows one; view_render { objects } draws it anyway)."
         try:
             asm = Session.assemblies_in(self.doc)
         except Exception:
@@ -1001,8 +952,7 @@ class Session:
             row["placement"] = placed
         if row.get("solids", 1) > 1:
             n = row["solids"]
-            row["multiSolid"] = (f"{n} solids in one Body (AllowCompound is true, FreeCAD's default)" if self.allows_compound(o)
-                                 else f"{n} solids in one object")
+            row["multiSolid"] = {"solids": n, "allowCompound": bool(self.allows_compound(o))}
         if o.Name != o.Label:
             row["object"] = o.Name
         if self.meta.get(o.Label, {}).get("encased"):
@@ -1022,7 +972,9 @@ class Session:
             if q.get("running"):
                 queue["running"] = [r.get("tool") for r in q["running"]]
             if q.get("held"):
-                queue["held"] = q.get("notice") or "new heavy jobs wait for the person's go (queue_go)"
+                queue["held"] = True
+                if q.get("heldBy"):
+                    queue["heldBy"] = q["heldBy"]
             if machine or queue:
                 g = FreeCAD.ParamGet("User parameter:BaseApp/Preferences/Mod/AgentLink")
                 m = keep.preset({"heavySlots": g.GetInt("HeavySlots", 0), "criticalPressureGuard": g.GetBool("CriticalPressureGuard", True)})
@@ -1068,7 +1020,7 @@ class Session:
                 if where:
                     s["checkGeometry"]["where"] = where
         else:
-            s["checkGeometry"] = "not run: this FreeCAD's shape has no check"
+            s["checkGeometry"] = {"ran": False}
         rec = self.check_rec(gap)
         stats = self.stats_of(o)
         note = geo.box_note(sh)
@@ -1210,9 +1162,9 @@ class Session:
                 before = self._step_in_file(cp["file"])
                 now = self._step_of(self.doc, cached=False)
                 out = self._diff(before, now, None)
-                return {"since": cp["id"], "from": "its saved copy", **out}
+                return {"since": cp["id"], "from": "savedCopy", **out}
         if not self.steps:
-            return {"changed": False, "note": "Nothing changed yet in this session."}
+            return {"changed": False}
         last = len(self.steps)
         since = last - 1 if since is None else (int(since) if isinstance(since, str) else since)
         if not isinstance(since, int) or not (0 <= since < last):
@@ -1283,11 +1235,11 @@ class Session:
             except Exception:
                 pass
         for asm, parts in asms.items():
-            extra.append({"tool": "asm_check", "assembly": asm, "why": f"{', '.join(sorted(parts)[:4])} in assembly {asm} changed"})
+            extra.append({"tool": "asm_check", "assembly": asm, "why": {"changed": sorted(parts)}})
         try:
             fea = hooks.analysis(self, "fea")
             if fea and fea.get("body") in changed and fea.get("stats") != (now.get("bodies") or {}).get(fea.get("body")):
-                extra.append({"tool": "fea_solve", "body": fea["body"], "why": "the last solve was of this body as it was before the change: its stress and safety factor are stale"})
+                extra.append({"tool": "fea_solve", "body": fea["body"], "why": {"solvedBefore": "change", "changed": fea["body"]}})
         except Exception:
             pass
         pages = {}
@@ -1314,7 +1266,7 @@ class Session:
         except Exception:
             pass
         for page, drawn in pages.items():
-            extra.append({"tool": "td_list", "page": page, "why": f"its views draw {', '.join(sorted(drawn)[:4])}: dimensions and views follow at the next recompute — read them again"})
+            extra.append({"tool": "td_list", "page": page, "why": {"draws": sorted(drawn)}})
         server = getattr(self, "server", None)
         known = set(server.tools) if server is not None else None
         return diffing.recheck(changed, getattr(self, "checks", None) or {}, last, differs, known, extra)
@@ -1337,16 +1289,7 @@ class Session:
 
 
 
-# tool_groups' standing notes: said once a conversation (agentlink/once.py).
-TG_CARDS_NOTE = ("Callable by name as they are, listed or not: directly, or with run (one call), batch (several calls) or fast (several calls, one short answer) "
-                 "where the client only sends listed tools. plain is one call with every input, and a null where you give the value. "
-                 "ready is the same call filled from the open document, and a null where it could not fill. Each is one step: copy it, and give each value that fill names.")
-TG_CARD_NOTE = "tool_groups { card: name } gives a tool's whole description and inputs; each is callable by name without enabling its group."
-TG_ALL_NOTE = "Every tool is callable by name, listed or not. find: \"words\" searches them all; group: g gives one group's whole about and its tools, a line each; detail: true every group's whole about."
-
 from . import once as _once  # noqa: E402
-
-_once.register("tool_groups", "note", TG_CARDS_NOTE, TG_CARD_NOTE, TG_ALL_NOTE)
 
 
 # What the server says it is, at initialize: how a session goes, in the
@@ -1756,21 +1699,27 @@ def make_tools(session):
                               "(after a restart, for example). Then the tools that act on the front document act on the other one. doc_switch to the agent's "
                               "document binds both again. documents: every open document (name, label, unsaved, byAgent; the agent's own has agent: true). "
                               "machine: true adds the machine (chip, cores, memory, fan, heavy-job slots); it also comes while heavy jobs run or wait. "
-                              "orient: true answers only a short read: where, the documents, the agent's document and its bodies, the options. The answer gives all parts: document, label, freecad, bodies, documents, step, steps, outDir, where, next, options. steps: one line for each call that the hub ran or refused in this session, reads too. The lines are in order. A line is \"call N: tool object: volume change …; history step S\". N counts the session's calls. S is the document's history step. A refused call has \"refused\" and its code. run, batch, fast and pick are not lines: each call that they run is. The list is the session's: it starts again at initialize, and it stays when a document is closed. stepsLeftOut: how many older lines do not fit. orient: true does not give steps. what: a part name or a list of part names. The answer then has only those parts. The part names: document, label, freecad, bodies, documents, hidden, hiddenNote, assemblies, step, steps, stepsLeftOut, outDir, where, next, options. More part names: toolsChanged, leftOut, warning, machine, queue, dialog, agentDocument, frontDocument, mismatch, time, note, launcher. An unknown name is refused, and the refusal lists the names. A part that the document does not have now is left out. what and orient together are refused. Changes nothing.",
+                              "orient: true answers only a short read: where, the documents, the agent's document and its bodies, the options. The answer gives all parts: document, label, freecad, bodies, documents, step, steps, outDir, where, next, options. steps: one line for each call that the hub ran or refused in this session, reads too. The lines are in order. A line is \"call N: tool object: volume change …; history step S\". N counts the session's calls. S is the document's history step. A refused call has \"refused\" and its code. run, batch, fast and pick are not lines: each call that they run is. The list is the session's: it starts again at initialize, and it stays when a document is closed. stepsLeftOut: how many older lines do not fit. orient: true does not give steps. what: a part name or a list of part names. The answer then has only those parts. The part names: document, label, freecad, bodies, documents, hidden, assemblies, step, steps, stepsLeftOut, outDir, where, next, options. More part names: toolsChanged, leftOut, warning, machine, queue, dialog, agentDocument, frontDocument, mismatch, time, supervised, launcher. supervised: true when the hidden FreeCAD answered, so this is not the document on screen. mismatch: true when the document in front is not the agent's; tools that act on the front document act on it, and doc_switch { document } binds both to the agent's again. hidden: the hidden bodies, not in bodies and not drawn by view_render (object_set { Visibility: true } shows one; view_render { objects } draws it anyway). queue.held: true when new heavy jobs wait for the person's go (queue_go), with heldBy { tool, since }. agentDocumentOwner person: do not change, save or close that document unless the person asks. An unknown name is refused, and the refusal lists the names. A part that the document does not have now is left out. what and orient together are refused. Changes nothing.",
              obj({"launcher": {"type": "boolean"}, "orient": {"type": "boolean"}, "machine": {"type": "boolean"},
                   "what": {"anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}], "description": "A part name or a list of part names: the answer has only those parts."}}), s.session_state),
         Tool("app_force_restart", "Stop FreeCAD's window process and start it again in the background, whatever holds it (a dialog, a hang). Agent Link runs this outside FreeCAD. The "
-                                  "documents come back from their newest saved copies, as after a crash. Use it for a stuck window; app_restart quits a working window cleanly.", obj({}), _force_restart_here),
+                                  "documents come back from their newest saved copies, as after a crash. Use it for a stuck window; app_restart quits a working window cleanly. Answer: restarted, windowBack "
+                                  "(false with reason notStarted or time, limit 120 s, and crashReport), then what was done to the documents: recoveryDialogCancelled (times), reopened, recovered "
+                                  "(label, source, time, lost), noCopyOpened, notRecovered, closedAgain, leftOpen, agentDocument (the agent's document, bound again), keptUnsaved (open copies of work never "
+                                  "saved: doc_save each to a file of its own, with the person's OK; closed unsaved, its work is lost). Recovered copies open beside the files as \"(recovered …)\"; "
+                                  "the person's files are untouched, and app_recover { accept } saves one over its file, with their OK. recoverAnswered false: app_recover lists the saved copies.", obj({}), _force_restart_here),
         Tool("app_open", "Open the FreeCAD window when it is closed. Agent Link starts it in the background: it does not come to the front and takes no focus. "
                          "Then calls go to the window, not to the hidden FreeCAD. Use it when session_state says where: hidden and the work needs the window. "
-                         "It waits up to 90 s for the window's link. Answer: opened, already (it was open), seconds, note.", obj({}), _open_here),
+                         "It waits up to 90 s for the window's link. Answer: opened, already (it was open), seconds, app. Not opened: reason own (this server runs its own hidden FreeCAD), "
+                         "windowOff (AGENTLINK_WINDOW=0), noApp (no FreeCAD.app found) or time (started, but the link did not come up within limit s; calls go to the window when it pairs). "
+                         "Calls go to the hidden FreeCAD while the window is off. The window's documents are the ones it reopens; session_state tells which.", obj({}), _open_here),
         Tool("report_read", "Read FreeCAD's Report view in the window. last: its last lines (40 by default). problems: true gives only warnings and errors. Each answer also brings "
-                            "back new problem lines as \"report\". FreeCAD's own known faults are counted once (\"known\"). When there are problems, first: the first problem line without its time. Window only.", obj({"last": {"type": "integer"}, "problems": {"type": "boolean"}}), _report_read),
+                            "back new problem lines as \"report\". FreeCAD's own known faults are counted once (\"known\"). When there are problems, first: the first problem line without its time. found: false when the Report view is not in the window. Window only.", obj({"last": {"type": "integer"}, "problems": {"type": "boolean"}}), _report_read),
         Tool("body_check", "Read FreeCAD's checks of a body. valid: Shape.isValid. closed: every shell is closed. solids: the count. volume: mm³. "
                            "checkGeometry: FreeCAD's Check Geometry (shape.check with its BOP checks). errors has FreeCAD's own words, and where gives the place. "
                            "A Body with AllowCompound true (FreeCAD's default) can hold several solids. Then result gives nearestGap and solidsTouch, and each has valid, "
                            "closed and volume of each solid. Example of a Check Geometry error on a valid, closed shape: InvalidCurveOnSurface, "
-                           "where a counterbore breaks a chamfer. Answer: body, valid, closed, solids, volume, checkGeometry; for several solids result { nearestGap (mm), solidsTouch }, allowCompound and each.", obj({"body": body}), s.body_check),
+                           "where a counterbore breaks a chamfer. Answer: body, valid, closed, solids, volume, checkGeometry ({ ran: false } when this FreeCAD's shape has no check); for several solids result { nearestGap (mm), solidsTouch }, allowCompound and each.", obj({"body": body}), s.body_check),
         Tool(
             "export_file",
             "Write a body as STEP or STL, and read it back. tolerance: the chord error, mm, 0.01 by default. verify: gives the volume read and, for STEP, the "
@@ -2156,8 +2105,7 @@ def build_server(session, name="freecad-agentlink", version="1.0.0", lean=None):
             # the client lists the new tools on its own.
             if not (a.get("group") or a.get("detail")):
                 added = sorted(t.name for t in server.tools.values() if t.group in on - was)
-                return {"on": sorted(on), "added": added, "removed": sorted(was - on), "listed": sum(1 for t in server.tools.values() if t.group in on),
-                        "note": "tool_groups with no arguments shows every group and what it holds."}
+                return {"on": sorted(on), "added": added, "removed": sorted(was - on), "listed": sum(1 for t in server.tools.values() if t.group in on)}
         # The whole catalogue (every group, every tool) is 6-9k tokens: a
         # filter answers with what it asks for and nothing else.
         # group: g -> only g (its whole about and its tools); detail: true
@@ -2253,11 +2201,9 @@ def build_server(session, name="freecad-agentlink", version="1.0.0", lean=None):
                 cards.append(card(t))
             if missed and not cards:
                 raise ToolError("not_found", f"tool {missed[0]['tool']!r}: not here, and no name is close. tool_find {{ words: \"what it does\" }} searches every tool.")
-            out = {"tools": cards, "note": TG_CARDS_NOTE}
+            out = {"tools": cards}
             if missed:
                 out["notFound"] = missed
-                out["note"] = ("Not found: " + "; ".join(f"{m['tool']} (did you mean {', '.join(m['didYouMean'])}?)" for m in missed if m["didYouMean"])
-                               + ". The card of the closest name is in tools. " + TG_CARDS_NOTE)
             return out
         asked = a.get("needs")
         if asked is not None or a.get("arguments") is not None:
@@ -2286,10 +2232,9 @@ def build_server(session, name="freecad-agentlink", version="1.0.0", lean=None):
 
                         check_input(t.schema, given, t.name)  # the call's first check: its inputs by the tool's own schema
                     except ToolError as e:
-                        return {"tool": t.name, "applies": False, "wouldRefuse": [{"code": e.code, "words": e.message}], "notChecked": [],
-                                "note": "Read, not run: the tool's own schema refuses these arguments."}
+                        return {"tool": t.name, "applies": False, "wouldRefuse": [{"code": e.code, "words": e.message}], "notChecked": []}
                 got = _needs.public(_needs.of_tool(t, given))
-            return {**got, "note": "Read from the tool's own leading checks, not run: advice — the call itself is the authority."}
+            return got
         find = a.get("find")
         now = a.get("now")
         if now is not None and not isinstance(now, bool):
@@ -2327,12 +2272,11 @@ def build_server(session, name="freecad-agentlink", version="1.0.0", lean=None):
                 told.update(known)
                 return shown
 
-            card_note = TG_CARD_NOTE
             if not now:
                 hits = toolindex.rank(rows, find)
                 if not hits:
-                    return {"find": find, "tools": [], "note": "Nothing by those words. Fewer or plainer words (FreeCAD's own name for the command or workbench works), or tool_groups with no arguments for the groups and what each holds."}
-                return {"find": find, "count": len(hits), "tools": [row(r) for r, _m, _s in applying(hits[:limit], lambda h: h[0]["name"])], "note": card_note}
+                    return {"find": find, "count": 0, "tools": []}
+                return {"find": find, "count": len(hits), "tools": [row(r) for r, _m, _s in applying(hits[:limit], lambda h: h[0]["name"])]}
             # What fits the present state. With find: the search's hits,
             # those that fit first; alone: every tool that fits.
             hits = toolindex.rank(rows, find) if find is not None else [(r, 0, 0.0) for r in rows]
@@ -2379,11 +2323,6 @@ def build_server(session, name="freecad-agentlink", version="1.0.0", lean=None):
                         out["appliesNow"] = _applies.full(session, state)
                 except Exception:  # noqa: BLE001
                     pass
-            if not scored:
-                out["note"] = ("Nothing by those words. Fewer or plainer words, or leave find out for what fits now." if find is not None
-                               else "Nothing fits this state in particular: tool_groups { find: \"words\" } searches every tool, session_state says what the document holds.")
-            else:
-                out["note"] = (card_note if state["window"] else "No window here: went by the document's objects only (no workbench, selection or command state). " + card_note)
             return out
 
         want = a.get("group")
@@ -2394,8 +2333,7 @@ def build_server(session, name="freecad-agentlink", version="1.0.0", lean=None):
                 near = difflib.get_close_matches(str(want), groups, 3)
                 raise ToolError("not_found", f"group {want!r}: not here{' — did you mean ' + ', '.join(near) if near else ''}. The groups: {', '.join(groups)}.")
             ts = [{"tool": n, "does": first_sentence(server.tools[n].description, 120)} for n in tools_of(want)]
-            return {"group": want, "on": want in on, "count": len(ts), "about": info.get(want, ""), "tools": ts,
-                    **({"note": f"Not listed: tool_groups {{ enable: [\"{want}\"] }} lists it; each tool is callable by name either way."} if want not in on else {})}
+            return {"group": want, "on": want in on, "count": len(ts), "about": info.get(want, ""), "tools": ts}
         rows = []
         for g in groups:
             n = len(tools_of(g))
@@ -2416,8 +2354,7 @@ def build_server(session, name="freecad-agentlink", version="1.0.0", lean=None):
                 addons = {"addonsWithoutTools": none, "warning": extstate.warning(none)}
         except Exception:  # noqa: BLE001
             pass
-        return {"groups": rows, "listed": sum(1 for t in server.tools.values() if server.groups is None or t.group in server.groups), **addons,
-                "note": TG_ALL_NOTE}
+        return {"groups": rows, "listed": sum(1 for t in server.tools.values() if server.groups is None or t.group in server.groups), **addons}
 
     def outputs_clean(a):
         kinds = a.get("kinds")
@@ -2438,9 +2375,7 @@ def build_server(session, name="freecad-agentlink", version="1.0.0", lean=None):
 
         topic = a.get("topic")
         if not topic:
-            return {"guides": _guide_index(),
-                    "note": "tokens are approximate (characters / 4). Read a guide's start section first where it has one; later lists sections for one moment of a task (when says which): leave them until then. "
-                            "section takes a name or a list of names; topic takes a list to read several guides in one call."}
+            return {"guides": _guide_index()}
         files = _guide_files()
         topics = [topic] if isinstance(topic, str) else list(topic)
         unknown = [t for t in topics if not isinstance(t, str) or t not in files]
@@ -2451,10 +2386,7 @@ def build_server(session, name="freecad-agentlink", version="1.0.0", lean=None):
             words = guideidx.load_words(GUIDE_DIRS[1:])
             missed = [{"topic": t, "matches": guideidx.fuzzy(t, list(files), words)} for t in unknown]
             near = list(dict.fromkeys(m for r in missed for m in r["matches"]))
-            return {"notFound": missed, "guides": _guide_index(),
-                    "note": (f"No guide by that name. The closest: {', '.join(near)}; guide_read {{ topic: \"{near[0]}\" }} reads one. " if near
-                             else "No guide by that name, and no name is close. ")
-                            + "Nothing was read. guides is the index of every guide."}
+            return {"notFound": missed, "guides": _guide_index()}
         texts = {}
         for t in dict.fromkeys(topics):
             with open(files[t], encoding="utf-8") as f:
@@ -2545,9 +2477,9 @@ def build_server(session, name="freecad-agentlink", version="1.0.0", lean=None):
 
             if tools is None:
                 health.drop(m)
-                return health.not_read("the build was not run")
+                return health.not_read("buildNotRun")
             if m is None:
-                return health.not_read("the health check is switched off or did not load")
+                return health.not_read("checkOff")
             # After sketch calls the sketches are read out as they stand.
             t = server.tools.get(next((x for x in tools if x.startswith("sketch_")), "batch"))
             return health.check(s, t, m)
@@ -2580,8 +2512,7 @@ def build_server(session, name="freecad-agentlink", version="1.0.0", lean=None):
             if outer:
                 s.__dict__.pop("_batch_aliases", None)
         if inner and isinstance(out, dict):
-            out["flattened"] = (f"{inner} batch{'es' if inner > 1 else ''} inside the calls ran as part of this one, in order, "
-                                "with this batch's rollback and budget (theirs are not read); calls count from 0 through the whole list.")
+            out["flattened"] = inner
         return out
 
     def _batch_core(a):
@@ -2925,7 +2856,7 @@ def build_server(session, name="freecad-agentlink", version="1.0.0", lean=None):
                 if hold.builds:
                     out["builds"] = hold.builds
                 if hold.off:
-                    out["buildNote"] = hold.off
+                    out["buildOff"] = hold.off
             return out
 
         def summary(out):
@@ -2954,8 +2885,7 @@ def build_server(session, name="freecad-agentlink", version="1.0.0", lean=None):
                 st = err.get("status")
                 if st:
                     ref["status"] = st
-                if not out.get("note"):
-                    out["note"] = _refused_note(ref, rows, calls, first, k, out, mine)
+                out.update({k2: v for k2, v in _left_facts(calls, k + 1, mine).items() if k2 != "notRunTools"})
             elif isinstance(out.get("notRun"), int) and not isinstance(out.get("notRun"), bool):
                 out["notRun"] = list(range(first + n - out["notRun"], first + n))
             if not stop:
@@ -2982,8 +2912,7 @@ def build_server(session, name="freecad-agentlink", version="1.0.0", lean=None):
                 # open transaction). What ran stays.
                 out["undone"] = 0
                 out["result"] = _kept_or_none(results)
-                out["rollbackNote"] = ("Not rolled back: a menu or dialog that a gui_input of this batch opened was still open, and the batch does not undo inside its loop. "
-                                       "What ran stays. Close it, then history_undo takes back what you do not want.")
+                out["reason"] = "dialogOpen"
                 return ended(out)
             if not rollback or start is None:
                 # What ran stays (rollback: false), or there is no document left to take it back in.
@@ -2992,7 +2921,7 @@ def build_server(session, name="freecad-agentlink", version="1.0.0", lean=None):
                 out["result"] = _kept_or_none(results)
             if rollback and start is None:
                 out["undone"] = 0
-                out["warning"] = "The document the batch started in was closed during it: nothing to take back there."
+                out["startDocumentClosed"] = True
             elif rollback:
                 # Only the agent's own steps: at the first step that is not
                 # the batch's (the person's, made while it ran) it stops,
@@ -3004,10 +2933,7 @@ def build_server(session, name="freecad-agentlink", version="1.0.0", lean=None):
             """A build that left objects failing which were not before the
             held run: the batch stops there as at a refusal."""
             last = (entry.get("calls") or [first])[-1] - first
-            return stopped({"results": results, "stopped": last, "buildFailed": True,
-                            "note": "The one recompute of the held calls left objects failing that were not before (builds, the last one's health names them): "
-                                    + ("the batch was rolled back whole. " if rollback else "what ran stays. ")
-                                    + "Run the calls with build left out to see which call breaks it: each then builds and refuses by itself."})
+            return stopped({"results": results, "stopped": last, "buildFailed": True})
 
         taken = mine.setdefault("taken", set())
         mine.setdefault("resume", 0)
@@ -3038,12 +2964,11 @@ def build_server(session, name="freecad-agentlink", version="1.0.0", lean=None):
                     # Out of time: what ran stays (this is no failure, so nothing
                     # is rolled back), the rest is named with how to run it.
                     nxt = first + i
-                    how = f"calls {nxt} to {first + len(calls) - 1} of the file {mine['file']}." if mine.get("file") else _resend_words(calls, i, mine.get("startSent"))
                     if hold is not None:
                         hold.build("end: out of time")
                     return ended({"results": results, "ran": len(results), "notRun": len(calls) - i, "next": nxt,
-                                  "note": f"Stopped after {time.time() - mine['t0']:.0f} s (budget {mine.get('budget', BATCH_BUDGET):g} s): a client waits about 80 s for an answer, so a long batch is answered in parts. "
-                                          f"The {len(results)} calls above ran and stay. {len(calls) - i} were not started: {how}"})
+                                  "reason": "time", "seconds": round(time.time() - mine["t0"]), "limit": mine.get("budget", BATCH_BUDGET),
+                                  **_left_facts(calls, i, mine)})
                 if c.get("bad") is not None:
                     # Refused by its form (no tool, no such tool, arguments
                     # that are not an object): by itself, here in its order.
@@ -3088,7 +3013,6 @@ def build_server(session, name="freecad-agentlink", version="1.0.0", lean=None):
                         except _chain.Miss as e:
                             hmiss = kinded({"code": e.code, "message": f"calls.{first + i} ({c['tool']}): {e.message} The call was not run."})
                     nxt = first + i + 1
-                    how = f"calls {nxt} to {first + len(calls) - 1} of the file {mine['file']}." if mine.get("file") else _resend_words(calls, i + 1, mine.get("startSent"))
                     if hold is not None:
                         hold.build("before a heavy read")
                     job = None
@@ -3108,8 +3032,8 @@ def build_server(session, name="freecad-agentlink", version="1.0.0", lean=None):
                             hmiss = kinded({"code": e.code, "message": e.message})
                     if hmiss is None and job is None:
                         return ended({"results": results, "ran": len(results), "notRun": len(calls) - i, "next": first + i,
-                                      "note": f"Stopped before calls.{first + i} ({c['tool']}), a heavy read, with {max(left, 0):.0f} s of the budget left: "
-                                              + "not started: " + (f"calls {first + i} to {first + len(calls) - 1} of the file {mine['file']}." if mine.get("file") else _resend_words(calls, i, mine.get("startSent")))})
+                                      "heavy": {"index": first + i, "tool": c["tool"]}, "reason": "time", "budgetLeft": round(max(left, 0)),
+                                      **_left_facts(calls, i, mine)})
                     if hmiss is None:
                         # The GUI thread stands still here while the job's thread
                         # works: where both are, should the wait reach a minute
@@ -3120,9 +3044,8 @@ def build_server(session, name="freecad-agentlink", version="1.0.0", lean=None):
                             hdone = _jobs.wait_for(job, max(left, 1))
                     if hmiss is None and not hdone:
                         return ended({"results": results, "ran": len(results), "notRun": len(calls) - i - 1, "next": nxt,
-                                      "heavy": {"index": first + i, "tool": c["tool"], "job": job["job"]},
-                                      "note": f"calls.{first + i} ({c['tool']}) is a heavy read still running as job {job['job']} when the budget ran out: "
-                                              f"job_status {{ job: \"{job['job']}\", wait: 25 }} gives its answer (changes to its document wait for it). Not started: {how}"})
+                                      "heavy": {"index": first + i, "tool": c["tool"], "job": job["job"]}, "reason": "time",
+                                      **_left_facts(calls, i + 1, mine)})
                     if hmiss is None and job["status"] == "failed":
                         hmiss = kinded(job["error"])
                     hok = hmiss is None
@@ -3319,8 +3242,7 @@ def build_server(session, name="freecad-agentlink", version="1.0.0", lean=None):
             if got is None:
                 _gl.wake()  # closed: its loop ends now, and the rest runs after it
                 return None
-            got["nested"] = (f"calls.{first + g} ({tool}) opened a menu or dialog. The calls after it ran inside its loop, in order. "
-                             "This is the one answer of the batch.")
+            got["nested"] = {"call": first + g, "tool": tool}
             finish = mine.get("finish")
             reply = finish(got) if finish is not None else got
             mine["reply"] = reply
@@ -3390,10 +3312,6 @@ def build_server(session, name="freecad-agentlink", version="1.0.0", lean=None):
         lone = isinstance(a.get("queries"), list) and len(a["queries"]) == 1 or isinstance(a.get("words"), str)
         if names and not qs and not (lone and not a.get("card")):
             got = tool_groups({"card": names if len(names) > 1 or isinstance(a.get("card"), list) else names[0]})
-            if got.get("note") == TG_CARDS_NOTE:
-                got.pop("note")  # its facts are in tool_find's own card (data/hubcards.json)
-            elif isinstance(got.get("note"), str) and got["note"].endswith(TG_CARDS_NOTE):
-                got["note"] = got["note"][: -len(TG_CARDS_NOTE)].rstrip()
             if read_as:
                 got["readAs"] = read_as
             return got
@@ -3410,7 +3328,7 @@ def build_server(session, name="freecad-agentlink", version="1.0.0", lean=None):
             # its card with the hits, so the next call can be the call.
             exact = server.tools.get(plain_name(server, q.strip()))
             got = tool_groups({"find": q, "limit": limit, **({"group": a["group"]} if a.get("group") else {})})
-            one = {"find": q, "tools": got.get("tools") or [], **({"note": got["note"]} if not got.get("tools") else {})}
+            one = {"find": q, "tools": got.get("tools") or []}
             if exact is not None:
                 one["card"] = tool_groups({"card": exact.name})["tools"][0]
             out.append(one)
@@ -3426,9 +3344,12 @@ def build_server(session, name="freecad-agentlink", version="1.0.0", lean=None):
     core = [
         Tool("usage_report", "Estimate on this side what work through Agent Link cost the agent. That is calls, tokens and the tool list that each session loads at the start. "
                              "Tokens: text at ~3.5 characters a token, pictures by size. It gives them for each day over days (7) and each session. Also the costliest tools, and "
-                             "tips to cut the cost. session: true gives this session alone. This is not your AI client's own count: the plan's usage page has that. Changes nothing. "
-                             "appliesNow: this session's meter of the applies-now filter (notThenAnswered must stay near zero). "
-                             "log: true gives the usage log summary: jobs and their steps, errors with reasons, retries, searches, dialogs and more. jobs: recent jobs (8).",
+                             "toolListShare, imageShare and largeAnswers [{ tool, tokensPerCall }]. session: true gives this session alone. These are estimates of what passed through "
+                             "Agent Link, not your AI client's own count: the plan's usage page has that. The tool list is paid at each session's start. Changes nothing. "
+                             "appliesNow: this session's meter of the applies-now filter: notThenAnswered (the reading said it does not apply, the call then answered), "
+                             "appliesThenLeadingRefusal (the reading passed, the call's leading check refused), coverage and stale. "
+                             "log: true gives the usage log summary from ~/AgentLink/usage: jobs and their steps, errors with reasons, retries, searches, dialogs and more; "
+                             "no file contents, arguments or geometry are kept. jobs: recent jobs (8).",
              obj({"days": {"type": "integer", "minimum": 1, "maximum": 60}, "session": {"type": "boolean"}, "log": {"type": "boolean"},
                   "jobs": {"type": "integer", "minimum": 1, "maximum": 50}}), usage_report),
         Tool("tool_groups", "List the tool groups: which are listed, and what each holds (count, about). enable / disable: [group …] lists or hides them; core stays. group: g "
@@ -3439,7 +3360,7 @@ def build_server(session, name="freecad-agentlink", version="1.0.0", lean=None):
                             "description and inputSchema. said: words its answers gave once and now leave out, named in saidBefore. Then call it by name. now: true (alone or with "
                             "find) answers the tools that fit the present state, best first, each with fits (why). First the likely next step by the document's own state, the same "
                             "ranking as session_state's next (next [{ tool, why }], at most three). fits then starts \"likely next: …\". Then the active workbench, a sketch open in "
-                            "edit, the selection, and if the tool's FreeCAD command reports itself active. Without a window it uses the document's objects only, and says so. With "
+                            "edit, the selection, and if the tool's FreeCAD command reports itself active. Without a window it uses the document's objects only (now: { window: false }). With "
                             "no arguments, the answer also names installed add-ons that brought no tools (addonsWithoutTools [{ extension, error }] and warning). None of these "
                             "lists anything, so a group's other descriptions are not loaded. Enable a group only when a task uses most of it. Every tool is callable by name either "
                             "way. Changes nothing but which tools are listed. needs: tool reads that tool's own leading checks against the document now, and never runs it. Answer: "
@@ -3461,17 +3382,19 @@ def build_server(session, name="freecad-agentlink", version="1.0.0", lean=None):
                            "its ## sections by the start of its name, or a list of them in one answer (section: [\"Start here\", \"traps\"]). The cheap way through a long guide: its "
                            "Start here section, then the sections it names. Read later ones at their moment. topic as a list reads several guides in order in one call. With "
                            "section: that section of each guide that has it; missing names the others. It reads up to about 55 000 characters. The answer is read [{ topic, text "
-                           "}], with next: the topics not reached; guide_read { topic: next } reads on. Changes nothing.",
+                           "}], with next: the topics not reached; guide_read { topic: next } reads on. limit: the characters that one read holds, with next. An unknown topic gives notFound (each name with its closest matches) and guides; nothing is read. Changes nothing.",
              obj({"topic": {"anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}]}, "section": {"anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}]}}), guide_read),
         Tool("job_status", "Read the state of a job. job: its id (call-N, or job-… for a heavy read). Answer: running (seconds so far), or done with the tool's answer or "
-                           "error. wait: seconds (up to 30) to wait first. No job: all jobs (kept for an hour). late: the last 20 calls answered busy before they ended; job: such a call's id gives its late answer. The server answers at once, also while FreeCAD "
+                           "error. wait: seconds (up to 30) to wait first. A running job also has expected (the time from past runs here) and next (the call that waits for it). No job: all jobs (kept for an hour); a long read (a heavy one, one slow before, or background: true) runs as a job. late: the last 20 calls answered busy before they ended; job: such a call's id gives its late answer. The server answers at once, also while FreeCAD "
                            "is busy. stop: true stops a job-… job. The stop occurs at the next Python step of the job. A long step in FreeCAD's own code ends first. "
                            "Then the job fails with the code stopped. A job-… job is a read, so the document does not change. A call-N job runs on FreeCAD's "
-                           "own thread and cannot stop in the middle. For it, the answer gives the next steps: wait, or app_force_restart. Without stop, it changes nothing.",
+                           "own thread and cannot stop in the middle. The answer of stop is a record: state sent (the job then ends with the code stopped), alreadySent, notStarted, threadGone, or notRunning (jobState); "
+                           "for a call-N job state cannotStop, with next (job_status to wait, app_force_restart), checkpoint (the one from before the call, kept: tool_find { query: \"restore checkpoint\" } finds the tool that goes back to it) "
+                           "or unsavedWorkLost (tool_find { query: \"recover documents\" } finds a tool that lists the copies FreeCAD kept). stopLate: true: the stop came after the job's last step, so it ended normally. Without stop, it changes nothing.",
              obj({"job": {"type": "string"}, "wait": {"type": "number"}, "stop": {"type": "boolean"}}), job_status),
         Tool("job_start", "Run a call as a job: job is the tool's name, and arguments are its inputs. If it ends within 60 s, the answer is the tool's own. Else a job id (call-N) for "
                           "job_status. wait: false gives the id at once. A client drops a call after about 80 s. So the server does this for any call past about 60 s. Not "
-                          "for job_ and app_ tools. No estimate refuses a call.",
+                          "for job_ and app_ tools. No estimate refuses a call. A call that goes on as a job (wait: false, or past the time a call may wait) answers job, tool, status, running, reason noWait or time (limit: the seconds waited), behind { tool, job } (the call it waits behind: it runs after that one) and next. Nothing else is changed or stopped; calls sent meanwhile wait behind it.",
              obj({"job": {"type": "string"}, "arguments": {"type": "object"}, "wait": {"type": "boolean"}}, ["job"]), job_start),
         Tool("batch", "Run many calls in one request, and get a full answer for each call. The calls run one at a time, in order: a call sees what the calls before it made. "
                       "A call is a step: the tool's name in tool, and its inputs beside it. Example: { \"tool\": \"pd_pad\", \"sketch\": \"Sketch\", \"length\": 6 }. "
@@ -3481,14 +3404,14 @@ def build_server(session, name="freecad-agentlink", version="1.0.0", lean=None):
                       "}. The file is read on this side: a long run of calls stays out of the conversation. A relative path is in the session's folder; files are read where "
                       "other tools can read. The first refused call stops the others (stopOnError: false runs them all). The calls before it stay: each is its own undo step. "
                       "The answer has done (the calls that ran), refused (that call, its code, kind and error) and notRun. They count from 0. "
-                      "The note names the calls to send next in a new batch, with no start. "
+                      "A refused call that has a status left (not_started: it changed nothing; rolled_back; cleanup_incomplete: parts of its change stay) says so in refused. "
                       "A call with a wrong form is refused by itself, in its order. Examples: no tool, an unknown tool, an old form. "
                       "rollback: true makes the batch stand or fall as a whole. At a refusal it undoes the batch's earlier changes and removes every object it made. "
                       "removed lists any that undo did not reach. With rollback, a call with a wrong form refuses the batch before anything runs. "
                       "Also with rollback: at most as many changing calls as FreeCAD keeps undo steps (20 by default). A heavy read (a wall-thickness or deviation reading) runs "
                       "as a job, also in a batch. The batch waits for it while its budget lasts. If it still runs then, the answer has the job id (job_status gives its "
                       f"answer) and where to continue. No call starts after budget seconds ({BATCH_BUDGET:g} by default, at most {BATCH_BUDGET_MAX:g}). The answer then has "
-                      "notRun and next. What ran stays. Send the calls in notRun in a new batch (with path: the same file and start: next). The result of each changing call has its own health. A batch "
+                      "notRun and next, reason: time, seconds and limit, and notRunTools (the tools of the calls not run, at most 8), file (the file of the calls) or startSent (start counts in the list that is sent). A client waits about 80 s for an answer, so a long batch is answered in parts. What ran stays. Send the calls in notRun in a new batch (with path: the same file and start: next). A heavy read still running as a job when the budget ends: heavy { index, tool, job }, reason: time; job_status gives its answer, and changes to its document wait for it. Without a job: heavy { index, tool } and budgetLeft (seconds). The result of each changing call has its own health. A batch "
                       "does not run another batch. A call that took 500 ms or more around the tool itself also has around { wall, outside { ms, echoBefore, echoAfter, fit, "
                       "callDone, notice, meter, record, other }, inside { healthMark, health, snapshot, undoStep, afterChange, outputs }, tool } in ms. wall: the whole call. "
                       "outside: time not in its own ms (window echo and fit, add-ons told, the batch record). inside: the hub's part of its ms (health checks, the "
@@ -3499,8 +3422,10 @@ def build_server(session, name="freecad-agentlink", version="1.0.0", lean=None):
                       "window ends on a readable state. So one batch of 20 calls is much quicker in the window than 20 single calls. writeTo: a .json file that gets the whole "
                       "answer (relative: in the session's folder). The answer is then one line for each call: ok, the words of a refusal, or the health's fields. The fields "
                       "have a standing part, recompute.failingBefore. A line gives it the first time it shows, and again only when it changes. "
-                      "healthNote says when later lines leave it out; a line with nothing else reads \"as before\". The batch's own note stays next to it: where it stopped and "
-                      "how to continue (next, notRun, heavy). So the answers of a long run stay out of the conversation. Read the result of a call from the file when its "
+                      "failingBeforeCut: true says that later lines leave it out; a line with nothing else reads \"as before\". Each call's whole answer is in the file "
+                      "(results[i].result); a refusal's words and the health stay in the reply; record_read { path, at: \"results.0.result\" } reads any part back. "
+                      "Where it stopped stays next to it "
+                      "(next, notRun, heavy). So the answers of a long run stay out of the conversation. Read the result of a call from the file when its "
                       "line needs it. Every batch keeps what ran in its own record, batches/<date>-<time>.json in the session's folder. record in the answer is its path; the "
                       "newest 20 are kept. It is written as each call ends. If a batch's answer never arrives (a dropped call, a FreeCAD restart), read the newest record "
                       "first. It shows which calls ran: running: true and ran: n while under way, and each call's whole result in results. Run nothing again before that. "
@@ -3523,7 +3448,7 @@ def build_server(session, name="freecad-agentlink", version="1.0.0", lean=None):
                       "[{ when, held, calls: [first, last], recomputed, ms, health }] in the batch's answer has the one health reading for all that the held calls made or "
                       "changed. A held call cannot refuse for what only a rebuild shows (an edit that breaks a later feature). If a build leaves a new object failing, the "
                       "batch stops there as at a refusal (buildFailed: true). With rollback, the whole batch is taken back. guide_read, tool_groups, usage_report and "
-                      "job_status run inside a held run without a build. If the person has Skip recomputes on already, nothing is held or built, and buildNote says so. Use "
+                      "job_status run inside a held run without a build. If the person has Skip recomputes on already, nothing is held or built, and buildOff says so. Use "
                       "build for a sketch drawn and constrained in many calls, or many properties set. Not when each call's reading is important. lines: \"refused\" (with writeTo): "
                       "the answer lists only two kinds of call. They are refused calls, and calls whose health has a fault or was not read. The others are counts { ok, refused }. "
                       "lines: \"all\" (the default) keeps one line for each call. lines: \"counts\": only the counts. A batch from a file answers that "
@@ -3532,7 +3457,13 @@ def build_server(session, name="freecad-agentlink", version="1.0.0", lean=None):
                       "record or a writeTo file back. title: a few words for the person; the record keeps it. A gui_input that "
                       "opens a menu or dialog does not end the batch. The calls after it run inside that menu or dialog, in order. The batch then answers once, "
                       "with nested in the answer. If it closes before a call, the rest runs after it. A call refused inside it stops the batch, but nothing is "
-                      "undone there (rollbackNote): what ran stays.",
+                      "undone there (reason: dialogOpen): what ran stays; history_undo takes back what is not wanted, once the menu or dialog is closed. nested is { call, tool }: the call "
+                      "that opened it; its answer is the one answer of the batch. With rollback: foreignStep (a step that is not the agent's stopped the undo: that step and the agent steps "
+                      "under it stay; history_restore to the agent checkpoint goes back without it), agentSteps (the count of the agent's steps), reason: undoStack (FreeCAD's undo stack held fewer), "
+                      "movedTo and startDocument (the batch moved to another document: what was done there stays), startDocumentClosed (nothing to take back there), takenBackCalls "
+                      "(what those calls made is not in the document now). The files that calls wrote (written) stay. flattened: how many batches inside the calls ran as part of this one, in order, "
+                      "with this batch's rollback and budget (theirs are not read). buildFailed: the one recompute left new objects failing (the last build's health names them); run the calls "
+                      "with build left out to see which one breaks it. buildOff: reason alreadyOff, noSwitch or notHeld (error).",
              obj({"calls": {"type": "array", "items": {"type": "object", "properties": {"tool": {"type": "string"}}, "required": ["tool"], "additionalProperties": True}}, "path": {"type": "string"}, "rollback": {"type": "boolean"}, "stopOnError": {"type": "boolean"}, "budget": {"type": "number"}, "start": {"type": "integer"}, "writeTo": {"type": "string"}, "lines": {"type": "string", "enum": ["all", "refused", "counts", "full"]}, "build": {"type": "string", "enum": ["end", "each"]}, "title": {"type": "string"}, "check": {"type": "boolean"}}), batch),
         Tool("record_read", "Read back a part of a batch's record or of a writeTo file: an answer that a reply left out. path: the .json file (the batch answer's record, "
                             "or written). at: a dotted path in it, \"results.0.result\" (results count from 0). Changes nothing.",

@@ -201,7 +201,7 @@ def py_files(folder):
 
 def read_addon(folder):
     """What the add-on's files say: { name, package, licence, workbench,
-    commands [{ command, menu, tip, file }], unread [why] }. Text only."""
+    commands [{ command, menu, tip, file }], unread [{ file, reason }] }. Text only."""
     folder = os.path.realpath(os.path.expanduser(str(folder)))
     if not os.path.isdir(folder):
         raise Refused("not_found", f"folder: no such folder ({_tilde(folder)}). Give an add-on's folder, for example one in FreeCAD's Mod folder.")
@@ -223,7 +223,7 @@ def read_addon(folder):
     for p in py_files(folder):
         rel = os.path.relpath(p, folder)
         if os.path.getsize(p) > MAX_FILE_BYTES:
-            unread.append(f"{rel}: larger than 1 MB, not read")
+            unread.append({"file": rel, "reason": "tooLarge"})
             continue
         with open(p, encoding="utf-8", errors="replace") as f:
             src = f.read()
@@ -232,7 +232,7 @@ def read_addon(folder):
         try:
             tree = ast.parse(src)
         except SyntaxError as e:
-            unread.append(f"{rel}: not read ({e.msg}, line {e.lineno})")
+            unread.append({"file": rel, "reason": "syntax", "error": e.msg, "line": e.lineno})
             continue
         consts = {}
         for n in tree.body:
@@ -263,8 +263,7 @@ def read_addon(folder):
                 # A loop over a table of names: the file's command-like
                 # string constants stand in for them, by name only.
                 guess = [c for c in _named(tree) if c not in seen]
-                unread.append(f"{rel}:{n.lineno}: addCommand with a name made at run time" +
-                              (f"; {len(guess)} names taken from the file's constants, without words" if guess else ", not read"))
+                unread.append({"file": rel, "line": n.lineno, "reason": "nameAtRunTime", "namesFromConstants": len(guess)})
                 for c in guess:
                     seen.add(c)
                     cmds.append({"command": c, "menu": "", "tip": "", "file": rel, "class": None})
@@ -282,7 +281,7 @@ def read_addon(folder):
             cmds.append({"command": cmd, "menu": clean(res.get("MenuText", ""), 80), "tip": clean(res.get("ToolTip", ""), 300), "file": rel,
                          "class": cls})
             if not res:
-                unread.append(f"{rel}:{n.lineno}: {cmd}: no GetResources found for {cls}; its words are left empty")
+                unread.append({"file": rel, "line": n.lineno, "command": cmd, "reason": "noGetResources", "class": cls})
     package = None
     for d in sorted(os.listdir(folder)):
         p = os.path.join(folder, d)
@@ -329,7 +328,7 @@ def plan(info, group=None, taken=()):
         # A command cmd_run refuses (a macro, a modal dialog, quit) gets no
         # drafted tool: the draft calls runCommand itself (red team, 2026-11-18).
         if refused_command(c["command"]):
-            info.setdefault("unread", []).append(f"{c['command']}: not drafted — cmd_run refuses it ({refused_command(c['command'])})")
+            info.setdefault("unread", []).append({"command": c["command"], "reason": "cmdRunRefuses", "refusal": refused_command(c["command"])})
             continue
         prefix, _, rest = c["command"].partition("_")
         t = f"{group}_{snake(rest)}" if rest and plain_name(prefix) == group else f"{group}_{snake(c['command'])}"
@@ -589,6 +588,24 @@ Commands found: {n}. Items not read: {u}.
 '''
 
 
+def _unread_line(u):
+    """One unread record as a line of the README."""
+    where = u.get("file", "") + (f":{u['line']}" if u.get("line") else "")
+    r = u.get("reason")
+    if r == "tooLarge":
+        return f"{where}: larger than 1 MB, not read"
+    if r == "syntax":
+        return f"{u.get('file')}: not read ({u.get('error')}, line {u.get('line')})"
+    if r == "nameAtRunTime":
+        n = u.get("namesFromConstants", 0)
+        return f"{where}: addCommand with a name made at run time" + (f"; {n} names taken from the file's constants, without words" if n else ", not read")
+    if r == "noGetResources":
+        return f"{where}: {u.get('command')}: no GetResources found for {u.get('class')}; its words are left empty"
+    if r == "cmdRunRefuses":
+        return f"{u.get('command')}: not drafted — cmd_run refuses it ({u.get('refusal')})"
+    return str(u)
+
+
 def scaffold(addon_folder, name=None, out_root=None, overwrite=False, taken=None, date=None):
     """Write the draft port. Answers what was found and written."""
     info = read_addon(addon_folder)
@@ -615,7 +632,7 @@ def scaffold(addon_folder, name=None, out_root=None, overwrite=False, taken=None
     wbs = {group + "_": info["workbench"]} if info.get("workbench") else {}
     files = {
         "README.md": README.format(name=clean(info["name"], 80), date=date, folder=_tilde(info["folder"]), n=len(tools), u=len(info["unread"]), group=group,
-                                   port=port, unread="\n".join(f"- {x}" for x in info["unread"]) or "Nothing."),
+                                   port=port, unread="\n".join(f"- {_unread_line(x)}" for x in info["unread"]) or "Nothing."),
         os.path.join("hook", "agentlink_families.py"): HOOK.format(licence=lic, date=date, group=group),
         os.path.join("hook", f"fam_{group}.py"): FAMILY.format(licence=lic, group=group, info=f"{area}: its commands as tools (a draft port).",
                                                               workbenches=wbs, commands=commands, area=area),
@@ -634,8 +651,7 @@ def scaffold(addon_folder, name=None, out_root=None, overwrite=False, taken=None
             f.write(text)
     return {"port": port, "folder": _tilde(out), "addon": clean(info["name"], 80), "group": group, "package": info["package"],
             "workbench": info["workbench"], "tools": [{"tool": t["tool"], "command": t["command"]} for t in tools],
-            "unread": info["unread"][:20], "files": sorted(f.replace(os.sep, "/") for f in files),
-            "next": "Read README.md there, then guide_read { topic: \"porting\" }. Edit the drafts, then run the lint and the tests."}
+            "unread": info["unread"][:20], "files": sorted(f.replace(os.sep, "/") for f in files)}
 
 
 def main(argv):

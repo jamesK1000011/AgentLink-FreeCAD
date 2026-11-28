@@ -40,7 +40,7 @@ class SolidsSaidAsMeasured(unittest.TestCase):
         """))
         self.assertEqual(out["said"], {"nearestGap": 12.5, "solidsTouch": False})  # 28 Nov: a record, no sentence
         self.assertIs(out["allow"], True)  # FreeCAD's property, as a fact beside the count
-        self.assertNotIn("on purpose", json.dumps(out["said"]) + out["row"])
+        self.assertNotIn("on purpose", json.dumps(out["said"]) + json.dumps(out["row"]))
         self.assertFalse(out["graded"])  # facts only (27 Nov): no ok, no problems
 
     def test_solids_that_touch_are_not_said_to_be_apart(self):
@@ -69,16 +69,16 @@ class OpenEndsNameNoConstraint(unittest.TestCase):
 
     def test_a_line_and_an_arc(self):
         got = self.words([[2, "line", 1, [10, 20]], [0, "arc", 2, [10, 20.009]]])
-        self.assertEqual(got, ["the start of line 2 [2, 1] (10, 20) and the end of arc 0 [0, 2] (10, 20.009) are open ends, 0.009 mm apart"])
+        self.assertEqual(got, [{"end": {"kind": "line", "id": 2, "end": "start", "ref": [2, 1], "at": [10.0, 20.0]}, "nearest": {**{"kind": "arc", "id": 0, "end": "end", "ref": [0, 2], "at": [10.0, 20.009]}, "mm": 0.009}, "mutual": True}])
         # The arc found first: the same two ends, in the order found.
         got = self.words([[0, "arc", 2, [10, 20]], [2, "line", 1, [10, 20.009]]])
-        self.assertIn("the end of arc 0 [0, 2] (10, 20) and the start of line 2 [2, 1] (10, 20.009) are open ends, 0.009 mm apart", got[0])
+        self.assertEqual(got, [{"end": {"kind": "arc", "id": 0, "end": "end", "ref": [0, 2], "at": [10.0, 20.0]}, "nearest": {**{"kind": "line", "id": 2, "end": "start", "ref": [2, 1], "at": [10.0, 20.009]}, "mm": 0.009}, "mutual": True}])
 
     def test_two_lines(self):
         got = self.words([[2, "line", 1, [10, 20]], [1, "line", 2, [10, 20.009]]])
-        self.assertIn("are open ends, 0.009 mm apart", got[0])
+        self.assertEqual((len(got), got[0]["nearest"]["mm"], got[0]["mutual"]), (1, 0.009, True))
         for w in ("sketch_constrain", "coincident", "tangent", "joins"):
-            self.assertNotIn(w, got[0])
+            self.assertNotIn(w, json.dumps(got[0]))
 
     def test_the_card_says_what_joins_a_line_to_an_arc(self):
         with open(os.path.join(ROOT, "agentlink", "data", "tools.json"), encoding="utf-8") as f:
@@ -121,10 +121,10 @@ reg, old = Tagged("reg"), Tagged("old")
 pc.profile_faces = lambda feat: [("the circle r 2.5 at (15, 0)", Face({"reg": (50.0, 5.0)})), ("the circle r 2.5 at (45, 0)", Face({"reg": (50.0, 5.0)}))]
 print(json.dumps(pc.profile_results(None, reg, old, 0.01, cut=True)))
 ''')
-        text = got["profiles"]
-        self.assertNotIn("both cut", text)
-        self.assertEqual(text, "2 profiles: the circle r 2.5 at (15, 0) cut 50% of the volume its area gives over the same depth (50 of 100 mm³); "
-                               "the circle r 2.5 at (45, 0) cut 50% of the volume its area gives over the same depth (50 of 100 mm³).")
+        rec = got["profiles"]
+        self.assertEqual(rec["inFull"], 0)
+        self.assertEqual(rec["others"], [{"profile": "the circle r 2.5 at (15, 0)", "result": "partial", "percent": 50.0, "volume": 50.0, "of": 100.0},
+                                         {"profile": "the circle r 2.5 at (45, 0)", "result": "partial", "percent": 50.0, "volume": 50.0, "of": 100.0}])
 
     def test_a_full_one_beside_a_partial_one_and_the_unmeasured(self):
         got = child(self.STUB + '''
@@ -136,10 +136,10 @@ Prism.common = lambda s, other: NoVerts() if other.tag == "reg" else type("Z", (
 out.append(pc.profile_results(None, reg, old, 0.01, cut=True)["profiles"])
 print(json.dumps(out))
 ''')
-        self.assertEqual(got[0], "2 profiles: b cut 25% of the volume its area gives over the same depth (25 of 100 mm³); 1 cut in full.")
-        self.assertNotIn("cut in full", got[1])
+        self.assertEqual(got[0], {"count": 2, "did": "cut", "inFull": 1, "others": [{"profile": "b", "result": "partial", "percent": 25.0, "volume": 25.0, "of": 100.0}]})
+        self.assertEqual(got[1]["inFull"], 0)
         self.assertNotIn("both cut", got[1])
-        self.assertIn("not measured", got[1])
+        self.assertEqual(got[1]["others"][0]["result"], "meetsNotMeasured")
 
 
 if __name__ == "__main__":

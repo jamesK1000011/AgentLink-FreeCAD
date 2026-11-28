@@ -53,14 +53,13 @@ class Fillet(unittest.TestCase):
     def test_answer_names_the_arc_and_the_kept_point(self):
         ns, sk = helpers(), Sk()
         ns["fillet"](sk, False, 0, 2, 3.0)
-        self.assertEqual(ns["fillet_made"](sk, 4), "arc 4; corner kept as point 5")
+        self.assertEqual(ns["fillet_made"](sk, 4), {"kind": "arc", "ids": [4], "cornerPoint": 5})
 
     def test_answer_names_lost_constraints(self):
         ns, sk = helpers(), Sk(lose={"r_width"})
         ns["fillet"](sk, False, 0, 2, 3.0)
         said = ns["fillet_made"](sk, 4)
-        self.assertIn("named constraints gone: r_width", said)
-        self.assertNotIn("r_height", said)
+        self.assertEqual(said["namedConstraintsGone"], ["r_width"])
 
 
 if __name__ == "__main__":

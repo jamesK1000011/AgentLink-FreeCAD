@@ -226,20 +226,20 @@ def path_seen(x):
     except Exception as e:  # noqa: BLE001
         moves = []
         out = {"path": {"moves": 0, "length": 0.0}}
-        why = f"its path could not be read ({type(e).__name__})"
+        why = {"reason": "pathUnreadable", "error": type(e).__name__}
     try:
         if why:
             pass
         elif not bool(getattr(x, "Visibility", True)):
-            why = f"{x.Label} is hidden"
+            why = {"reason": "hidden", "object": x.Label}
         elif not bool(getattr(x, "Active", True)):
-            why = f"{x.Label} is not Active"
+            why = {"reason": "notActive", "object": x.Label}
         elif not moves:
-            why = f"{x.Label} has no moves (recompute, or nothing to cut)"
+            why = {"reason": "noMoves", "object": x.Label}
         else:
             for p in getattr(x, "InListRecursive", None) or ():
                 if "Operations" in (getattr(p, "PropertiesList", None) or ()) and not bool(getattr(p, "Visibility", True)):
-                    why = f"its job {p.Label} is hidden (CAM hides the job's operations with it)"
+                    why = {"reason": "jobHidden", "job": p.Label}
                     break
     except Exception:  # noqa: BLE001
         pass
@@ -261,28 +261,28 @@ def view_why(view):
     when they show nothing against it (or were not read)."""
     try:
         if "vp" in view and view["vp"] is None:
-            return view.get("vpWhy") or "no view provider"
+            return {"reason": "noViewProvider"}
         if view.get("Visibility") is False:
-            return "its view is hidden (ViewObject.Visibility false)"
+            return {"reason": "viewHidden"}
         sw = (view.get("modeSwitch") or {}).get("whichChild")
         if isinstance(sw, int) and sw < 0:
-            return "FreeCAD's drawing of it is switched off (its display mode switch is -1)"
+            return {"reason": "modeSwitchOff"}
         pts = [n for n in view.get("coordPoints") or () if isinstance(n, int)]
         if pts and max(pts) == 0:
-            return "its drawing holds 0 points (the view provider was not filled from the path)"
+            return {"reason": "noPoints"}
         idx = [n for n in view.get("lineIndices") or () if isinstance(n, int)]
         if idx and max(idx) == 0:
-            return "its drawing has no line to draw (0 line indices: ShowCount or StartIndex past the path)"
+            return {"reason": "noLineIndices"}
         if view.get("inScene") is False:
-            return "its drawing is not in the 3D view's scene"
+            return {"reason": "notInScene"}
         for u in view.get("sceneSwitches") or ():
             w = u.get("whichChild") if isinstance(u, dict) else None
             on = u.get("childOnPath") if isinstance(u, dict) else None
             # -1 none, -2 inherit, -3 all (SO_SWITCH_NONE / INHERIT / ALL)
             if isinstance(w, int) and (w == -1 or (w >= 0 and isinstance(on, int) and w != on)):
-                return f"a switch above it in the 3D view's scene is off for it (depth {u.get('depth')}, whichChild {w})"
+                return {"reason": "sceneSwitchOff", "depth": u.get("depth"), "whichChild": w}
         if "box" in view and view["box"] is None:
-            return "nothing of its drawing has a size in the scene (an empty bounding box)"
+            return {"reason": "emptyBox"}
     except Exception:  # noqa: BLE001
         return None
     return None
@@ -401,7 +401,7 @@ def path_view(x, budget=VIEW_BUDGET):
         vo = getattr(x, "ViewObject", None)
         if vo is None:
             out["vp"] = None
-            out["vpWhy"] = "no view provider: the window has nothing to draw it with"
+            out["vpWhy"] = "noViewProvider"
         else:
             out["vp"] = str(getattr(vo, "TypeId", "?"))
             try:
@@ -463,7 +463,7 @@ def path_view(x, budget=VIEW_BUDGET):
         sg = v.getSceneGraph() if v is not None and hasattr(v, "getSceneGraph") else None
         if sg is None:
             out["inScene"] = None
-            out["inSceneWhy"] = "no 3D view for its document"
+            out["inSceneWhy"] = "no3DView"
         else:
             sa = coin.SoSearchAction()
             sa.setNode(vo.RootNode)

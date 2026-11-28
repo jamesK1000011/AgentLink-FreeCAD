@@ -31,7 +31,7 @@ def _owner(doc, bodies, material):
         return None
     if not isinstance(out, dict):
         return None
-    return {**out, "from": "the material_set service of an installed add-on (it keeps the materials record)"}
+    return {**out, "from": {"addonService": "material_set"}}
 
 
 GROUP = "material"
@@ -259,11 +259,11 @@ def resolve(doc, label):
         seen.add(at)
         c = card(doc, mats.get(at))
         if c:
-            return c, ("set on " + at if at == label else f"copied with the body from {at} (its material_set record)")
+            return c, ({"source": "record", "on": at} if at == label else {"source": "recordCopied", "from": at})
         o = _object(doc, at)
         sc = _shape_card(o) if o is not None else None
         if sc:
-            return sc, ("the ShapeMaterial of " + at if at == label else f"the ShapeMaterial of {at}, which {label} was copied from")
+            return sc, ({"source": "shapeMaterial", "of": at} if at == label else {"source": "shapeMaterialCopied", "from": at})
         src = copied.get(at)
         if src is None and o is not None:
             so = _source_of(o)
@@ -284,11 +284,12 @@ def of_body(doc, label, default="pla"):
 
 
 def of_body_said(doc, label, default="pla"):
-    """(card, set, from): of_body and the words for where it came from."""
+    """(card, set, from): of_body and where it came from, as a record: { source:
+    record | recordCopied | shapeMaterial | shapeMaterialCopied | assumed, on | from | of | material }."""
     c, how = resolve(doc, label)
     if c:
         return c, True, how
-    return (filament_card(default), False, f"assumed {str(default).upper()}: no material on {label} or on what it was copied from (material_set records the real one)") if default else (None, False, None)
+    return (filament_card(default), False, {"source": "assumed", "material": str(default).upper()}) if default else (None, False, None)
 
 
 def carry(doc, src, copies):

@@ -827,11 +827,11 @@ class CompactLines(unittest.TestCase):
         got = {"results": results, "ran": 3}
         short = batchrec.to_reply(got, 0, "run.json", 10)
         self.assertEqual([r["health"]["recompute"] for r in short["results"]], [{"failingBefore": OLD}, "as before", "as before"])
-        self.assertIn("first call", short["healthNote"])
+        self.assertIs(short["failingBeforeCut"], True)
         # what goes to the file is as it was
         self.assertEqual([r["result"]["health"]["recompute"] for r in got["results"]], [{"failingBefore": OLD}] * 3)
         plain = batchrec.to_reply({"results": [{"tool": "t", "ok": True, "result": {"health": {"recompute": "ok", "fault": False}}}]}, 0, "run.json", 10)
-        self.assertNotIn("healthNote", plain)
+        self.assertNotIn("failingBeforeCut", plain)
 
 
 if __name__ == "__main__":

@@ -373,50 +373,58 @@ def _a(word):
 
 
 def fact_words(when, facts):
-    """The facts of the document that made a rule fit, in words, from the
-    facts read (owner, 27 Nov: the why of a likely next tool is FACTS ONLY,
-    "sketch Path has 1 open wire", never an aim such as "close the
-    outline"). Only the facts the rule's when names are said."""
+    """The facts of the document that made a rule fit, as a record, from the
+    facts read (owner, 27 Nov: the why of a likely next tool is FACTS ONLY;
+    28 Nov: as fields, not words). Only the facts the rule's when names are
+    given, each with the object it is about:
+    { failing, selection, on, editing, sketch, dof, page, assembly, state,
+      workbench, document, body, tip, lastFeature, openWires, features }."""
     f = facts or {}
-    out = []
+    out = {}
     for k in (when or {}):
         v = f.get(k)
         if k == "failing" and v:
-            out.append(f"{f.get('failingName') or 'an object'} fails to recompute")
+            out["failing"] = f.get("failingName") or True
         elif k == "selection" and v:
-            on = f.get("picked")
-            out.append(f"{_a(str(v))} is selected" + (f" on {on}" if on else ""))
-        elif k == "editing" and v == "sketch":
-            out.append(f"sketch {f.get('editSketch') or ''} is open in edit".replace("  ", " "))
+            out["selection"] = v
+            if f.get("picked"):
+                out["on"] = f["picked"]
+        elif k == "editing" and v:
+            out["editing"] = v
+            if v == "sketch" and f.get("editSketch"):
+                out["sketch"] = f["editSketch"]
         elif k == "dof" and v:
-            out.append("the sketch in edit is fully constrained" if v == "full" else "the sketch in edit has degrees of freedom left")
+            out["dof"] = v
         elif k == "page" and v:
-            out.append("a drawing page is in front")
+            out["page"] = True
         elif k == "assembly" and v:
-            name = f.get("assemblyName") or "the assembly"
-            out.append({"empty": f"{name} has no parts", "unjointed": f"{name} has parts and no joints", "jointed": f"{name} has joints"}.get(v, f"{name}: {v}"))
+            out["assembly"] = f.get("assemblyName") or True
+            out["state"] = v
         elif k == "workbench" and v:
-            out.append(f"the workbench is {v}")
-        elif k == "document" and v == "empty":
-            out.append("the document has no objects")
+            out["workbench"] = v
+        elif k == "document" and v:
+            out["document"] = v
         elif k == "body" and v:
-            body = f.get("bodyName") or "the body"
-            sk = f"sketch {f['sketchName']}" if f.get("sketchName") else "the newest sketch"
-            n_open = f.get("openWires")
-            out.append({
-                "none": "the document has no PartDesign Body",
-                "empty": f"{body} has no feature and no sketch",
-                "sketch-empty": f"{sk} of {body} has no geometry",
-                "sketch-open": f"{sk} of {body} has " + (f"{n_open} open wire{'' if n_open == 1 else 's'}" if isinstance(n_open, int) else "open wires"),
-                "sketch-not-ready": f"{sk} of {body} has closed wires, and the solver flags constraints or two loops meet",
-                "sketch-closed": f"{sk} of {body} has closed wires, and no feature uses it",
-                "features": f"the tip of {body} is {f.get('tipName') or 'a feature'}" + (f" ({f['lastFeature']})" if f.get("lastFeature") else ""),
-            }.get(v, f"{body}: {v}"))
+            out["body"] = f.get("bodyName") or True
+            out["state"] = v
+            if v.startswith("sketch") and f.get("sketchName"):
+                out["sketch"] = f["sketchName"]
+            if v == "sketch-open" and isinstance(f.get("openWires"), int):
+                out["openWires"] = f["openWires"]
+            if v == "features":
+                if f.get("tipName"):
+                    out["tip"] = f["tipName"]
+                if f.get("lastFeature"):
+                    out["lastFeature"] = f["lastFeature"]
         elif k == "features" and v and "body" not in (when or {}):
-            out.append(f"{f.get('bodyName') or 'the body'} has {'no feature' if v == 'none' else 'features'}")
+            out["features"] = v
+            if f.get("bodyName"):
+                out["body"] = f["bodyName"]
         elif k == "lastFeature" and v and "body" not in (when or {}):
-            out.append(f"the tip is {f.get('tipName') or 'a feature'} ({v})")
-    return "; ".join(x for x in out if x)
+            out["lastFeature"] = v
+            if f.get("tipName"):
+                out["tip"] = f["tipName"]
+    return out
 
 
 def rank(facts, table=None, limit=MAX_PICKS):
@@ -437,7 +445,7 @@ def rank(facts, table=None, limit=MAX_PICKS):
                     continue
                 score = weight - 0.1 * k
                 if tool not in best or score > best[tool][0]:
-                    best[tool] = (score, order, k, _cut(why, MAX_FACT_WORDS), rid)
+                    best[tool] = (score, order, k, why, rid)
         except Exception:  # noqa: BLE001 - one bad rule never stops the hint
             continue
     got = sorted(best.items(), key=lambda kv: (-kv[1][0], kv[1][1], kv[1][2], kv[0]))
@@ -488,6 +496,8 @@ def words(picks, n=MAX_TOOLS):
     groups = []
     for p in list(picks)[:n]:
         why = p.get("why") or ""
+        if isinstance(why, dict):
+            why = ", ".join(f"{k} {v}" for k, v in why.items())
         if groups and groups[-1][1] == why:
             groups[-1][0].append(p["tool"])
         else:

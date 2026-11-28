@@ -162,9 +162,9 @@ def fingerprint(doc, previous=None, clock=time.time):
     try:
         objs = [o for o in doc.Objects if is_feature(getattr(o, "TypeId", ""))]
     except Exception:
-        return {"_unchecked": "the document's objects could not be read"}
+        return {"_unchecked": {"reason": "notRead"}}
     if len(objs) > MAX_FEATURES:
-        return {"_unchecked": f"{len(objs)} features and sketches, over {MAX_FEATURES}: not compared by value"}
+        return {"_unchecked": {"reason": "limit", "objects": len(objs), "limit": MAX_FEATURES}}
     t0 = clock()
     out = {}
     prev = previous if isinstance(previous, dict) and not previous.get("_unchecked") else {}
@@ -177,7 +177,7 @@ def fingerprint(doc, previous=None, clock=time.time):
         old = prev.get(name)
         out[name] = old if old == fp else fp
     if clock() - t0 > MAX_SECONDS:
-        return {"_unchecked": f"reading {len(objs)} features took over {MAX_SECONDS:g} s a step: not compared by value in this session", "_slow": True}
+        return {"_unchecked": {"reason": "slow", "objects": len(objs), "seconds": MAX_SECONDS}, "_slow": True}
     return out
 
 

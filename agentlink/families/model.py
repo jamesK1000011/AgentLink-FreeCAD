@@ -83,7 +83,7 @@ def report(session, o, tool, extra=None, check=True):
     and says so."""
     if not check:
         out = picks.finish(session, tool, lambda: {"body": o.Label, **geo.stats(o.Shape), "sound": None}, recompute=False, extra=extra)
-        out["unchecked"] = f"Not checked for soundness: the call was out of time ({len(o.Shape.Faces):,} faces). body_check {o.Label} checks it (it is timed and given its own deadline)."
+        out["unchecked"] = {"check": "soundness", "reason": "time", "faces": len(o.Shape.Faces)}
         return out
     s = geo.soundness(o.Shape)
     key = FEATURE_KEY.get(tool, "body")
@@ -124,11 +124,6 @@ def report_surface(session, o, tool, extra=None):
         if free is not None:
             out["openEdges"] = free
             out["closed"] = free == 0
-        if not out["valid"]:
-            out["problems"] = ["The surface is not valid (FreeCAD's isValid): history_undo, and make it another way — a profile that does not cross itself, a path with no turn tighter than the profile is wide."]
-        out["note"] = ("A surface, as asked (solid: false): it has no volume and no inside, so it is not among session_state's bodies and body_check does not apply; "
-                       "open edges are its border. surface_thicken gives it thickness; view_render { objects: [its name] } draws it."
-                       + (" No open edges: it is closed all round — the same call with solid left out makes the solid." if free == 0 else ""))
         return out
 
     return picks.finish(session, tool, read, recompute=False, extra=extra)
@@ -366,7 +361,9 @@ def align_profiles(wires):
     way along the loft (reversed where its winding disagrees with the way
     from the profile before to the next), and each seam at the point
     nearest the previous profile's start. Open profiles are turned so each
-    starts at the end nearest the previous start. (wires, what was done)."""
+    starts at the end nearest the previous start. (wires, what was done as
+    records: { profile: 2, reversed: true } | { profile, seamMovedTo:
+    "nearestStartOf", of } | { profile, reversed, startsAtEndNearestStartOf })."""
     done = []
     if len(wires) < 2:
         return wires, done
@@ -380,19 +377,19 @@ def align_profiles(wires):
                 continue
             if n.dot(d) < 0:
                 out[i] = reversed_wire(w)
-                done.append(f"profiles.{i} reversed to run the same way round as the others")
+                done.append({"profile": i, "reversed": True})
         for i in range(1, len(out)):
             before = start_of(out[i])
             out[i] = started_at(out[i], start_of(out[i - 1]))
             if (start_of(out[i]) - before).Length > 1e-6:
-                done.append(f"profiles.{i} started at the point nearest profiles.{i - 1}'s start")
+                done.append({"profile": i, "seamMovedTo": "nearestStartOf", "of": i - 1})
     else:
         for i in range(1, len(out)):
             w, prev = out[i], start_of(out[i - 1])
             vs = w.OrderedVertexes
             if len(vs) >= 2 and (vs[-1].Point - prev).Length < (vs[0].Point - prev).Length:
                 out[i] = reversed_wire(w)
-                done.append(f"profiles.{i} reversed to start at the end nearest profiles.{i - 1}'s start")
+                done.append({"profile": i, "reversed": True, "startsAtEndNearestStartOf": i - 1})
     return out, done
 
 
@@ -456,6 +453,12 @@ def loft_spans(res, wires):
 
 def spans_said(spans, k=4):
     return "; ".join(f"profiles {x['span'][0]}–{x['span'][1]} by {x['share'] * 100:.0f}% along {x['axis']}" for x in spans[:k]) + (f" (and {len(spans) - k} more)" if len(spans) > k else "")
+
+
+def spans_rec(spans, k=4):
+    """The spans a smooth loft bulged in, as records: [{ profiles: [1, 2], sharePercent: 40, axis: y }], then { more: n }."""
+    out = [{"profiles": [x["span"][0], x["span"][1]], "sharePercent": round(x["share"] * 100), "axis": x["axis"]} for x in spans[:k]]
+    return out + ([{"more": len(spans) - k}] if len(spans) > k else [])
 
 
 def outline_points(w, n):
@@ -798,7 +801,7 @@ def tools(session):
         least bulging kept; then span by span with the bulging spans ruled;
         two profiles OCC refuses smooth are ruled. Answers (the shape or
         None, why it is not fit to keep or None, the bulging spans, what was
-        done in words, the degree used, the points a profile was rebuilt
+        done as records, the degree used, the points a profile was rebuilt
         with)."""
         route, route_tries = [], []
         late, out_of_time = clock.late, clock.out_of_time
@@ -832,7 +835,7 @@ def tools(session):
                     if solid and r2.Solids and r2.Volume < 0:
                         r2.reverse()
                     if loft_problem(r2, ws, solid) is None:
-                        route.append("OCC's shape fix repaired the loft")
+                        route.append({"repairedBy": "occShapeFix"})
                         return r2, None
                 except Exception:
                     pass
@@ -847,8 +850,8 @@ def tools(session):
             # count never do.
             pw, kept, cnt = as_polygons(wires, n)
             res, why = make(pw, True, deg)
-            route.append(f"ruled: each profile as it was, a polygon of {cnt} corners, seams lined up" if kept
-                         else f"ruled: each profile made a polygon of the same {cnt} points, spread by arc length, seams lined up")
+            route.append({"ruled": "polygons", "profiles": "asGiven" if kept else "resampled", "points": cnt, "seamsLinedUp": True,
+                          **({} if kept else {"spreadBy": "arcLength"})})
         else:
             rebuilt = {}
 
@@ -874,10 +877,10 @@ def tools(session):
                     if w is None:
                         res, used_deg = r, d
                         if which == "rebuilt":
-                            said = f"OCC refused them as given ({refused['given']})" if "given" in refused else f"as given it bulged {first['given'] * 100:.0f}%"
-                            route.append(f"profiles rebuilt as B-splines through the same {n} points each (arc length, seams lined up, one set of knots): {said}")
+                            said = {"givenRefused": refused["given"]} if "given" in refused else {"givenBulgedPercent": round(first["given"] * 100)}
+                            route.append({"profilesRebuilt": "bsplines", "points": n, "spreadBy": "arcLength", "seamsLinedUp": True, "oneSetOfKnots": True, **said})
                         if d != deg:
-                            route.append(f"maxDegree lowered to {d}: at {deg} the loft bulged {min(first.values()) * 100:.0f}% beyond its profiles")
+                            route.append({"maxDegreeLowered": d, "from": deg, "bulgedPercent": round(min(first.values()) * 100)})
                         break
                     if r is None or not w.startswith("profiles twist"):
                         refused[which] = w
@@ -896,14 +899,14 @@ def tools(session):
                     seg = segmented(best[2], spans, best[3], solid)
                     if seg is not None:
                         res, why, used_deg = seg[0], None, best[3]
-                        route.append(f"segments: lofted span by span and joined — {seg[1]} ruled (they bulged smooth: {spans_said(spans)}), the rest smooth at maxDegree {best[3]}")
+                        route.append({"segments": "spanBySpan", "ruled": seg[1], "bulgedSmooth": spans_rec(spans), "smoothMaxDegree": best[3]})
             if res is None and best is None and len(wires) == 2:
                 # Two profiles: a smooth loft is straight between them anyway.
                 pw, kept, cnt = as_polygons(wires, n)
                 r, w = make(pw, True, deg)
                 if w is None:
                     res, why = r, None
-                    route.append(f"OCC refused a smooth loft of the two profiles ({tried[0].split('|', 2)[-1] if tried else 'failed'}); between two profiles it is straight anyway, so it is ruled between polygons of {cnt} points each (arc length, seams lined up)")
+                    route.append({"smoothRefused": tried[0].split("|", 2)[-1] if tried else "failed", "ruled": "polygons", "points": cnt, "spreadBy": "arcLength", "seamsLinedUp": True})
             if res is None and why is None:
                 why = tried[0].split("|", 2)[-1] if tried else "it failed"
         return res, why, spans, route, used_deg, n
@@ -967,5 +970,5 @@ def tools(session):
                "spec_points": lambda spec, what="profile": spec_points(s, spec, what), "as_face": as_face, "profile_normal": profile_normal,
                "outline_file": lambda f, key: pointfiles.outlines(paths.in_file(s, "part_loft", f, "profiles_file"), key, "profiles_file"),
                "points_along": _pts, "align_profiles": align_profiles, "loft_clock": Clock, "loft_route": loft_route, "strays": strays,
-               "spans_said": spans_said}
+               "spans_said": spans_said, "spans_rec": spans_rec}
     return runners.tools(GROUP, s, helpers)

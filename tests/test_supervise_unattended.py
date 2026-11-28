@@ -358,7 +358,7 @@ class WindowSide(Sup):
         self.assertFalse(err, out)
         self.assertNotEqual(mid, self.call("ping")[1]["pid"])
         self.assertTrue(out["restarted"])
-        self.assertIn("started in the background", out["note"])
+        self.assertIs(out["windowBack"], True)
         again = self.call("ping")[1]["pid"]
         self.assertNotEqual(first, again)
 

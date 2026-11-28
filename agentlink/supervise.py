@@ -116,6 +116,7 @@ def queue_hold(person_active, busy, now=None):
         if q.get("running") and not q.get("held") and person_active:
             r = q["running"][0]
             q["held"] = True
+            q["heldBy"] = {"tool": r.get("tool"), "since": time.strftime("%H:%M", time.localtime(r.get("start") or r.get("t") or now))}
             q["notice"] = f"A heavy job is running ({r.get('tool')}, since {time.strftime('%H:%M', time.localtime(r.get('start') or r.get('t') or now))}); new heavy jobs wait for your go"
             out["held"] = r.get("tool")
         return None if out else False
@@ -1042,32 +1043,29 @@ class Window:
         never in front, no focus taken) when it is closed, and paired. The
         words for the answer, and whether a window answers now."""
         if self.off:
-            why = "this server runs its own hidden FreeCAD (--own)" if self.own else "AGENTLINK_WINDOW=0"
-            return {"opened": False, "note": f"The window link is off here ({why}): calls go to the hidden FreeCAD."}
+            return {"opened": False, "reason": "own" if self.own else "windowOff"}
         if self._open():
-            return {"opened": False, "already": True, "note": "The FreeCAD window is open and linked."}
+            return {"opened": False, "already": True}
         hb = heartbeat() or self.last_hb or {}
         app = hb.get("app") or (FREECAD_APP if os.path.isdir(FREECAD_APP) else None)
         if not relaunch(app, "app_open"):
-            return {"opened": False, "note": "FreeCAD could not be started from here (no FreeCAD.app found). The hidden FreeCAD takes the calls."}
+            return {"opened": False, "reason": "noApp"}
         self.f = None
         t0 = time.time()
         while time.time() - t0 < wait and not self._open():
             time.sleep(1)
         if self.f is None:
-            return {"opened": False, "started": True, "note": f"FreeCAD was started in the background, but its link did not come up within {int(wait)} s. "
-                    "Call session_state in a moment: calls go to the window when it pairs."}
+            return {"opened": False, "started": True, "reason": "time", "limit": int(wait)}
         if keep is not None:
             keep.log_watchdog({"event": "app_open", "app": app, "s": round(time.time() - t0, 1)})
-        return {"opened": True, "seconds": round(time.time() - t0, 1), "app": app,
-                "note": "The FreeCAD window is open in the background (not in front) and linked. Its documents are the ones it reopens; session_state tells which."}
+        return {"opened": True, "seconds": round(time.time() - t0, 1), "app": app}
 
     def force_restart(self):
         """app_force_restart, run here outside FreeCAD so it works whatever
         holds the window (a dialog, a hang, a crash half-way): the window's
         process stopped (TERM, then KILL), the call in hand answered, FreeCAD
         started again in the background and its documents recovered, as after
-        a crash. The words for the answer."""
+        a crash. The record for the answer (recover)."""
         # The newest heartbeat first: the one kept from before may name a
         # window that is gone, and its pid would stop nothing.
         hb = heartbeat() or self.last_hb or {}
@@ -1087,7 +1085,8 @@ class Window:
     def recover(self, why, tool, t_crash):
         """After the window died (a crash or the watchdog): started again in
         the background and its documents recovered from the newest copy that
-        opens. The words for the answer."""
+        opens. The record for the answer: windowBack, and what was done to the
+        documents (recover_words says it in words, for a refusal)."""
         stopped = (self.hang or {}).get("pid")
         hb = docs_at_restart(self.last_hb, heartbeat(), pid=stopped)
         app, docs = hb.get("app"), hb.get("docs") or []
@@ -1095,16 +1094,15 @@ class Window:
             keep.log_watchdog({"event": why, "tool": tool, "docs": once(d.get("label") or d.get("name") for d in docs), "app": app})
         if not relaunch(app, why):
             reports = keep.crash_reports() if keep else []
-            return ("The window could not be started again from here" + (f" (crash report: {reports[0]})" if reports else "") +
-                    ". The hidden FreeCAD takes the next calls: app_recover lists the saved copies of " + (", ".join(d.get("label", "?") for d in docs) or "the documents") + ".")
+            return {"windowBack": False, "reason": "notStarted", **({"crashReport": reports[0]} if reports else {}),
+                    "documents": [d.get("label", "?") for d in docs]}
         self.f = None
         t0 = time.time()
         while time.time() - t0 < 120 and not self._open():
             time.sleep(1)
         if self.f is None:
             reports = keep.crash_reports() if keep else []
-            return ("FreeCAD was started again in the background but its link did not come up within 2 minutes" +
-                    (f" (newest crash report: {reports[0]})" if reports else "") + ". The hidden FreeCAD takes the next calls: app_recover lists the saved copies.")
+            return {"windowBack": False, "reason": "time", "limit": 120, **({"crashReport": reports[0]} if reports else {})}
         settled = self.settle_dialog(hb.get("pid"), t0)
         pinned = window_watch.pinned_of(hb) if window_watch is not None else None
         reopen, rec_docs, old_copies = restart_split(docs)
@@ -1123,33 +1121,68 @@ class Window:
                                "notAgain": once(d.get("label") for d in old_copies)})
         got = self.ask("app_recover", {"action": "auto", "documents": rec_docs, "since": t_crash}) if rec_docs else {"recovered": []}
         if not got:
-            return "FreeCAD is back (started in the background); recovering its documents did not answer — app_recover lists the saved copies."
-        parts = []
+            return {"windowBack": True, "recoverAnswered": False}
+        out = {"windowBack": True}
         if settled:
-            parts.append(f"FreeCAD's Document Recovery stayed up after the link's press: answered Cancel again ({settled} time{'s' if settled > 1 else ''})")
+            out["recoveryDialogCancelled"] = settled
         reopened = once(reopened + reopened_by_recover(got))
         if reopened:
-            parts.append("opened again from their own files (saved, unchanged): " + ", ".join(reopened))
-        for r in got.get("recovered") or []:
-            parts.append(f"{r.get('label')} recovered from {r.get('source')} ({r.get('time')}, {r.get('lost')})")
-        for r in got.get("failed") or []:
-            parts.append(f"{r.get('label')}: no copy opened ({r.get('why')})")
+            out["reopened"] = reopened
+        if got.get("recovered"):
+            out["recovered"] = [{"label": r.get("label"), "source": r.get("source"), "time": r.get("time"), "lost": r.get("lost")} for r in got["recovered"]]
+        if got.get("failed"):
+            out["noCopyOpened"] = [{"label": r.get("label"), "why": r.get("why")} for r in got["failed"]]
         if old_copies:
-            parts.append("not recovered again (earlier recovered copies nobody changed): " + ", ".join(d.get("label") or d.get("name") for d in old_copies))
+            out["notRecovered"] = [d.get("label") or d.get("name") for d in old_copies]
         shut, left, kept = self.close_strays(docs, got.get("recovered") or [], hb.get("pid"), t0)
         if shut:
-            parts.append("closed again as they were not open before the restart: " + ", ".join(shut))
+            out["closedAgain"] = shut
         if left:
-            parts.append("not open before the restart but left open as they have changes: " + ", ".join(left))
+            out["leftOpen"] = left
         if pinned and self.watch is not None:
             # The agent's document of before, the session's again (finding 40).
             self.watch.restart = {"old": hb.get("pid"), "t": t0, "pinned": pinned, "why": why, "quit": True, "launched": None}
             got_pin = self._back_from_restart()
             if got_pin:
-                parts.append(f"the agent works in {got_pin} again, as before the restart")
+                out["agentDocument"] = got_pin
         unsaved = [lab for lab, why in kept if why == "unsaved"]
         if unsaved:
-            parts.append("kept open, as copies of work never saved to a file: " + ", ".join(unsaved) +
+            out["keptUnsaved"] = unsaved
+        return out
+
+    @staticmethod
+    def recover_words(rec):
+        """A recover record in words, for the refusal of a call that a crash or a
+        hang cut off (an error message: the words stay)."""
+        crash = f" (crash report: {rec['crashReport']})" if rec.get("crashReport") else ""
+        if not rec.get("windowBack"):
+            if rec.get("reason") == "notStarted":
+                return ("The window could not be started again from here" + crash + ". The hidden FreeCAD takes the next calls: app_recover lists the saved copies of "
+                        + (", ".join(rec.get("documents") or []) or "the documents") + ".")
+            return ("FreeCAD was started again in the background but its link did not come up within 2 minutes" + crash.replace("crash report", "newest crash report")
+                    + ". The hidden FreeCAD takes the next calls: app_recover lists the saved copies.")
+        if rec.get("recoverAnswered") is False:
+            return "FreeCAD is back (started in the background); recovering its documents did not answer — app_recover lists the saved copies."
+        parts = []
+        n = rec.get("recoveryDialogCancelled")
+        if n:
+            parts.append(f"FreeCAD's Document Recovery stayed up after the link's press: answered Cancel again ({n} time{'s' if n > 1 else ''})")
+        if rec.get("reopened"):
+            parts.append("opened again from their own files (saved, unchanged): " + ", ".join(rec["reopened"]))
+        for r in rec.get("recovered") or []:
+            parts.append(f"{r.get('label')} recovered from {r.get('source')} ({r.get('time')}, {r.get('lost')})")
+        for r in rec.get("noCopyOpened") or []:
+            parts.append(f"{r.get('label')}: no copy opened ({r.get('why')})")
+        if rec.get("notRecovered"):
+            parts.append("not recovered again (earlier recovered copies nobody changed): " + ", ".join(rec["notRecovered"]))
+        if rec.get("closedAgain"):
+            parts.append("closed again as they were not open before the restart: " + ", ".join(rec["closedAgain"]))
+        if rec.get("leftOpen"):
+            parts.append("not open before the restart but left open as they have changes: " + ", ".join(rec["leftOpen"]))
+        if rec.get("agentDocument"):
+            parts.append(f"the agent works in {rec['agentDocument']} again, as before the restart")
+        if rec.get("keptUnsaved"):
+            parts.append("kept open, as copies of work never saved to a file: " + ", ".join(rec["keptUnsaved"]) +
                          " (doc_save each to a file of its own, with the person's OK; closed unsaved, its work is lost)")
         return "FreeCAD is back (started in the background). " + ("; ".join(parts) + ". " if parts else "No documents to recover. ") + \
             "Recovered copies open beside the files as \"(recovered …)\"; the person's own files are untouched — app_recover { accept } saves one over its file, with their OK."
@@ -1244,7 +1277,7 @@ class Window:
             if tool in ("batch", "fast"):
                 head += (" A batch keeps what ran as it goes: the newest batches/<date>-<time>.json in the session's folder (session_state's outDir) "
                          "lists each call that finished with its result — read it before running any of them again.")
-            tail = self.recover("hang" if hang else "crash", tool, t_crash)
+            tail = self.recover_words(self.recover("hang" if hang else "crash", tool, t_crash))
             return self._refuse(line, head + " " + tail, code="failed")
         finally:
             with self.lock:
@@ -1667,8 +1700,6 @@ def run(script, argv):
                         body["jobs"] = (got.get("jobs") or []) + body.get("jobs", [])
                     if isinstance(got, dict) and got.get("late"):
                         body["late"] = got["late"]  # the window's late answers (E6)
-                if not body.get("jobs") and not body.get("late") and not jid and not err:
-                    body["note"] = "No jobs. A call with no answer after about 60 s moves to the background as a job; job_start starts one."
                 write_out(_answer_body(mid, body) if err else _result(mid, body))
             threading.Thread(target=answer, daemon=True).start()
             return True
@@ -1730,8 +1761,8 @@ def run(script, argv):
 
             def _force(fid=fid):
                 try:
-                    words = window.force_restart()
-                    write(_result(fid, {"restarted": True, "note": words}))
+                    rec = window.force_restart()
+                    write(_result(fid, {"restarted": True, **rec}))
                 except Exception as e:  # noqa: BLE001
                     write(_answer(fid, "failed", f"Force restart failed: {e}"))
 

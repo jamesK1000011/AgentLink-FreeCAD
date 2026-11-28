@@ -121,33 +121,33 @@ class OpenEnds(unittest.TestCase):
         lines = {**LINES, 3: ((0, 50), (0, 0))}
         got = self.words([(4, "line", 1, (100, 0)), (4, "line", 2, (150, 0))], [0, 1, 2, 3, 4], lines=lines)
         # line 4's start is on the rectangle (a branch: branch_words says it); its end is the open end
-        self.assertEqual(got, ["the end of line 4 [4, 2] (150, 0) is an open end; the nearest other open end is the start of line 4 [4, 1] (100, 0), 50 mm away" + self.TAIL])
+        self.assertEqual(got, [{"end": {"kind": "line", "id": 4, "end": "end", "ref": [4, 2], "at": [150, 0]}, "nearest": {**{"kind": "line", "id": 4, "end": "start", "ref": [4, 1], "at": [100, 0]}, "mm": 50}}])
 
     def test_two_ends_that_are_each_others_nearest_are_one_phrase(self):
         got = self.words([(3, "line", 2, (0, 0.4)), (0, "line", 1, (0, 0))], [0, 1, 2, 3])
-        self.assertEqual(got, ["the end of line 3 [3, 2] (0, 0.4) and the start of line 0 [0, 1] (0, 0) are open ends, 0.4 mm apart" + self.TAIL])
+        self.assertEqual(got, [{"end": {"kind": "line", "id": 3, "end": "end", "ref": [3, 2], "at": [0, 0.4]}, "nearest": {**{"kind": "line", "id": 0, "end": "start", "ref": [0, 1], "at": [0, 0]}, "mm": 0.4}, "mutual": True}])
 
     def test_the_same_words_at_any_distance_and_any_size(self):
         lone = {0: ((0, 0), (50, 0))}
         got = self.words([(0, "line", 1, (0, 0)), (0, "line", 2, (50, 0))], [0], size=50.0, lines=lone)
-        self.assertEqual(got, ["the start of line 0 [0, 1] (0, 0) and the end of line 0 [0, 2] (50, 0) are open ends, 50 mm apart" + self.TAIL])
+        self.assertEqual(got, [{"end": {"kind": "line", "id": 0, "end": "start", "ref": [0, 1], "at": [0, 0]}, "nearest": {**{"kind": "line", "id": 0, "end": "end", "ref": [0, 2], "at": [50, 0]}, "mm": 50}, "mutual": True}])
         # three sides of a rectangle: the same form as a small gap, with the measured distance
         u = {0: ((0, 0), (100, 0)), 1: ((100, 0), (100, 50)), 2: ((100, 50), (0, 50))}
         ends = [(0, "line", 1, (0, 0)), (2, "line", 2, (0, 50))]
-        want = ["the start of line 0 [0, 1] (0, 0) and the end of line 2 [2, 2] (0, 50) are open ends, 50 mm apart" + self.TAIL]
+        want = [{"end": {"kind": "line", "id": 0, "end": "start", "ref": [0, 1], "at": [0, 0]}, "nearest": {**{"kind": "line", "id": 2, "end": "end", "ref": [2, 2], "at": [0, 50]}, "mm": 50}, "mutual": True}]
         for size in (1.0, 112.0, 5000.0):  # the outline's size decides nothing
             self.assertEqual(self.words(ends, [0, 1, 2], size=size, lines=u), want)
         for w in got + want:
             for banned in ("remove it", "joins them", "on nothing", "touches nothing", "sketch_constrain", "not a full circle"):
-                self.assertNotIn(banned, w)
+                self.assertNotIn(banned, json.dumps(w))
 
     def test_an_end_on_another_curve_gets_no_words_of_its_own(self):
         # line 1 from the middle of line 0 (a T): its start is a branch, which branch_words says
         t = {0: ((0, 0), (100, 0)), 1: ((50, 0), (50, 40))}
         got = self.words([(1, "line", 1, (50, 0)), (0, "line", 1, (0, 0)), (0, "line", 2, (100, 0))], [0, 1], size=108.0, lines=t)
         # only line 0's own ends are said; line 1's start is the nearest open end of each
-        self.assertEqual(got, ["the start of line 0 [0, 1] (0, 0) is an open end; the nearest other open end is the start of line 1 [1, 1] (50, 0), 50 mm away",
-                               "the end of line 0 [0, 2] (100, 0) is an open end; the nearest other open end is the start of line 1 [1, 1] (50, 0), 50 mm away" + self.TAIL])
+        self.assertEqual(got, [{"end": {"kind": "line", "id": 0, "end": "start", "ref": [0, 1], "at": [0, 0]}, "nearest": {**{"kind": "line", "id": 1, "end": "start", "ref": [1, 1], "at": [50, 0]}, "mm": 50}},
+                               {"end": {"kind": "line", "id": 0, "end": "end", "ref": [0, 2], "at": [100, 0]}, "nearest": {**{"kind": "line", "id": 1, "end": "start", "ref": [1, 1], "at": [50, 0]}, "mm": 50}}])
         got = self.words([(1, "line", 1, (50, 0))], [0, 1], size=108.0, lines=t)
         self.assertEqual(got, [])
 
@@ -192,7 +192,7 @@ class OpenEnds(unittest.TestCase):
                                Shape=types.SimpleNamespace(BoundBox=types.SimpleNamespace(DiagonalLength=158.1)))
     print(json.dumps(sketch._open_end_words(sk, [[150.0, 0.0]])))
 ''')
-        self.assertEqual(got, ["the end of line 4 [4, 2] (150, 0) is an open end, the only one"])
+        self.assertEqual(got, [{"end": {"kind": "line", "id": 4, "end": "end", "ref": [4, 2], "at": [150, 0]}, "only": True}])
 
 
 class ItemIndex(unittest.TestCase):

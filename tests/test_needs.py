@@ -734,7 +734,7 @@ class Live(unittest.TestCase):
         got = self.ok("tool_groups", {"now": True})
         self.assertIn("appliesNow", got)
         self.assertLessEqual(tokens(got["appliesNow"]), BOUNDS["full"])
-        self.assertEqual(set(got["appliesNow"]) - {"more", "partial"}, {"chosen", "tools", "applies", "not", "notChecked", "ms", "note"})
+        self.assertEqual(set(got["appliesNow"]) - {"more", "partial"}, {"chosen", "tools", "applies", "not", "notChecked", "ms"})
         self.assertLessEqual(tokens(got), BOUNDS["nowReply"])
         hits = self.ok("tool_groups", {"find": "strength hold load", "limit": 10})["tools"]
         flags = [t.get("applies") for t in hits]

@@ -312,11 +312,11 @@ class CamPath(unittest.TestCase):
         got = cam.path_seen(op)
         self.assertEqual(got["path"], {"moves": 3, "length": 15.0})
         self.assertFalse(got["shown"])
-        self.assertIn("job Job is hidden", got["shownWhy"])
+        self.assertEqual(got["shownWhy"], {"reason": "jobHidden", "job": "Job"})
         job.Visibility = True
         self.assertTrue(cam.path_seen(op)["shown"])
         op.Visibility = False
-        self.assertEqual(cam.path_seen(op)["shownWhy"], "Profile is hidden")
+        self.assertEqual(cam.path_seen(op)["shownWhy"], {"reason": "hidden", "object": "Profile"})
 
 
 def _cam_family():

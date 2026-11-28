@@ -752,7 +752,7 @@ def answer_call(call, tool, body, bn=None):
             return False
         i, n = bn.get("i", 0), bn.get("n", 0)
         body = {"results": list(bn.get("results") or []) + [{"tool": tool, "ok": True, "result": body}], "ran": i + 1,
-                **({"not_run": n - i - 1, "note": f"Answered by {tool}'s guard while a nested event loop held the window: the {n - i - 1} call(s) after it were not run."} if n - i - 1 > 0 else {})}
+                **({"not_run": n - i - 1, "heldBy": tool, "reason": "guard"} if n - i - 1 > 0 else {})}
         bn["answered"] = True
     reply = {"jsonrpc": "2.0", "id": call.get("id"), "result": {"content": [{"type": "text", "text": compact(body)}]}}
     with link._writes():
@@ -978,9 +978,7 @@ def task_info():
         ed = _expression_editor(view)
         if ed is not None:
             eb = [b.text().replace("&", "") for b in ed.findChildren(QtWidgets.QAbstractButton) if b.isVisible() and b.isEnabled() and b.text()]
-            out["expression"] = {"buttons": ["Expression " + t for t in eb],
-                                 "note": "The Expression Editor is open. OK accepts its expression first, then presses the task's OK. "
-                                         "\"Expression OK\" accepts the expression only; Cancel closes the editor and the task."}
+            out["expression"] = {"buttons": ["Expression " + t for t in eb]}
             out["expressionWidget"] = ed
         return out
     except Exception:
@@ -1861,7 +1859,7 @@ class Link:
         out = {"results": list(bn.get("results") or []) + [{"tool": tool, "ok": True, "result": body}], "ran": i + 1}
         if n - i - 1 > 0:
             out["not_run"] = n - i - 1
-            out["note"] = f"Answered while what {tool} opened holds the window: the {n - i - 1} call(s) after it in the batch were not run."
+            out["heldBy"] = tool
         bn["answered"] = True
         return out
 

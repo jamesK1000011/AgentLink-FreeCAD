@@ -485,7 +485,7 @@ class Delivery(unittest.TestCase):
         out = self.run.run(gi.parse_steps([{"click": {"widget": {"objectName": "dim"}, "at": [35, 15]}}]))
         st = out["steps"][0]
         self.assertEqual(st["hit"]["part"], "menu arrow")
-        self.assertTrue(st["hit"]["menu"].startswith("opened"))
+        self.assertEqual(st["hit"]["menu"], "popupOpened")
         self.assertEqual(st["menu"], ["Vertical Length Dimension", "Horizontal Length Dimension"])
         self.assertEqual(menu.at, (500.0, 90.0))  # under the button
         self.assertEqual(self.run.find_menu_item("Vertical Length")[2], "Vertical Length Dimension")
@@ -536,7 +536,7 @@ class Delivery(unittest.TestCase):
     def test_menu_that_does_not_come_up_is_said(self):
         b, menu = self.arrow_button(mode=2, opens=False)
         out = self.run.run(gi.parse_steps([{"click": {"widget": {"objectName": "dim"}, "at": [10, 15]}}]))
-        self.assertTrue(out["steps"][0]["hit"]["menu"].startswith("not opened"))
+        self.assertEqual(out["steps"][0]["hit"]["menu"], "notOpened")
 
     def test_window_point_on_the_dialog_goes_into_it(self):
         """Live 55: a window point where the shot draws the dialog (over: 1)
@@ -1011,7 +1011,7 @@ class Targets(unittest.TestCase):
         hit = out["steps"][0]["hit"]
         press = [e for w, e in self.sent if e.t == "MouseButtonPress"][0]
         self.assertLess(press.lp.x(), 20)  # on the box, left of the text
-        self.assertIn("through the model", hit["check"])
+        self.assertEqual(hit["check"], "setThroughModel")
         self.assertTrue(hit["checked"])
         self.assertEqual(self.model.checks[0], 2)
 

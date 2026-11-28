@@ -29,7 +29,7 @@ class Unwrap(unittest.TestCase):
         args = {"arguments": {"launcher": True}}
         read_as = check_input(READ, args, "session_state")
         self.assertEqual(args, {"launcher": True})
-        self.assertTrue(any("inside arguments" in r for r in read_as))
+        self.assertIn({"given": "arguments", "as": "topLevel"}, read_as)
 
     def test_empty_wrapper(self):
         args = {"arguments": {}}
@@ -58,7 +58,7 @@ class Reads(unittest.TestCase):
         args = {"session": "?", "name": "LocalSmoke"}
         read_as = check_input(READ, args, "session_state")
         self.assertEqual(args, {})
-        self.assertTrue(any("ignored session, name" in r for r in read_as))
+        self.assertTrue(any(r.get("names") == ["session", "name"] and r["reason"] == "unknownField" for r in read_as))
 
     def test_change_refuses(self):
         with self.assertRaises(Exception) as e:

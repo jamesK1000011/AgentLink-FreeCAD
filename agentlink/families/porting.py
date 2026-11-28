@@ -69,7 +69,7 @@ def tools(session):
         """Before a command recipe: the add-on's workbench activated when the
         command is not there yet (its workbench never loaded). The cookbook's
         addon.workbench, else the one an add-on's tool data names for the
-        command. Words for the answer, or None."""
+        command. A record for the answer ({ activated | activateFailed, command, error }), or None."""
         try:
             import FreeCADGui
 
@@ -86,8 +86,8 @@ def tools(session):
         try:
             _answer(s.server.call({"name": "workbench", "arguments": {"activate": wb}}))
         except ToolError as e:
-            return f"{wb} could not be activated ({e.message[:120]}); the command may be missing"
-        return f"activated {wb} first: {cmd} comes with it"
+            return {"activateFailed": wb, "error": e.message[:120], "command": cmd}
+        return {"activated": wb, "command": cmd}
 
     def run_python(p, args):
         # Filtered before the agent sees it: ~ for home paths, no keys or
@@ -112,8 +112,7 @@ def tools(session):
         with open(p, "w", encoding="utf-8") as f:
             json.dump(doc, f, indent=1, ensure_ascii=False)
             f.write("\n")
-        return {"exported": name, "path": p, "entries": len(doc.get("entries", {})), "sha256": sha,
-                "note": "Script files are in the file as calls. The importer's person gives the OK again."}
+        return {"exported": name, "path": p, "entries": len(doc.get("entries", {})), "sha256": sha}
 
     def importing(path, overwrite=False):
         p = paths.local(s, path)

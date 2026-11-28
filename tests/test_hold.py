@@ -141,7 +141,7 @@ class Run(unittest.TestCase):
         d = Doc(frozen=True)
         self.assertFalse(h.begin(d))
         self.assertTrue(d.RecomputesFrozen)
-        self.assertIn("already switched off", h.off)
+        self.assertEqual(h.off, {"reason": "alreadyOff"})
         self.assertEqual(log, [])
         # From then on nothing is held or built first.
         self.assertEqual(h.plan("sketch_add", True), "pass")
@@ -150,7 +150,7 @@ class Run(unittest.TestCase):
     def test_a_freecad_without_the_switch(self):
         h, _ = new()
         self.assertFalse(h.begin(NoSwitch()))
-        self.assertIn("no RecomputesFrozen", h.off)
+        self.assertEqual(h.off, {"reason": "noSwitch"})
 
     def test_release_builds_nothing(self):
         h, log = new({"ok": True})

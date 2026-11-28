@@ -492,8 +492,7 @@ def _thread_engagement(screw, other, common):
         if common.Volume <= 0 or inside / common.Volume < 0.95:
             return None
         area = 3.141592653589793 / 4 * (d ** 2 - (0.85 * d) ** 2)
-        return {"screw": screw.Label, "size": f"M{d:g}", "engaged": round(common.Volume / area, 1),
-                "note": "the screw's thread in a tapped hole, as meant — not counted against the verdict"}
+        return {"screw": screw.Label, "size": f"M{d:g}", "engaged": round(common.Volume / area, 1)}
     except Exception:
         return None
 
@@ -892,8 +891,7 @@ def _health(session, tool, changed):
             moved = sorted(o.Label for o in _parts(asm) if o.Name in before and not o.Placement.isSame(before[o.Name], 1e-6))
             if apart:
                 line += f" again, but the fixed joint{'s' if len(apart) != 1 else ''} {', '.join(a['joint'] for a in apart)} on {', '.join(follow[:4])} did not follow: " + "; ".join(f"{a['joint']} frames {a['mm']} mm, {a['degrees']} degrees apart" for a in apart[:3])
-                out.append({"line": line, "red": True, "joints": apart[:6],
-                            "todo": f"asm_joint_remove {apart[0]['joint']}, then asm_joint again on the same LCS (keep: false): a new joint takes the LCS as it is now"})
+                out.append({"line": line, "red": True, "joints": apart[:6]})
                 continue
             if before:
                 line += f" again: the parts joined to {', '.join(follow[:4])} follow it ({'moved: ' + ', '.join(moved[:6]) if moved else 'no part moved'})"
@@ -902,9 +900,9 @@ def _health(session, tool, changed):
         if code == 0:
             out.append({"line": line})
         elif code == -6:
-            out.append({"line": line, "red": True, "todo": "asm_ground { part } fixes one part so the solver has a frame"})
+            out.append({"line": line, "red": True})
         else:
-            out.append({"line": line, "red": True, "todo": "asm_list names the joints (asm_check the parts joined to nothing); asm_joint_remove the one that fights another, or history_undo"})
+            out.append({"line": line, "red": True})
     return out
 
 
@@ -1735,16 +1733,17 @@ def coupling_teeth(ends, kind, teeth1, teeth2, pitch=None):
     Sprocket in each; gears: an InvoluteGear). None when there are none
     to go by. Else { teeth1, teeth2, ratio: teeth1 / teeth2, from, radius1,
     radius2 }: the radii teeth · pitch / 2π, so the joint's ratio is the
-    teeth's."""
+    teeth's. from: where each number came from ({teeth1: "given" | {part,
+    object, property}, teeth2, pitch}); a record."""
     look = {"chain": "Sprocket", "gears": "Gear"}.get(kind)
-    got, said, pitches = [], [], []
+    got, said, pitches = [], {}, []
     for (part, _el), given, which in zip(ends, (teeth1, teeth2), ("teeth1", "teeth2")):
         if given is not None:
             n = picks.num(given, which)
             if n <= 0 or n != int(n):
                 raise ToolError("invalid_input", f"{which}: a whole number of teeth, more than 0 (got {given}).")
             got.append(int(n))
-            said.append(f"{which} {int(n)} given")
+            said[which] = "given"
             continue
         found = teeth_in(part, look) if look else []
         if len(found) > 1:
@@ -1753,7 +1752,7 @@ def coupling_teeth(ends, kind, teeth1, teeth2, pitch=None):
             o, n = found[0]
             got.append(n)
             prop = "NumberOfTeeth" if getattr(o, "NumberOfTeeth", None) is not None else "AgentLinkTeeth"
-            said.append(f"{which} {n} read from {part.Label}'s {o.Label} ({prop})")
+            said[which] = {"part": part.Label, "object": o.Label, "property": prop}
             pitches.append(pitch_of(o))
         else:
             got.append(None)
@@ -1768,9 +1767,9 @@ def coupling_teeth(ends, kind, teeth1, teeth2, pitch=None):
     if kind == "chain" and not pitch and pitches and all(x is not None and abs(x - pitches[0]) < 1e-9 for x in pitches):
         # the sprockets' own chain pitch (pd_gear keeps it in AgentLinkPitch)
         p = pitches[0]
-        said.append(f"pitch {p:g} mm read from the sprockets (AgentLinkPitch)")
+        said["pitch"] = {"mm": p, "property": "AgentLinkPitch"}
     t1, t2 = got
-    return {"teeth1": t1, "teeth2": t2, "ratio": round(t1 / t2, 6), "from": "; ".join(said),
+    return {"teeth1": t1, "teeth2": t2, "ratio": round(t1 / t2, 6), "from": said,
             "radius1": t1 * p / (2 * math.pi), "radius2": t2 * p / (2 * math.pi)}
 
 
@@ -2116,7 +2115,7 @@ def repick(doc, asm):
     """The re-pick of the health check, over an assembly's joints: each end
     kept with a query is read; one whose element is gone or changed is
     picked again by its query and the joint pointed at it. Lines for the
-    health check: [{ line, red, todo }]; nothing when all ends stand."""
+    health check: [{ line, red }]; nothing when all ends stand."""
     out, seen = [], 0
     g = next((o for o in getattr(asm, "Group", []) if o.TypeId == "Assembly::JointGroup"), None)  # read only: no group made here
     for j in list(getattr(g, "Group", None) or []):
@@ -2139,8 +2138,7 @@ def repick(doc, asm):
             gone = _broken(subs[0], part, name)
             if not note:
                 if gone:
-                    out.append({"line": f"{j.Label}: {part.Label}.{name} is broken, and the joint has no stored query to pick it again", "red": True,
-                                "todo": f"asm_joint_remove {j.Label} and join again: an LCS in the part (pd_datum {{ kind: lcs }}) holds through booleans"})
+                    out.append({"line": f"{j.Label}: {part.Label}.{name} is broken, and the joint has no stored query to pick it again", "red": True})
                 continue
             now = None if gone else element_sig(part, name)
             if now is not None and _same_sig(now, note.get("sig")):
@@ -2165,8 +2163,7 @@ def repick(doc, asm):
                 new, why = None, f"the stored query fails ({e})"
             if new is None:
                 if gone or now is not None:
-                    out.append({"line": f"{j.Label}: {part.Label}.{name} is {'broken' if gone else 'another element now'}; not picked again: {why}", "red": True,
-                                "todo": f"asm_joint_remove {j.Label} and join again: an LCS in the part (pd_datum {{ kind: lcs }}) holds through booleans"})
+                    out.append({"line": f"{j.Label}: {part.Label}.{name} is {'broken' if gone else 'another element now'}; not picked again: {why}", "red": True})
                 continue
             if new != name or gone:
                 try:
@@ -2176,8 +2173,7 @@ def repick(doc, asm):
                     except Exception:  # noqa: BLE001
                         pass
                 except Exception as e:  # noqa: BLE001
-                    out.append({"line": f"{j.Label}: {part.Label}.{name} is broken; FreeCAD did not take {new} ({e})", "red": True,
-                                "todo": f"asm_joint_remove {j.Label} and join again"})
+                    out.append({"line": f"{j.Label}: {part.Label}.{name} is broken; FreeCAD did not take {new} ({e})", "red": True})
                     continue
                 out.append({"line": f"{j.Label}: re-picked {name} -> {new} on {part.Label} (stored query)", "repicked": True})
             note.update(element=new, sig=element_sig(part, new), frame=_plc_list(_frame(part)))

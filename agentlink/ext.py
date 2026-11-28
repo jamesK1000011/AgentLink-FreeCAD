@@ -158,6 +158,12 @@ def _git():
     return None
 
 
+class _Fail(Exception):
+    def __init__(self, code, **extra):
+        super().__init__(code)
+        self.code, self.extra = code, extra
+
+
 def sync(cache=None):
     """Each listed repository fetched (cloned, or brought up to date) and
     its AgentLink… folders copied in beside this add-on, or, when the
@@ -174,15 +180,15 @@ def sync(cache=None):
     git = _git()
     out = {"installed": [], "failed": []}
     if not repos():
-        return {**out, "note": "No extension repositories set (ExtensionRepos)."}
+        return {**out, "repos": 0}
     if git is None:
-        return {**out, "failed": [{"repo": r, "why": "git is not installed on this computer"} for r in repos()]}
+        return {**out, "failed": [{"repo": r, "why": "noGit"} for r in repos()]}
     env = {**os.environ, "GIT_TERMINAL_PROMPT": "0"}  # never wait on a password prompt
     for spec in repos():
         try:
             repo, branch, url = parse(spec)
         except ValueError as e:
-            out["failed"].append({"repo": spec[:120], "why": f"not fetched: {e}"})
+            out["failed"].append({"repo": spec[:120], "why": "badRepo", "error": str(e)})
             continue
         dest = os.path.join(cache, repo.replace("/", "__"))
         try:
@@ -194,7 +200,7 @@ def sync(cache=None):
             for c in cmds:
                 r = subprocess.run(c, capture_output=True, text=True, timeout=120, env=env)
                 if r.returncode != 0:
-                    raise RuntimeError((r.stderr or r.stdout).strip().splitlines()[-1] if (r.stderr or r.stdout).strip() else f"git exited {r.returncode}")
+                    raise _Fail("gitFailed", error=(r.stderr or r.stdout).strip().splitlines()[-1] if (r.stderr or r.stdout).strip() else f"git exited {r.returncode}")
             sha = subprocess.run([git, "-C", dest, "rev-parse", "--short", "HEAD"], capture_output=True, text=True, timeout=30).stdout.strip()
             tops = [n for n in sorted(os.listdir(dest)) if n.startswith("AgentLink") and os.path.isdir(os.path.join(dest, n))]
             for n in tops:
@@ -209,16 +215,18 @@ def sync(cache=None):
                 target = os.path.join(mod, root_name)
                 mark = os.path.join(target, MARK)
                 if os.path.isdir(target) and not os.path.isfile(mark):
-                    raise RuntimeError(f"Mod/{root_name} is already there and was not installed from {repo}: left as it is")
+                    raise _Fail("folderTaken", folder=f"Mod/{root_name}")
                 shutil.copytree(dest, target, dirs_exist_ok=True, ignore=shutil.ignore_patterns(".git", ".github", "__pycache__", "tests"))
                 with open(mark, "w", encoding="utf-8") as f:
                     f.write(spec + "\n")
                 tops = [root_name]
             if not tops:
-                raise RuntimeError("no AgentLink… folder and no package.xml at its root: not an add-on")
+                raise _Fail("notAnAddon")
             out["installed"].append({"repo": spec, "commit": sha, "folders": tops})
+        except _Fail as e:
+            out["failed"].append({"repo": spec, "why": e.code, **e.extra})
         except Exception as e:
-            out["failed"].append({"repo": spec, "why": str(e)[:300]})
+            out["failed"].append({"repo": spec, "why": "failed", "error": str(e)[:300]})
     return out
 
 
@@ -230,7 +238,7 @@ def tools(session):
 
         act = a.get("action", "list")
         if act == "list":
-            return {"repos": repos(), "loaded": dict(loaded), "note": "Loaded ones run in this FreeCAD; a newly installed one loads after app_restart (window) or agentlink_update (hidden)."}
+            return {"repos": repos(), "loaded": dict(loaded)}
         if act in ("add", "remove"):
             r = str(a.get("repo") or "").strip()
             if not r:
@@ -271,6 +279,6 @@ def tools(session):
         raise ToolError("invalid_input", "action: list, add, remove, sync.")
 
     return [Tool("app_extensions",
-                 "Extensions to Agent Link kept in git repositories: list (set and loaded), add { repo: owner/repo[@branch] } (or https://github.com/owner/repo; other text is refused) — an extension is code FreeCAD runs, so adding one is the person's call: the first call answers pending with the approve_code arguments; call approve_code with them (the client asks the person first when they set it to \"ask first\"); then call again / remove { repo }, sync (the listed ones fetched with this computer's own git sign-in and installed beside Agent Link; then app_restart). The list is a local setting only the person adds to.",
+                 "Extensions to Agent Link kept in git repositories: list (set and loaded), add { repo: owner/repo[@branch] } (or https://github.com/owner/repo; other text is refused) — an extension is code FreeCAD runs, so adding one is the person's call: the first call answers pending with the approve_code arguments; call approve_code with them (the client asks the person first when they set it to \"ask first\"); then call again / remove { repo }, sync (the listed ones fetched with this computer's own git sign-in and installed beside Agent Link; then app_restart). The list is a local setting only the person adds to. Loaded ones run in this FreeCAD; a newly installed one loads after app_restart (window) or agentlink_update (hidden).",
                  {"type": "object", "properties": {"action": {"type": "string", "enum": ["list", "add", "remove", "sync"]}, "repo": {"type": "string"}}, "required": [], "additionalProperties": False},
                  app_extensions, group="core")]

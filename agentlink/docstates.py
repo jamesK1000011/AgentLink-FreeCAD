@@ -230,5 +230,4 @@ def mismatch(session_doc):
     except Exception:
         return {}
     return {"agentDocument": mine, "frontDocument": theirs,
-            "mismatch": f"The agent works in {mine}, but {theirs} is in front. Tools that act on the front document act on {theirs}. "
-                        f"doc_switch {{ document: \"{mine}\" }} binds both to {mine} again."}
+            "mismatch": True}

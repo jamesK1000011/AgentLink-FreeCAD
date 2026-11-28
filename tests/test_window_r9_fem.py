@@ -82,7 +82,7 @@ class SolveMap(WithStandIns):
         # r8fem-1: a plain mesh view (no setNodeColorByScalars) left no map.
         doc, box, gmsh, res, res_mesh, pipe = _study()
         got = echo.fem_result_shown(doc, {"solvedBy": "FreeCAD FEM (CalculiX)"}, None, "fea_solve")
-        self.assertEqual(got["map"], "VON MISES on CCX_Results_Mesh")
+        self.assertEqual((got["map"], got["on"]), ("VON MISES", "CCX_Results_Mesh"))
         self.assertEqual(got["result"], "CCX_Results")
         self.assertEqual((got["unit"], got["range"]), ("MPa", [0.0, 433.0]))
         self.assertTrue(got["legend"])
@@ -105,7 +105,7 @@ class SolveMap(WithStandIns):
 
     def test_node_colours_say_why_not(self):
         m = _obj("ResultMesh", "Fem::FemMeshObjectPython", "CCX_Results_Mesh", vo=_PlainVO(False))
-        self.assertIn("cannot colour nodes", echo.fem_node_colours(m, [1], [1.0]))
+        self.assertEqual(echo.fem_node_colours(m, [1], [1.0])["why"], "noNodeColours")
         self.assertFalse(m.ViewObject.Visibility)
         m.ViewObject = _FemVO(False)
         self.assertIsNone(echo.fem_node_colours(m, [1], [1.0]))
@@ -119,7 +119,7 @@ class LinearizeMap(WithStandIns):
         self.svc.marks = lambda owner, points=(), lines=(), colour="", labels=(): self.svc.calls.append(("marks", list(points), [t for _p, t in labels])) or len(points)
         got = echo.fem_read_map(doc, "fem_linearize", {"result": "CCX_Results", "from": [4000, 500, 0], "to": [4000, 500, 1000]},
                                 {"result": "CCX_Results", "field": "NodeStressXX"}, None)
-        self.assertEqual(got["map"], "STRESS XX on CCX_Results_Mesh")
+        self.assertEqual((got["map"], got["on"]), ("STRESS XX", "CCX_Results_Mesh"))
         self.assertEqual((got["label"], got["unit"], got["range"]), ("STRESS XX", "MPa", [-216.0, 216.0]))
         self.assertTrue(got["legend"] and got["lineMarked"])
         self.assertEqual(sorted(got["hidden"]), ["Box", "Mesh", "Pipeline_CCX_Results"])
@@ -132,7 +132,7 @@ class LinearizeMap(WithStandIns):
         got = echo.fem_read_map(_doc([o for o in doc.Objects if o is not box]), "fem_linearize", {"result": "CCX_Results"},
                                 {"field": "NodeStressXX"}, None)
         self.assertIsNone(got["map"])
-        self.assertIn("cannot colour nodes", got["why"])
+        self.assertEqual(got["why"], "noNodeColours")
 
 
 class OneSurface(WithStandIns):

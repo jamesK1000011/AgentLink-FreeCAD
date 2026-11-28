@@ -125,7 +125,7 @@ def evaluate(answers, expects):
         i = e.get("call", 0)
         ans = answers[i] if isinstance(i, int) and -len(answers) <= i < len(answers) else MISSING
         if ans is MISSING:
-            out.append({"call": i, "path": e.get("path"), "ok": False, "wanted": {"call": i}, "got": f"(only {len(answers)} calls answered)"})
+            out.append({"call": i, "path": e.get("path"), "ok": False, "wanted": {"call": i}, "got": {"answered": len(answers)}})
             continue
         found = walk(ans, e.get("path", ""))
         ok, wanted, got = check_one(found, e)
@@ -206,11 +206,12 @@ def pick_steps(steps, wanted):
 
 
 def two_role(step):
-    """Why a step needs two agents (a teacher and a student), or None."""
+    """Why a step needs two agents (a teacher and a student), or None:
+    the field of the step that says it."""
     if step.get("role") == "student":
-        return "a student step (role: student): input as the person, sent by a second agent — needs two agents (ROLES.md)"
+        return "role"
     if step.get("parallel"):
-        return "parallel: its call waits while the next step runs — needs two agents (ROLES.md)"
+        return "parallel"
     return None
 
 
@@ -311,14 +312,14 @@ class Guard:
                 pass
         elif act == "answer":
             self.answered = True
-            body = self.summary(f"A nested event loop still held the window {int(now - self.t0)} s in (budget {self.budget:g} s) after what was open was closed: answered with what ran so far; FreeCAD is started again if it stays held.")
+            body = self.summary({"heldSeconds": int(now - self.t0), "budget": self.budget})
             try:
                 self._answer(body)
             except Exception:
                 pass
             if self._stuck is not None:
                 try:
-                    self._stuck(body)
+                    self._stuck({"note": f"A nested event loop still held the window {int(now - self.t0)} s in (budget {self.budget:g} s) after what was open was closed: answered with what ran so far; FreeCAD is started again if it stays held."})
                 except Exception:
                     pass
         return act
@@ -454,7 +455,7 @@ def run(script, chosen, call, vars_=None, stop_on_fail=False, shot=None, live=No
             at = int(bn.get("i", len(done) - 1))
             bn["answered"] = True  # the batch stops when its call returns
         cur["taken"] = True
-        cur["rec"]["dialog"] = f"{tool} (call {at}) opened a dialog that held its call: what it needed ran inside the dialog's loop, the rest after it closed"
+        cur["rec"]["dialog"] = {"tool": tool, "call": at}
         state["cur"] = None
         state["pending"] = {"i": cur["i"], "pos": cur["pos"], "st": cur["st"], "rec": cur["rec"], "calls": cur["calls"], "answers": done, "next": at + 1}
         advance(nested=True)
@@ -570,12 +571,15 @@ def run(script, chosen, call, vars_=None, stop_on_fail=False, shot=None, live=No
             rec = {"step": i, "name": st.get("name")}
             why = two_role(st)
             calls, missing = substitute(st.get("calls") or [], vars_)
-            if why is None and missing:
+            facts = {}
+            if why is not None:
+                facts = {"why": "twoAgents", "field": why}
+            elif missing:
                 conv = script.get("conventions") or {}
-                told = [f"{k}: {v}" for k, v in conv.items() if any(m in VAR.findall(k) for m in missing)]
-                why = "needs " + ", ".join("$" + m for m in missing) + " — give vars { " + ", ".join(f"{m}: …" for m in missing) + " }" + (" (" + "; ".join(told) + ")" if told else "")
-            if why:
-                rec.update(result="skipped", why=why)
+                told = {k: v for k, v in conv.items() if any(m in VAR.findall(k) for m in missing)}
+                facts = {"why": "needsVars", "vars": list(missing), **({"conventions": told} if told else {})}
+            if facts:
+                rec.update(result="skipped", **facts)
                 state["skipped"] += 1
                 state["out"].append(rec)
                 state["k"] = pos + 1
@@ -589,7 +593,7 @@ def run(script, chosen, call, vars_=None, stop_on_fail=False, shot=None, live=No
                 if attempt == 0 and _busy(answers, rec) and not over():
                     # Seen as held (a progress dialog, a pop-up closing): once more.
                     rec.pop("batchError", None)
-                    rec["retried"] = "a call was answered busy: the step was run again after a short wait"
+                    rec["retried"] = True
                     if live is not None:
                         live.sleep(BUSY_RETRY_WAIT)
                     continue
@@ -619,11 +623,11 @@ def run(script, chosen, call, vars_=None, stop_on_fail=False, shot=None, live=No
         if left and (state["over"] or partial):
             out["notRun"] = left
             out["budget"] = budget
-            out["note"] = (partial + " " if partial else "") + (
-                f"Out of its budget ({budget:g} s) before step(s) {', '.join(str(x) for x in left)}: live_run {{ script, steps: [{', '.join(str(x) for x in left)}] }} runs them (budget: … for more time).")
+            out["reason"] = "time"
+        if partial:
+            out["nestedLoop"] = partial
         if state["left"]:
             out["leftOpen"] = state["left"]
-            out["note"] = ((out.get("note") or "") + " Something was left open in front at the end: gui_unstick closed it (leftOpen says what).").strip()
         return out
 
     stop_guard = None

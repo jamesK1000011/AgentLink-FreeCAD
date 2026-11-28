@@ -35,7 +35,7 @@ def _deferred(session, name, args):
         return None
     if not isinstance(out, dict):
         return None
-    return {**out, "from": f"the {name} service of an installed add-on"}
+    return {**out, "from": {"addonService": name}}
 
 def printed_mass(session, label):
     """A part's mass as printed, from the add-on that owns mass (its
@@ -49,7 +49,7 @@ def printed_mass(session, label):
     row = (out.get("bodies") or [None])[0] if isinstance(out, dict) else None
     if not isinstance(row, dict) or isinstance(row.get("mass"), bool) or not isinstance(row.get("mass"), (int, float)):
         return None
-    return {"mass": round(float(row["mass"]), 2), "as": str(row.get("as") or "as printed (an estimate)")}
+    return {"mass": round(float(row["mass"]), 2), "as": str(row.get("as") or "printed")}
 
 
 GROUP = "measure"

@@ -220,7 +220,7 @@ def pair_fit(pa, ea, pb, eb, fit, size):
     axis — the pair nearest in diameter, then the longest engaged — as
     { kind: round, hole, shaft, clearance, as, engagement, axisOffset }, and
     with fit ("H7/g6"; size the nominal, else the larger diameter to the
-    nearest 0.05 mm) each held to ISO 286 (fit, verdict, fix). Two flat
+    nearest 0.05 mm) each held to ISO 286 (fit, verdict, outOfLimits). Two flat
     faces: their gap and angle. Refuses in its own words where neither is
     so, where no hole and shaft are found, or the fit is not one."""
     def round_axis(el):
@@ -234,8 +234,7 @@ def pair_fit(pa, ea, pb, eb, fit, size):
             d, pts, _ = ea.distToShape(eb)
             na, nb = axis_of(ea)[1], axis_of(eb)[1]
             ang = math.degrees(math.acos(max(-1.0, min(1.0, abs(na.dot(nb)) / (na.Length * nb.Length or 1)))))
-            return {"kind": "faces", "parts": [pa.Label, pb.Label], "gap": r4(d), "angle": r4(ang), "contact": d < 1e-4 and ang < 0.01,
-                    "note": "Flat faces: the gap between them and how far from parallel." if d > 1e-4 else "Flat faces in contact."}
+            return {"kind": "faces", "parts": [pa.Label, pb.Label], "gap": r4(d), "angle": r4(ang), "contact": d < 1e-4 and ang < 0.01}
         raise ToolError("invalid_input", f"{pa.Label} and {pb.Label}: neither element is round (a hole's face or rim, a pin's face), and they are not two flat faces — name the round ones with pairs: [{{ a: {{ part, element: {{ kind: \"face\", type: \"cylinder\" }} }}, b }}].")
     pt, d = ax
     ca, cb = cylinders(pa, pt, d), cylinders(pb, pt, d)
@@ -278,14 +277,10 @@ def pair_fit(pa, ea, pb, eb, fit, size):
         out["fit"] = {"code": f"{hc}/{sc}", "nominal": r4(N), "type": kind, "clearanceRange": [r4(lo_c), r4(hi_c)],
                       "hole": {"limits": [r4(N + hei), r4(N + hes)], "ok": hole_ok},
                       "shaft": {"limits": [r4(N + sei), r4(N + ses)], "ok": shaft_ok}}
-        out["verdict"] = "pass" if hole_ok and shaft_ok else "fix"
+        out["verdict"] = "pass" if hole_ok and shaft_ok else "fail"
         if not (hole_ok and shaft_ok):
-            tips = []
-            if not hole_ok:
-                tips.append(f"the hole is ⌀{D:g}, {hc} wants {N + hei:g} … {N + hes:g}")
-            if not shaft_ok:
-                tips.append(f"the shaft is ⌀{dd:g}, {sc} wants {N + sei:g} … {N + ses:g}")
-            out["fix"] = "; ".join(tips) + " — modelled at nominal sizes is usual: size them into the band, or say the fit is for the drawing only."
+            out["outOfLimits"] = {**({"hole": {"diameter": r4(D), "limits": [r4(N + hei), r4(N + hes)]}} if not hole_ok else {}),
+                                  **({"shaft": {"diameter": r4(dd), "limits": [r4(N + sei), r4(N + ses)]}} if not shaft_ok else {})}
     return out
 
 
@@ -529,8 +524,7 @@ def density_of(doc, m):
         return None
 
 
-SOLID_NOT_PRINTED = ("solid, not as printed: the part is in a print setup. An installed add-on that owns mass gives the printed estimate "
-                     "(walls and infill); slice gives the slicer's own figure.")
+SOLID_NOT_PRINTED = "solid"
 
 
 def bom_row(o, mats, session=None):

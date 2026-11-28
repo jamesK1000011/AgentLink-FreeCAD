@@ -410,11 +410,11 @@ class WhichFace(unittest.TestCase):
         out.append(sketch.on_words(out[0], pl))
         print(json.dumps(out))
         """)
-        self.assertEqual(got[:4], ["the face +z at z 2.5", "the face -z at z 0", "the face +x at x 9", "the face -y at y -3"])
-        self.assertEqual(got[4], "the face +z at z 2.5 (Base's)")
-        self.assertEqual(got[5], "face at [1, 2, 3] (its centre)")  # not read: plane_ref's words, marked as the centre
-        self.assertEqual(got[6], "the face +z at z 2.5; sketch origin at [0, 0, 2.5]")
-        self.assertNotIn("centre", " ".join(got[:5] + got[6:]))
+        self.assertEqual(got[:4], [{"face": "+z at z 2.5"}, {"face": "-z at z 0"}, {"face": "+x at x 9"}, {"face": "-y at y -3"}])
+        self.assertEqual(got[4], {"face": "+z at z 2.5", "of": "Base"})
+        self.assertEqual(got[5], {"face": "face at [1, 2, 3]", "isCentre": True})  # not read: plane_ref's words, marked as the centre
+        self.assertEqual(got[6], {"face": "+z at z 2.5", "sketchOrigin": [0, 0, 2.5]})
+        self.assertFalse(any("isCentre" in g for g in got[:5] + got[6:]))
 
     def test_on_uses_it_and_sketch_new_has_no_result(self):
         e = runners.entries()["sketch_new"]
@@ -476,19 +476,21 @@ class UsedSketch(unittest.TestCase):
         """)
         self.assertEqual(got["mark"], [72.0, [0, 9, 0, 4, 0, 2], 1])
         self.assertIsNone(got["unusedHasNoMark"])
-        self.assertEqual(got["changed"], "This call changed Body: volume change -6.25 mm³, now 65.75 mm³.")
-        self.assertEqual(got["note"], "Note: Base is the profile of Pad. This call changed Body: volume change -6.25 mm³, now 65.75 mm³.")
-        self.assertEqual(got["forecast"], "Note: Base is the profile of Pad; adding to it changes Pad.")  # not measured: the words as before
-        self.assertTrue(got["noteFree"].startswith("Base is used by Pad. This call changed Body: volume change -6.25 mm³, now 65.75 mm³. Body also has a sketch that no feature uses: Free."), got["noteFree"])
+        chg = {"body": "Body", "volumeChange": -6.25, "volume": 65.75}
+        self.assertEqual(got["changed"], chg)
+        self.assertEqual(got["note"], {"sketch": "Base", "usedBy": ["Pad"], "profileOf": ["Pad"], "change": chg})
+        self.assertEqual(got["forecast"], {"sketch": "Base", "usedBy": ["Pad"], "profileOf": ["Pad"]})  # not measured: no change key
+        self.assertEqual(got["noteFree"]["unusedSketches"], {"body": "Body", "sketches": ["Free"]})
+        self.assertEqual(got["noteFree"]["change"], chg)
         # 27 Nov: not recomputed is said plainly; a held recompute is said as held (the State flags are not read there)
-        self.assertEqual(got["touched"], "Body is not recomputed yet (its features are Touched), so its change is not measured here.")
-        self.assertEqual(got["held"], 'The document\'s recompute is held (a batch with build: "end"), so the change of Body is not measured here.')
+        self.assertEqual(got["touched"], {"body": "Body", "measured": False, "reason": "notRecomputed"})
+        self.assertEqual(got["held"], {"body": "Body", "measured": False, "reason": "recomputeHeld"})
         for k in ("noMark", "otherSketch"):  # not measured: not said
             self.assertIsNone(got[k], k)
-        self.assertEqual(got["same"], "After this call the volume of Body is 72 mm³: volume change 0 mm³.")
+        self.assertEqual(got["same"], {"body": "Body", "volumeChange": 0.0, "volume": 72.0})
         self.assertEqual(got["kept"], 72.0)
         self.assertIsNone(got["sameOnlyChanged"])  # a constraint that changed nothing of the body: no note
-        self.assertEqual(got["boxOnlyChanged"], "After this call the volume of Body is 72 mm³: volume change 0 mm³. The body before is x 0..9, y 0..4, z 0..2. The body now is x 0..9.5, y 0..4, z 0..2.")
+        self.assertEqual(got["boxOnlyChanged"], {"body": "Body", "volumeChange": 0.0, "volume": 72.0, "boxBefore": {"x": [0, 9], "y": [0, 4], "z": [0, 2]}, "boxNow": {"x": [0, 9.5], "y": [0, 4], "z": [0, 2]}})
 
     def test_a_constraint_is_a_change_to_a_used_sketch_too(self):
         self.assertIn("sketch_constrain", protocol.SKETCH_CHANGE_TOOLS)
@@ -544,7 +546,7 @@ class PartialCut(unittest.TestCase):
         self.assertEqual(line, {"partialProfilePercent": [62.5], "profileCount": 1})
         self.assertEqual(got["oneFull"][2], {})
         field, rec, line = got["two"]
-        self.assertIn("2 profiles", field["profiles"])
+        self.assertEqual(field["profiles"]["count"], 2)
         self.assertEqual(line, {"partialProfilePercent": [75.0, 25.0], "profileCount": 2})
         self.assertEqual(got["none"][2], {"idleProfiles": 1, "profileCount": 2})
         self.assertEqual(got["pad"][2], {"partialProfilePercent": [50.0], "profileCount": 1})
@@ -569,6 +571,10 @@ class BodyExample(unittest.TestCase):
 
 # ---- Group C: open ends are facts ------------------------------------------------------------
 
+def end_rec(g, kind, pos, x, y):
+    return {"kind": kind, "id": g, "end": {1: "start", 2: "end"}[pos], "ref": [g, pos], "at": [float(x), float(y)]}
+
+
 class OpenEndFacts(unittest.TestCase):
     TAIL = ""
 
@@ -586,9 +592,10 @@ class OpenEndFacts(unittest.TestCase):
         for gap in (0.0004, 0.02, 0.75, 6.0, 240.0):
             got = self.words([(0, "line", 2, (10, 0)), (1, "arc", 1, (10, gap))])
             self.assertEqual(len(got), 1, gap)
-            m = re.fullmatch(r"the end of line 0 \[0, 2\] \(10, 0\) and the start of arc 1 \[1, 1\] \(10, ([\d.e-]+)\) are open ends, ([\d.e-]+) mm apart" + re.escape(self.TAIL), got[0])
-            self.assertTrue(m, got[0])
-            self.assertAlmostEqual(float(m.group(2)), gap, places=6)  # a distance that is not zero is never said as 0
+            self.assertEqual(got[0]["end"], end_rec(0, "line", 2, 10, 0))
+            self.assertTrue(got[0]["mutual"])
+            self.assertAlmostEqual(got[0]["nearest"]["mm"], gap, places=6)  # a distance that is not zero is never said as 0
+            self.assertGreater(got[0]["nearest"]["mm"], 0)
 
     def test_the_size_of_the_outline_decides_nothing(self):
         ends = [(0, "line", 2, (10, 0)), (1, "line", 1, (10, 3)), (1, "line", 2, (90, 3))]
@@ -597,21 +604,21 @@ class OpenEndFacts(unittest.TestCase):
     def test_each_open_end_has_the_distance_to_its_nearest_other_end(self):
         ends = [(0, "line", 1, (0, 0)), (0, "line", 2, (10, 0)), (1, "line", 1, (10, 3)), (1, "line", 2, (90, 3))]
         got = self.words(ends)
-        self.assertEqual(got, ["the start of line 0 [0, 1] (0, 0) is an open end; the nearest other open end is the end of line 0 [0, 2] (10, 0), 10 mm away",
-                               "the end of line 0 [0, 2] (10, 0) and the start of line 1 [1, 1] (10, 3) are open ends, 3 mm apart",
-                               "the end of line 1 [1, 2] (90, 3) is an open end; the nearest other open end is the start of line 1 [1, 1] (10, 3), 80 mm away" + self.TAIL])
+        self.assertEqual(got, [{"end": end_rec(0, "line", 1, 0, 0), "nearest": {**end_rec(0, "line", 2, 10, 0), "mm": 10}},
+                               {"end": end_rec(0, "line", 2, 10, 0), "nearest": {**end_rec(1, "line", 1, 10, 3), "mm": 3}, "mutual": True},
+                               {"end": end_rec(1, "line", 2, 90, 3), "nearest": {**end_rec(1, "line", 1, 10, 3), "mm": 80}}])
 
     def test_the_only_open_end_and_an_end_on_another_curve(self):
-        self.assertEqual(self.words([(0, "line", 2, (10, 0))]), ["the end of line 0 [0, 2] (10, 0) is an open end, the only one" + self.TAIL])
+        self.assertEqual(self.words([(0, "line", 2, (10, 0))]), [{"end": end_rec(0, "line", 2, 10, 0), "only": True}])
         # an end on another curve is a branch (branch_words says it): no phrase of its own, still a nearest end of others
         got = self.words([(0, "line", 2, (10, 0)), (1, "line", 1, (10, 3))], on=[(1, 1)])
-        self.assertEqual(got, ["the end of line 0 [0, 2] (10, 0) is an open end; the nearest other open end is the start of line 1 [1, 1] (10, 3), 3 mm away" + self.TAIL])
+        self.assertEqual(got, [{"end": end_rec(0, "line", 2, 10, 0), "nearest": {**end_rec(1, "line", 1, 10, 3), "mm": 3}}])
         self.assertEqual(self.words([(0, "line", 2, (10, 0))], on=[(0, 2)]), [])
 
     def test_the_words_say_nothing_of_what_was_meant(self):
         ends = [(g, "line", s, (g * 7.0, s * 0.01)) for g in range(4) for s in (1, 2)]
         got = self.words(ends, curves=(0, 1, 2, 3))
-        text = " ".join(got)
+        text = json.dumps(got)
         for banned in ("probably", "meant", "should", "remove it", "joins them", "sketch_constrain", "near ", "close to", "not a full circle"):
             self.assertNotIn(banned, text)
         self.assertNotIn("A closed outline has no open end", text)  # facts only (27 Nov)
@@ -620,7 +627,7 @@ class OpenEndFacts(unittest.TestCase):
         ends = [(g, "line", 1, (g * 100.0, 0)) for g in range(7)]  # no two are each other's nearest but the first two
         got = self.words(ends, curves=tuple(range(7)))
         self.assertEqual(len(got), 5)
-        self.assertEqual(got[-1], "and 2 more open ends (openVertices)" + self.TAIL)
+        self.assertEqual(got[-1], {"more": 2})
 
     def test_the_one_tolerance_is_freecads(self):
         got = child("""

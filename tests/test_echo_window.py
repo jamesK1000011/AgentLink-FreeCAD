@@ -317,7 +317,7 @@ class KeepTheSketch(unittest.TestCase):
             self.assertEqual(resets, [])
             e._mode("pd_pad", {"sketch": "S"})
             self.assertEqual(resets, [])  # round 5: a sketch the agent did not open is never closed by the echo
-            self.assertEqual(e.tr["edit"], "left open: not opened by the agent")
+            self.assertEqual(e.tr["edit"], "leftOpen")
             echo._agent_edits.add(("D", "S"))
             self.addCleanup(echo._agent_edits.discard, ("D", "S"))
             e._mode("pd_pad", {"sketch": "S"})
@@ -368,7 +368,7 @@ class FaceTheSketch(unittest.TestCase):
             did = echo.enter_edit(gd, sk)
         finally:
             echo.FreeCAD = saved
-        self.assertEqual(did, "opened, camera turned to it")
+        self.assertEqual(did, "openedCameraTurned")
         self.assertIn(("edit", "RingProfile", False), log)   # FreeCAD's own turn made without animation
         self.assertIn(("camera", rot, False), log)
         self.assertTrue(v.anim)                              # put back as it was

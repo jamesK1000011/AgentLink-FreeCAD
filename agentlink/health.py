@@ -105,7 +105,7 @@ MS_BY = 500           # a check this long says where its time went (msBy)
 
 SOLVE = {0: "solved", -1: "the solver failed", -2: "redundant constraints", -3: "conflicting constraints",
          -4: "over-constrained", -5: "malformed constraints"}
-POS = {0: "", 1: "the start of ", 2: "the end of ", 3: "the centre of "}
+POS = {0: "", 1: "start", 2: "end", 3: "centre"}
 CONTAINERS = ("Assembly::AssemblyObject", "App::Part", "App::DocumentObjectGroup", "App::LinkGroup")
 TASK_WORDS = re.compile(r"(error|warning|invalid|failed|cannot|could not|conflict|redundant|malformed|over-?constrained|"
                         r"under-?constrained|degrees? of freedom|not (?:valid|closed|supported|possible)|no (?:solution|valid))", re.I)
@@ -434,8 +434,18 @@ def _geo_kind(g):
             "ArcOfParabola": "parabola arc"}.get(n, n.lower())
 
 
+def free_words(free):
+    """The free records as words, for the one-line verdict only."""
+    out = []
+    for f in free:
+        ids = f["ids"]
+        shown = ", ".join(str(i) for i in ids[:8]) + (" …" if len(ids) > 8 else "")
+        out.append(f"{('the ' + f['point'] + ' of ') if f.get('point') else ''}{f['kind']}{'s' if len(ids) > 1 else ''} {shown}")
+    return out
+
+
 def free_geometry(sk, cap=MAX_LIST):
-    """(the geometry the solver can still move, in words; how many in all):
+    """(the geometry the solver can still move, as records; how many in all):
     FreeCAD's getGeometryWithDependentParameters, the list its own "select
     unconstrained DoF" command uses. A whole edge named once, else its
     points."""
@@ -451,7 +461,7 @@ def free_geometry(sk, cap=MAX_LIST):
     for g, p in pairs:
         by.setdefault(int(g), set()).add(int(p))
     # Grouped by what is free and of which kind, so a rectangle's four
-    # corners read "the start of lines 0, 1, 2, 3", not four phrases.
+    # corners are one record: { kind: line, ids: [0, 1, 2, 3], point: start }.
     groups, order = {}, []
     for g in sorted(by):
         kind = _geo_kind(geos[g]) if 0 <= g < len(geos) else "geometry"
@@ -467,9 +477,10 @@ def free_geometry(sk, cap=MAX_LIST):
         groups[key].append(g)
     out = []
     for where, kind in order:
-        ids = groups[(where, kind)]
-        shown = ", ".join(str(i) for i in ids[:8]) + (" …" if len(ids) > 8 else "")
-        out.append(f"{where}{kind}{'s' if len(ids) > 1 else ''} {shown}")
+        rec = {"kind": kind, "ids": groups[(where, kind)]}
+        if where:
+            rec["point"] = where
+        out.append(rec)
     return out[:cap], len(out)
 
 
@@ -602,9 +613,12 @@ def sketch_reading(sk):
         r["dof"] = dof
         if free:
             r["free"] = free
-            words.append(f"{dof} DoF left on {', '.join(free)}{' …' if n > len(free) else ''}")
+            if n > len(free):
+                r["freeLeftOut"] = n - len(free)
+            words.append(f"{dof} DoF left on {', '.join(free_words(free))}{' …' if n > len(free) else ''}")
         elif n_geo > SKETCH_GEO:
             # a limit that is used is said: the free geometry is not read
+            r["freeNotRead"] = {"geometries": n_geo, "over": SKETCH_GEO}
             words.append(f"{dof} DoF left (the free geometry is not named: {n_geo} geometries, over {SKETCH_GEO})")
         else:
             words.append(f"{dof} DoF left")
@@ -638,10 +652,6 @@ def _faces(sh):
             return 0
 
 
-def _in_full(o):
-    return f'body_check {{ body: "{_label(o)}" }} runs it in full'
-
-
 def shape_reading(o, deadline, doc_name=""):
     """One part's shape after its recompute: valid, closed, solids, and
     self-intersection when it is small enough to check in time. What is
@@ -662,9 +672,9 @@ def shape_reading(o, deadline, doc_name=""):
         solids = []
     slow_valid = was_slow(doc_name, o, "valid")
     if n > FACES_VALID:
-        skipped.append(f"validity ({n} faces, over {FACES_VALID})")
+        skipped.append({"check": "validity", "reason": "faces", "faces": n, "limit": FACES_VALID})
     elif slow_valid is not None:
-        skipped.append(f"validity (it took {slow_valid:g} s on this shape before): {_in_full(o)}")
+        skipped.append({"check": "validity", "reason": "slowBefore", "seconds": slow_valid})
     else:
         valid = bool(timed(doc_name, o, "valid", sh.isValid))
         r["valid"] = valid
@@ -715,11 +725,11 @@ def shape_reading(o, deadline, doc_name=""):
         r["amber"] = True
     slow_self = was_slow(doc_name, o, "check") if n <= FACES_SELF and not r["red"] else None
     if n <= FACES_SELF and not r["red"] and time.time() >= deadline:
-        skipped.append(f"FreeCAD's geometry check (out of time): {_in_full(o)}")
+        skipped.append({"check": "geometry", "reason": "time"})
     elif n <= FACES_SELF and not r["red"] and slow_self is not None:
-        skipped.append(f"FreeCAD's geometry check (it took {slow_self:g} s on this shape before): {_in_full(o)}")
+        skipped.append({"check": "geometry", "reason": "slowBefore", "seconds": slow_self})
     elif n <= FACES_SELF and not r["red"] and freeform(sh, FREEFORM_MAX) > FREEFORM_MAX:
-        skipped.append(f"FreeCAD's geometry check (free-form faces with more than {FREEFORM_MAX} control points): {_in_full(o)}")
+        skipped.append({"check": "geometry", "reason": "freeform", "limit": FREEFORM_MAX})
     elif n <= FACES_SELF and not r["red"]:
         try:
             from . import geometry as geo
@@ -748,7 +758,7 @@ def shape_reading(o, deadline, doc_name=""):
         except Exception:
             pass
     elif n > FACES_SELF and n <= FACES_VALID:
-        skipped.append(f"FreeCAD's geometry check ({n} faces, over {FACES_SELF})")
+        skipped.append({"check": "geometry", "reason": "faces", "faces": n, "limit": FACES_SELF})
     if skipped:
         r["unchecked"] = skipped
     r["line"] = f"{r['object']}: " + ", ".join(words)
@@ -766,7 +776,7 @@ def sketch_record(r):
     """A sketch_reading as the typed record the health carries (no words,
     no colour): sketch, dof, free, conflicting, redundant,
     partiallyRedundant, malformed, open, state."""
-    return {k: r[k] for k in ("sketch", "dof", "free", "conflicting", "redundant", "partiallyRedundant", "malformed", "open", "state") if r.get(k) is not None}
+    return {k: r[k] for k in ("sketch", "dof", "free", "freeLeftOut", "freeNotRead", "conflicting", "redundant", "partiallyRedundant", "malformed", "open", "state") if r.get(k) is not None}
 
 
 def _boxes_meet(a, b):
@@ -923,21 +933,21 @@ def overlaps(changed, parts, deadline, doc_name=None, keys=None, counts=None):
                     continue
                 sb = eb["shape"]
                 if na > FACES_OVERLAP or eb["faces"] > FACES_OVERLAP:
-                    skipped.append(f"{_label(a)} × {_label(b)} (over {FACES_OVERLAP} faces)")
+                    skipped.append({"parts": [_label(a), _label(b)], "reason": "faces", "limit": FACES_OVERLAP})
                     counts["skipped"] += 1
                     continue
                 if tried >= MAX_PAIRS:
-                    skipped.append(f"{_label(a)} × {_label(b)} (the pass tests {MAX_PAIRS} pairs at most)")
+                    skipped.append({"parts": [_label(a), _label(b)], "reason": "limit", "limit": MAX_PAIRS})
                     counts["skipped"] += 1
                     continue
                 if time.time() > deadline:
-                    skipped.append(f"{_label(a)} × {_label(b)} (out of time: the pass has {OVERLAP_S:g} s)")
+                    skipped.append({"parts": [_label(a), _label(b)], "reason": "time", "seconds": OVERLAP_S})
                     counts["skipped"] += 1
                     continue
                 # A boolean on large free-form faces (a swept spring) can
                 # take many seconds and cannot be stopped: left to clearance.
                 if weight(a, sa) + weight(b, sb) > FREEFORM_MAX:
-                    skipped.append(f"{_label(a)} × {_label(b)} (free-form faces with more than {FREEFORM_MAX} control points)")
+                    skipped.append({"parts": [_label(a), _label(b)], "reason": "freeform", "limit": FREEFORM_MAX})
                     counts["skipped"] += 1
                     continue
                 tried += 1
@@ -1101,13 +1111,13 @@ def check(session, tool, m, args=None):
     doc = getattr(session, "doc", None)
     if doc is None:
         _last["fault"] = False
-        return not_read("no document")
+        return not_read("noDocument")
     try:
         doc_name = doc.Name
         objs = list(doc.Objects)
     except Exception as e:
         _last["fault"] = False
-        return not_read(f"the document's objects were not read: {type(e).__name__}")
+        return {**not_read("objectsNotRead"), "error": type(e).__name__}
     by_name = {o.Name: o for o in objs}
     same_doc = doc_name == m.get("doc")
     before_bad = m.get("bad", {}) if same_doc else {}
@@ -1205,7 +1215,7 @@ def check(session, tool, m, args=None):
         if r["red"] or r.get("amber") or r.get("line"):
             sk_out.append(sketch_record(r))
     if len(sketches) > MAX_SKETCHES:
-        unchecked.append(f"{len(sketches) - MAX_SKETCHES} more sketches (the check reads {MAX_SKETCHES} at most)")
+        unchecked.append({"check": "sketches", "reason": "limit", "count": len(sketches) - MAX_SKETCHES, "limit": MAX_SKETCHES})
 
     took("sketches")
 
@@ -1245,12 +1255,12 @@ def check(session, tool, m, args=None):
         if r["red"]:
             red = True
         shapes_out.append(shape_record(r))
-        unchecked += [f"{r['object']}: {u}" for u in r.get("unchecked", [])]
+        unchecked += [{"object": r["object"], **u} for u in r.get("unchecked", [])]
     over = max(0, len(todo_parts) - MAX_SHAPES)
     if late:
-        unchecked.append(f"{late} more part{'s' if late != 1 else ''}' shapes (out of time: the check has {BUDGET_S:g} s)")
+        unchecked.append({"check": "shapes", "reason": "time", "count": late, "seconds": BUDGET_S})
     if over:
-        unchecked.append(f"{over} more part{'s' if over != 1 else ''}' shapes (the check reads {MAX_SHAPES} at most)")
+        unchecked.append({"check": "shapes", "reason": "limit", "count": over, "limit": MAX_SHAPES})
 
     took("shapes")
 
@@ -1267,7 +1277,9 @@ def check(session, tool, m, args=None):
         for x in hits:
             measured.append({"parts": [x["a"], x["b"]], "sharedVolume": x["volume"], "box": x["box"]})
         if skipped:
-            unchecked.append("shared volume of " + "; ".join(skipped[:3]) + (f" and {len(skipped) - 3} more pairs" if len(skipped) > 3 else ""))
+            unchecked += [{"check": "sharedVolume", **x} for x in skipped[:MAX_LIST]]
+            if len(skipped) > MAX_LIST:
+                unchecked.append({"check": "sharedVolume", "reason": "notListed", "count": len(skipped) - MAX_LIST})
 
     took("overlap")
 
@@ -1337,7 +1349,9 @@ def check(session, tool, m, args=None):
     if unchecked:
         # Each check that a limit left out, with the limit: a reading that
         # left a check out is not the same as one that ran it.
-        out["unchecked"] = unchecked[:MAX_LIST] + ([f"and {len(unchecked) - MAX_LIST} more checks not run"] if len(unchecked) > MAX_LIST else [])
+        out["unchecked"] = unchecked[:MAX_LIST]
+        if len(unchecked) > MAX_LIST:
+            out["uncheckedLeftOut"] = len(unchecked) - MAX_LIST
     ms = int((time.time() - t0) * 1000)
     if ms >= 200:
         out["ms"] = ms
@@ -1375,7 +1389,7 @@ def attach(session, tool, m, out, args=None):
         _close(m)
         try:
             _last["fault"] = True
-            out["health"] = {"notRead": f"the health check did not run ({type(e).__name__}: {str(e)[:120]})", "fault": True}
+            out["health"] = {"notRead": "checkFailed", "error": f"{type(e).__name__}: {str(e)[:120]}", "fault": True}
         except Exception:
             pass
     return out

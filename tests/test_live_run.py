@@ -66,7 +66,7 @@ class Checks(unittest.TestCase):
         self.assertEqual(r["got"], "(missing)")
         r = self.ev({"call": 9, "path": "result", "equals": 1})[0]
         self.assertFalse(r["ok"])
-        self.assertIn("only 3", r["got"])
+        self.assertEqual(r["got"], {"answered": 3})
 
 
 class Run(unittest.TestCase):
@@ -109,8 +109,8 @@ class Run(unittest.TestCase):
         out = ls.run(sc, ls.pick_steps(sc["steps"], None), call)
         res = [s["result"] for s in out["steps"]]
         self.assertEqual(res, ["pass", "pass", "skipped", "skipped", "fail"])
-        self.assertIn("two agents", out["steps"][2]["why"])
-        self.assertIn("$X", out["steps"][3]["why"])
+        self.assertEqual((out["steps"][2]["why"], out["steps"][2]["field"]), ("twoAgents", "role"))
+        self.assertEqual((out["steps"][3]["why"], out["steps"][3]["vars"]), ("needsVars", ["X", "Y"]))
         self.assertEqual(out["steps"][4]["failed"][0]["got"], 1)
         self.assertEqual(out["total"], {"passed": 2, "failed": 1, "skipped": 2, "run": 3})
         self.assertEqual(sent[1], ("w", {"since": 7}))  # $next from the batch's answer
@@ -339,7 +339,7 @@ class Budget(unittest.TestCase):
         out = ls.run(sc, list(enumerate(sc["steps"])), w.call, live=w.live(), budget=90, clock=lambda: clock[0])
         self.assertEqual(out["total"]["run"], 3)
         self.assertEqual(out["notRun"], [3, 4])
-        self.assertIn("steps: [3, 4]", out["note"])
+        self.assertEqual((out["reason"], out["budget"]), ("time", 90))
 
     def test_out_of_time_inside_a_dialog_closes_it(self):
         clock = [0.0]
@@ -391,7 +391,7 @@ class Budget(unittest.TestCase):
         body = said["answer"]
         self.assertEqual(body["total"]["passed"], 1)
         self.assertEqual(body["notRun"], [1, 2])
-        self.assertIn("nested event loop", body["note"])
+        self.assertEqual(body["nestedLoop"]["budget"], 90)
 
     def test_guard_leaves_a_long_call_of_its_own_alone(self):
         self.assertEqual(ls.guard_action(500, 0, 90, 1, 1), "none")

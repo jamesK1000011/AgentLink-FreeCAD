@@ -89,7 +89,7 @@ class Aliases(unittest.TestCase):
         with self.assertRaises(ToolError):
             check_input(self.schema("varset_set"), {"properties": {"W": 2}}, "varset_set")
         args = {"document": "Part1"}
-        self.assertEqual(check_input(self.schema("doc_close"), args, "doc_close"), ["document as documents"])
+        self.assertEqual(check_input(self.schema("doc_close"), args, "doc_close"), [{"given": "document", "as": "documents"}])
         self.assertEqual(args, {"documents": ["Part1"]})
 
     def test_object_get_filter(self):

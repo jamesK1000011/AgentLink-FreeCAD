@@ -87,7 +87,7 @@ class FrontDocument(unittest.TestCase):
         ''')
         m = got["mismatch"]
         self.assertEqual((m["agentDocument"], m["frontDocument"]), ("Bicycle", "Recovered"))
-        self.assertIn('doc_switch { document: "Bicycle" }', m["mismatch"])
+        self.assertIs(m["mismatch"], True)
         ok, r = got["switch"][0], got["switch"][1]
         self.assertEqual(ok, "ok", got["switch"])
         self.assertTrue(r["rebound"])
@@ -255,11 +255,11 @@ class CopyKeepsMaterial(unittest.TestCase):
             out["from"] = store.read(d, "materialFrom", {})
             print(json.dumps(out))
         ''')
-        self.assertEqual(got["before"], [False, "assumed PLA: no material on FrameStudy or on what it was copied from (material_set records the real one)"])
+        self.assertEqual(got["before"], [False, {"source": "assumed", "material": "PLA"}])
         self.assertEqual(got["kept"], ["FrameStudy"])
-        self.assertEqual(got["study"], ["aluminium", True, "set on FrameStudy"])
-        self.assertEqual(got["clone"], ["aluminium", True, "copied with the body from Frame (its material_set record)"])
-        self.assertEqual(got["own"], [True, "set on Frame"])
+        self.assertEqual(got["study"], ["aluminium", True, {"source": "record", "on": "FrameStudy"}])
+        self.assertEqual(got["clone"], ["aluminium", True, {"source": "recordCopied", "from": "Frame"}])
+        self.assertEqual(got["own"], [True, {"source": "record", "on": "Frame"}])
         self.assertEqual(got["bare"][:2], ["pla", False])
         self.assertEqual(got["from"], {"FrameStudy": "Frame"})
 

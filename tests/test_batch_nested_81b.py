@@ -245,7 +245,7 @@ class NestedBatch(unittest.TestCase):
         body = got["written"][0]
         self.assertEqual((body["refused"]["call"], body["notRun"]), (3, [4]))
         self.assertEqual(body["undone"], 0)
-        self.assertIn("rollbackNote", body)
+        self.assertEqual(body["reason"], "dialogOpen")
         self.assertEqual(got["undone"], 0)
         self.assertNotIn("probe:3", got["ran"])
 
@@ -255,7 +255,7 @@ class NestedBatch(unittest.TestCase):
         body = got["returned"]
         self.assertEqual((body["refused"]["call"], body["notRun"]), (4, []))
         self.assertEqual(body["undone"], 2)  # both changes, the one before the menu too
-        self.assertNotIn("rollbackNote", body)
+        self.assertNotIn("reason", body)
 
     def test_gui_input_that_opens_nothing(self):
         got = run_case("no_menu")

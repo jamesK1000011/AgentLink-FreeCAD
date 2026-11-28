@@ -243,28 +243,23 @@ def tools(session):
 
     def _finish(shape, a, tool, extra):
         t = a.get("thickness")
-        warnings = []
+        facts = {}
         surf = shape
         if t is not None:
             shape, t = _thicken(shape, t, a.get("side"))
-            if t < 0.8:
-                warnings.append(f"{t:g} mm is under two printed lines (0.8 mm with a 0.4 mm nozzle): it may print with gaps or not at all.")
+            facts["thickness"] = round(t, 4)
             if not shape.isValid():
-                warnings.append("The thickened solid is not valid: body_check it; a thinner thickness or a gentler surface usually mends it.")
+                facts["valid"] = False
         o = s.doc.addObject("Part::Feature", (a.get("name") or "Surface").replace(" ", "_"))
         o.Label = a.get("name") or "Surface"
         o.Shape = shape
         s.doc.recompute()
         s.snapshot(tool)
-        out = {"object": o.Label, "area": round(surf.Area, 2), "solid": bool(shape.Solids), **extra, "step": len(s.steps)}
+        out = {"object": o.Label, "area": round(surf.Area, 2), "solid": bool(shape.Solids), **facts, **extra, "step": len(s.steps)}
         if shape.Solids:
             out["volume"] = round(shape.Volume, 2)
         bb = shape.BoundBox
         out["size"] = [round(bb.XLength, 2), round(bb.YLength, 2), round(bb.ZLength, 2)]
-        if warnings:
-            out["warnings"] = warnings
-        if not shape.Solids:
-            out["next"] = "thickness: mm to make it a solid to print — or surface_thicken { surface } later."
         return out
 
     def along_path(w, count, align):

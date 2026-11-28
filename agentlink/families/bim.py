@@ -284,7 +284,7 @@ def tools(session):
             if sh.Solids:
                 out["volume_m3"] = round(sh.Volume / 1e9, 4)
         elif not getattr(o, "Group", None):
-            out["warning"] = "no shape came out — check its base and sizes."
+            out["noShape"] = True
         st = o.getStatusString() if hasattr(o, "getStatusString") else ""
         if st and st not in ("Valid", "Touched"):
             out["status"] = st

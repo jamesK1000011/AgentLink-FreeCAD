@@ -120,7 +120,7 @@ def test_many_clean_sketches_are_counted_and_yellow_ones_capped():
     by = {x["sketch"]: x for x in h["sketches"]}
     assert len(by) == 11  # every reading is a record: no cap, no tally
     assert by["Bad"]["conflicting"] == [0] and h["fault"] is True
-    assert by["Free0"] == {"sketch": "Free0", "dof": 1, "free": ["line 0"]}
+    assert by["Free0"] == {"sketch": "Free0", "dof": 1, "free": [{"kind": "line", "ids": [0]}]}
     assert by["Full0"] == {"sketch": "Full0", "dof": 0, "state": "fully constrained"}
 
 
@@ -134,13 +134,13 @@ def test_sketch_dof_names_the_free_geometry():
     d = Doc()
     # line 3 whole (its edge, 0), line 1 by its end point only
     h = run(d, lambda: [Sketch(d, "Sketch", dof=2, free=[(3, 0), (3, 1), (1, 2)])])
-    assert h["sketches"] == [{"sketch": "Sketch", "dof": 2, "free": ["the end of line 1", "line 3"]}] and h["fault"] is False
+    assert h["sketches"] == [{"sketch": "Sketch", "dof": 2, "free": [{"kind": "line", "ids": [1], "point": "end"}, {"kind": "line", "ids": [3]}]}] and h["fault"] is False
 
 
 def test_free_points_of_one_kind_are_named_together():
     d = Doc()
     h = run(d, lambda: [Sketch(d, "Sketch", dof=4, free=[(0, 1), (1, 1), (2, 1), (3, 1)])])
-    assert h["sketches"][0]["free"] == ["the start of lines 0, 1, 2, 3"]
+    assert h["sketches"][0]["free"] == [{"kind": "line", "ids": [0, 1, 2, 3], "point": "start"}]
 
 
 def test_sketch_conflict_is_red_and_counts_from_zero():
@@ -172,7 +172,7 @@ def test_marks_nest_as_a_batch_and_its_calls_do():
     b = Sketch(d, "B", dof=1, free=[(0, 0)])
     health._observer_note(b)
     v = {x["sketch"]: x for x in health.check(s, T, outer)["sketches"]}
-    assert v["A"]["state"] == "fully constrained" and v["B"]["dof"] == 1 and v["B"]["free"] == ["line 0"]
+    assert v["A"]["state"] == "fully constrained" and v["B"]["dof"] == 1 and v["B"]["free"] == [{"kind": "line", "ids": [0]}]
     assert health._seen["depth"] == 0 and health._seen["log"] == []
 
 
@@ -265,7 +265,7 @@ def test_fully_constrained_is_no_news_after_a_call_that_is_not_a_sketch_tools():
 def test_a_sketch_tool_reads_an_unchanged_sketch_out():
     d = Doc()
     sk = Sketch(d, "Sketch", dof=1, free=[(0, 0)])
-    assert run_as(T, d, lambda: [sk])["sketches"] == [{"sketch": "Sketch", "dof": 1, "free": ["line 0"]}]
+    assert run_as(T, d, lambda: [sk])["sketches"] == [{"sketch": "Sketch", "dof": 1, "free": [{"kind": "line", "ids": [0]}]}]
 
 
 def test_a_sketch_tool_that_names_its_sketch_reads_out_only_that_one_and_changed_ones():
@@ -292,7 +292,7 @@ def test_every_free_sketch_names_its_free_geometry():
     d = Doc()
     made = lambda: [Sketch(d, "A", dof=4, free=[(0, 0)]), Sketch(d, "B", dof=2, free=[(0, 0)])]
     v = {x["sketch"]: x for x in run_as(T, d, made)["sketches"]}
-    assert v["A"]["free"] == ["line 0"] and v["B"]["free"] == ["line 0"] and v["B"]["dof"] == 2
+    assert v["A"]["free"] == [{"kind": "line", "ids": [0]}] and v["B"]["free"] == [{"kind": "line", "ids": [0]}] and v["B"]["dof"] == 2
 
 
 def test_a_red_sketch_is_said_however_it_read_before():

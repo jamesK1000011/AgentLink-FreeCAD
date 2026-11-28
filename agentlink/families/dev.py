@@ -80,8 +80,8 @@ def tools(s):
     def front_doc_check(steps):
         """The window's front document against the session's (live 79: after
         a restart the person's model was in front, and gui_input clicked in
-        it). 3D view targets are refused; other input is done with a
-        warning (the words), None when the two agree."""
+        it). 3D view targets are refused; other input is done and answers
+        wrongDocument (the record), None when the two agree."""
         from .. import gui_input as gi
 
         try:
@@ -99,7 +99,7 @@ def tools(s):
         if kinds & {"view", "view_world"}:
             raise ToolError("invalid_state", f"gui_input: the window has {front.Label} in front, and the agent works in {mine.Label}. A 3D view target would act on {front.Label}. {how} Nothing was done.")
         if gi.acts(steps):
-            return f"The window has {front.Label} in front, not the agent's {mine.Label}: the input went to what is in front. {how}"
+            return {"frontDocument": front.Label, "agentDocument": mine.Label, "inputWentTo": "frontDocument"}
         return None
 
     def gui_input(a):
@@ -153,7 +153,7 @@ def tools(s):
             # (or a live_run) that goes on after it.
             gui_link.expect_done("gui_input")
         if warn and isinstance(out, dict):
-            out["warning"] = warn
+            out["wrongDocument"] = warn
         if run.shots and a.get("inline", True) and not run.answered:
             try:
                 with open(run.shots[-1], "rb") as f:
@@ -287,7 +287,7 @@ def tools(s):
              "toolTip?, class?, under?: dock or dialog title}, at?: [dx, dy]}: the first visible match. at is from its top-left (centre by default). {tab: {text, "
              "under?}}. {item: {text, under?, column?}, check?: true}: a row of a list, tree or table (check: its box). {menu_item: \"text\"}: an item of the open "
              "menu. {window: [x, y]}: main-window pixels. A click on an open menu's item runs that item. While a dialog or menu is in front, the tool takes only targets inside it. "
-             "When another document than the agent's is in front, view targets are refused and other input gives a warning. For each step, the answer gives "
+             "When another document than the agent's is in front, view targets are refused and other input is done and answers wrongDocument { frontDocument, agentDocument, inputWentTo } (doc_switch { document, front: true } brings the agent's document to the front; the person's view moves). For each step, the answer gives "
              "what it hit (class, name, text, where). It also gives a dialog or menu that it opened; later steps run inside it. open: what still "
              "holds the window at the end. Close it with Escape, dialog_answer or gui_unstick. Also new Report problems. {shortcut: \"Shift+V\"}: runs "
              "the enabled command with that shortcut ({key} does not). The proof that a step worked is what the tools read back after it, not the shot. Use session_state, selection { clear: false }, object_get. "

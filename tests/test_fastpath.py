@@ -448,10 +448,9 @@ class FastPath(unittest.TestCase):
         self.assertFalse(got["got"]["isError"], got["got"])
         body = got["got"]["body"]
         # One short line, with the real names of what was made.
-        self.assertTrue(body["fast"].startswith("ran 5 calls "), body)
-        self.assertIn("+Sketch", body["fast"])
-        self.assertIn("+Pad", body["fast"])
-        self.assertTrue(body["fast"].endswith("health: no fault in the readings of the calls"), body)
+        self.assertEqual(body["fast"]["ran"], 5, body)
+        self.assertEqual(body["fast"]["healthFaults"], 0, body)
+        self.assertNotIn("healthFirst", body["fast"])
         self.assertLessEqual(set(body), {"fast", "values", "warnings", "filled", "checkpoint", "record", "ms", "made", "checks", "now"})
         # Every call went through the server's own path, in order, with the sketch filled in from the block.
         tools = [t for t, _a in got["seen"]]
@@ -459,7 +458,7 @@ class FastPath(unittest.TestCase):
         self.assertEqual([a.get("sketch") for t, a in got["seen"] if t in ("sketch_add", "pd_pad")], ["Sketch"] * 4)
         # The loop: one call for each value, "$x" put in a list.
         self.assertEqual([a["center"] for t, a in got["seen"] if t == "sketch_add"], [[10, 0], [30, 0], [50, 0]])
-        self.assertIn("pd_pad.sketch=Sketch", body["filled"])
+        self.assertIn({"tool": "pd_pad", "input": "sketch", "value": "Sketch", "from": "block"}, body["filled"])
         # The record holds each call's whole answer, by its step.
         rec = got["record"]
         self.assertTrue(rec["fast"])
@@ -491,7 +490,7 @@ class FastPath(unittest.TestCase):
     def test_required_field_fills_from_the_session(self):
         got = run_case("required")
         self.assertFalse(got["got"]["isError"], got["got"])
-        self.assertIn("probe_req.sketch=Sketch", got["got"]["body"]["filled"])
+        self.assertIn({"tool": "probe_req", "input": "sketch", "value": "Sketch", "from": "session"}, got["got"]["body"]["filled"])
         self.assertEqual([a for t, a in got["seen"] if t == "probe_req"], [{"sketch": "Sketch"}])
 
     def test_design_block_names_what_it_made(self):
@@ -545,7 +544,7 @@ class FastPath(unittest.TestCase):
         self.assertIn("Nothing was run", msg)
         self.assertEqual(got["bad"]["body"]["error"]["status"], "not_started")
         self.assertFalse(got["good"]["isError"], got["good"])
-        self.assertTrue(got["good"]["body"]["fast"].startswith("check: no refusal found: 5 calls"), got["good"])
+        self.assertEqual((got["good"]["body"]["fast"]["check"], got["good"]["body"]["fast"]["calls"]), (True, 5), got["good"])
         self.assertEqual([t for t, _a in got["seen"]], ["fast", "fast"])
         self.assertEqual(got["labels"], ["Body"])
 

@@ -67,15 +67,13 @@ class AnswerFields(unittest.TestCase):
         err, r = call(self.srv, "echo", {"x": 1, "ms": 0})
         self.assertFalse(err, r)
         self.assertEqual(self.got[-1], {"x": 1})
-        self.assertEqual(r["readAs"], "ignored ms (an answer field)")
+        self.assertEqual(r["readAs"], {"ignored": [{"names": ["ms"], "reason": "answerField"}]})
 
     def test_several_answer_fields(self):
         err, r = call(self.srv, "echo", {"x": 1, "around": {}, "saidBefore": ["note"], "record": "r.json", "appliesNow": "x", "health": {}, "readAs": "x", "step": 2})
         self.assertFalse(err, r)
         self.assertEqual(self.got[-1], {"x": 1})
-        self.assertIn("answer fields", r["readAs"])
-        for k in ("around", "saidBefore", "record", "appliesNow", "health", "readAs", "step"):
-            self.assertIn(k, r["readAs"])
+        self.assertEqual(r["readAs"]["ignored"], [{"names": ["around", "saidBefore", "record", "appliesNow", "health", "readAs", "step"], "reason": "answerField"}])
 
     def test_a_real_input_of_that_name_is_kept(self):
         err, r = call(self.srv, "stepper", {"step": 3, "ms": 5})
@@ -86,9 +84,9 @@ class AnswerFields(unittest.TestCase):
     def test_a_batch_and_its_calls(self):
         err, r = call(self.srv, "batch", {"calls": [{"tool": "echo", "arguments": {"x": 2, "ms": 0}}], "ms": 0})
         self.assertFalse(err, r)
-        self.assertEqual(r["readAs"], "ignored ms (an answer field)")
+        self.assertEqual(r["readAs"], {"ignored": [{"names": ["ms"], "reason": "answerField"}]})
         self.assertEqual(self.got[-1], {"x": 2})
-        self.assertEqual(r["results"][0]["readAs"], "ignored ms (an answer field)")
+        self.assertEqual(r["results"][0]["readAs"], {"ignored": [{"names": ["ms"], "reason": "answerField"}]})
 
     def test_other_unknown_fields_are_still_refused(self):
         err, r = call(self.srv, "echo", {"x": 1, "colour": "red"})
@@ -100,15 +98,15 @@ class AnswerFields(unittest.TestCase):
         a = {"object": "Box", "ms": 0}
         said = check_input(obj({"body": {"type": "string"}}), a, "shape_query")
         self.assertEqual(a, {"body": "Box"})
-        self.assertEqual(protocol.read_as_words(said), "read object as body; ignored ms (an answer field)")
-        self.assertEqual(protocol.read_as_words(["object as body"]), "read object as body")
+        self.assertEqual(protocol.read_as_record(said), {"read": [{"given": "object", "as": "body"}], "ignored": [{"names": ["ms"], "reason": "answerField"}]})
+        self.assertEqual(protocol.read_as_record([{"given": "object", "as": "body"}]), {"read": [{"given": "object", "as": "body"}]})
 
     def test_empty_text_for_tool_find_is_left_out(self):
         schema = obj({"words": {"type": "string"}, "group": {"type": "string"}, "card": {"anyOf": [{"type": "string"}]}})
         a = {"group": "", "card": ""}
         said = check_input(schema, a, "tool_find")
         self.assertEqual(a, {})
-        self.assertEqual(said, ["group, card: an empty value, read as left out"])  # 27 Nov, facts only: a dropped input is said
+        self.assertEqual(said, [{"given": "group", "as": "leftOut"}, {"given": "card", "as": "leftOut"}])  # 27 Nov, facts only: a dropped input is said
         a = {"group": "", "find": "fillet"}
         check_input(obj({"group": {"type": "string"}, "find": {"type": "string"}}), a, "tool_groups")
         self.assertEqual(a, {"find": "fillet"})
@@ -214,7 +212,8 @@ class ClientAsks(unittest.TestCase):
         err, got = call(self.srv, "standin_asks", {})
         self.assertTrue(got["pending"])
         self.assertEqual(got["approveIn"], "none")
-        self.assertIn("opencode", got["next"])
+        self.assertIs(got["clientAsksFirst"], False)
+        self.assertIn("opencode", got["client"])
         err, r = call(self.srv, "approve_code", got["approve"]["arguments"])
         self.assertTrue(err)
         self.assertEqual(r["error"]["code"], "not_allowed")
@@ -239,7 +238,7 @@ class ClientAsks(unittest.TestCase):
         init(self.srv, "opencode")
         err, got = call(self.srv, "standin_asks", {})
         self.assertEqual(got["approveIn"], "window")
-        self.assertIn("FreeCAD's window", got["next"])
+        self.assertIs(got["clientAsksFirst"], False)
         self.assertEqual(len(self.shown), 1, "the dialog shows whatever the WindowApprove setting")
         err, r = call(self.srv, "approve_code", got["approve"]["arguments"])
         self.assertFalse(err, r)
@@ -311,7 +310,7 @@ class Own(unittest.TestCase):
             w = supervise.Window(lambda line: None)
             self.assertTrue(w.off)
             self.assertFalse(w.call(json.dumps({"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": "session_state", "arguments": {}}})))
-            self.assertIn("--own", w.open_window()["note"])
+            self.assertEqual(w.open_window(), {"opened": False, "reason": "own"})
         with mock.patch.dict(os.environ, {"AGENTLINK_OWN": "", "AGENTLINK_WINDOW": "1"}):
             self.assertFalse(supervise.Window(lambda line: None).off, "the default is unchanged")
 

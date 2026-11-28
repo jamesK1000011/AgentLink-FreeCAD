@@ -343,7 +343,6 @@ class MenuFromAButtonsArrow(Base):
         got["thread"].join(3)
         a = self.answers[0]
         self.assertEqual(a["open"], {"kind": "menu", "title": "a menu", "items": ["New Sketch", "Attach sketch"]})
-        self.assertIn("gui_unstick", a["note"])
         self.assertEqual(got["closed"], [{"kind": "menu", "title": "a menu", "items": ["New Sketch", "Attach sketch"]}])
         self.assertIsNone(got["open"])
         self.assertIsNone(st["popup"])
@@ -373,7 +372,7 @@ class MenuFromAButtonsArrow(Base):
         self.menu.on = lambda ev, real=self.menu.on: real(ev) if ev.t != "MouseButtonRelease" else None
         self.run.run(self.steps(ARROW, {"click": {"menu_item": "attach"}}))
         a = self.answers[0]
-        self.assertEqual(a["steps"][1]["hit"]["menu"], "picked with Return (the click did not take)")
+        self.assertEqual(a["steps"][1]["hit"]["menu"], "pickedWithReturn")
         self.assertEqual(self.menu.acts[1].fired, 1)
 
 

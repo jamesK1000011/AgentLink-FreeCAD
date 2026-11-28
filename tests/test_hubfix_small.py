@@ -21,7 +21,7 @@ class BatchTo(unittest.TestCase):
                "note": "Stopped before calls.7 (wall_read): a heavy read … then batch again with the calls from index 8 on."}
         out = batchrec.to_reply(got, 5, "run.json", 1234)
         self.assertEqual(out["note"], got["note"], "how to go on is still said")
-        self.assertEqual(out["toNote"], batchrec.TO_NOTE)
+        self.assertNotIn("toNote", out)
         self.assertEqual((out["next"], out["notRun"], out["heavy"]["tool"]), (7, 3, "wall_read"))
         self.assertEqual(out["written"], {"path": "run.json", "bytes": 1234})
         self.assertEqual(out["results"], [{"i": 5, "tool": "pd_pad", "ok": True, "health": {"recompute": "ok", "fault": False}},
@@ -31,11 +31,11 @@ class BatchTo(unittest.TestCase):
         got = {"results": [], "ran": 0, "notRun": 4, "next": 0, "note": "Stopped after 61 s (budget 60 s): … batch again with the calls from index 0 on."}
         out = batchrec.to_reply(got, 0, "r.json", 2)
         self.assertIn("budget", out["note"])
-        self.assertIn("toNote", out)
+        self.assertNotIn("toNote", out)
 
     def test_a_whole_run_says_the_files_note(self):
         out = batchrec.to_reply({"results": [{"tool": "a", "ok": True, "result": {}, "written": {"path": "a.json"}}], "ran": 1}, 0, "r.json", 2)
-        self.assertEqual(out["note"], batchrec.TO_NOTE)
+        self.assertNotIn("note", out)
         self.assertNotIn("toNote", out)
         self.assertEqual(out["results"][0]["written"], "a.json")
 

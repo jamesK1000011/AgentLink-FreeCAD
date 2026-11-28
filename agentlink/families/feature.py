@@ -176,7 +176,7 @@ def pattern_copies(f):
 
 
 def pattern_facts(b, f, tol=0.01):
-    """{copies} for a PolarPattern or LinearPattern of features (s1127f QA:
+    """{copies: { count, occurrences, volumeEach: [mm³ each copy alone], material: removed | added }, copiesChanging, pairsSharingVolume} for a PolarPattern or LinearPattern of features (s1127f QA:
     8 copies of a hole cut less than 8 holes, and nothing said so): each
     copy is the originals' own solids (AddSubShape) placed as FreeCAD places
     them; measured against the body before the pattern (its BaseFeature):
@@ -210,12 +210,9 @@ def pattern_facts(b, f, tol=0.01):
                         pairs += 1
                 except Exception:  # noqa: BLE001 - one pair not read
                     continue
-        verb = "takes" if subtractive else "adds"
         vols = sorted({round(v, 2) for v in each})
-        words = (f"{len(places)} copies of the original (Occurrences {len(places) + 1}): {changed} change the body before the pattern"
-                 f" (each copy alone {verb} {', '.join(pc.rl.num(v) for v in vols)} mm³); "
-                 f"{pairs} pair{'' if pairs == 1 else 's'} of occurrences share volume")
-        return {"copies": words, "copiesChanging": changed, "pairsSharingVolume": pairs}
+        copies = {"count": len(places), "occurrences": len(places) + 1, "volumeEach": vols, "material": "removed" if subtractive else "added"}
+        return {"copies": copies, "copiesChanging": changed, "pairsSharingVolume": pairs}
     except Exception:  # noqa: BLE001 - a reading only
         return {}
 
@@ -236,9 +233,7 @@ def hole_size_facts(a, f, sk):
     d = a.get("diameter") if hasattr(a, "get") else None
     if a.get("thread") and isinstance(d, (int, float)) and not isinstance(d, bool) and abs(float(d) - dia) > 1e-9:
         size = str(getattr(f, "ThreadSize", ""))
-        how = "tap drill" if getattr(f, "Threaded", False) else "clearance"
-        out["diameterNotSet"] = (f"diameter {pc.rl.num(d)} given and not set: with thread, ThreadSize {size} is set, and FreeCAD "
-                                 f"sets Diameter from it ({how}): Diameter {pc.rl.num(dia)}")
+        out["diameterNotSet"] = {"given": float(d), "threadSize": size, "diameter": pc.rl.n2(dia), "diameterFrom": "tapDrill" if getattr(f, "Threaded", False) else "clearance"}
     sizes = []
     try:
         for i, g in enumerate(sk.Geometry):
@@ -248,14 +243,13 @@ def hole_size_facts(a, f, sk):
             except Exception:  # noqa: BLE001
                 pass
             if type(g).__name__ in ("Circle", "ArcOfCircle"):
-                w = pc.rl.num(2 * float(g.Radius))
+                w = pc.rl.n2(2 * float(g.Radius))
                 if abs(2 * float(g.Radius) - dia) > 1e-6 and w not in sizes:
                     sizes.append(w)
     except Exception:  # noqa: BLE001 - not read: not said
         sizes = []
     if sizes:
-        out["circles"] = (f"the sketch has circles of diameter {', '.join(sizes)}; FreeCAD's Hole drills its Diameter "
-                          f"{pc.rl.num(dia)} at each circle's centre")
+        out["circles"] = {"diameters": sizes, "holeDiameter": pc.rl.n2(dia)}
     return out
 
 
@@ -359,19 +353,20 @@ def whole_body(f, b, prior):
     """The whole body transformed by the new feature f: FreeCAD's own mode
     where it has it, else every additive and subtractive feature up to
     prior (the tip before f, which the body is read up to: the tip is put
-    back on f whatever happens) as the originals. What was used, in words;
+    back on f whatever happens) as the originals. What was used, as a record
+    ({ transformMode } or { features: [labels] });
     None when the body has no such feature."""
     b.Tip = prior
     try:
         pick = whole_mode(f)
         if pick:
             f.TransformMode = pick
-            return f"the whole body (FreeCAD's TransformMode \"{pick}\")"
+            return {"transformMode": pick}
         feats = [o for o in pc.solid_features(b, upto=None) if o is not f and o.isDerivedFrom("PartDesign::FeatureAddSub")]
         if not feats:
             return None
         f.Originals = feats
-        return f"every additive and subtractive feature ({', '.join(o.Label for o in feats)}); fillets and chamfers are not repeated this way"
+        return {"features": [o.Label for o in feats]}
     finally:
         b.Tip = f
 
@@ -562,13 +557,13 @@ def tube_profile(s, b, spec, path, names, start, tangent, flip):
     sk = b.newObject("Sketcher::SketchObject", "TubeProfile")
     sk.Label = s.unique(f"{path.Label} tube")
     p0, t0 = to_body(b, path, start), to_body(b, path, tangent, True)
-    held = "placed square to the path's start"
+    held = {"placed": "squareToPathStart"}
     if b.hasObject(path):
         try:
             setattr(sk, pc.support_prop(sk), [(path, names[0])])
             sk.MapMode = "NormalToEdge"
             sk.MapPathParameter = 1.0 if flip else 0.0
-            held = f"attached to {path.Label}.{names[0]} (NormalToEdge): it follows the skeleton"
+            held = {"attachedTo": f"{path.Label}.{names[0]}", "mapMode": "NormalToEdge"}
         except Exception:
             setattr(sk, pc.support_prop(sk), None)
             sk.MapMode = "Deactivated"

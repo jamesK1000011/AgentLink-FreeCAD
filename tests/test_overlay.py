@@ -223,7 +223,7 @@ class Service(unittest.TestCase):
         cov = W("under", self.mw, covered=True)
         got = self.ov.show([{"widget": ok, "badge": 1}, {"widget": hid}, {"widget": other}, {"widget": cov}], say="Press Pad.")
         self.assertEqual(got["shown"], [0])
-        self.assertEqual(dict(got["hidden"]), {1: "hidden", 2: "in another window", 3: "covered"})
+        self.assertEqual(dict(got["hidden"]), {1: "hidden", 2: "inAnotherWindow", 3: "covered"})
         self.assertEqual(self.ov._map(self.ov.board.marks[0]), (200, 40, 30, 30))
 
     def test_a_row_scrolled_away_is_hidden(self):
@@ -238,7 +238,7 @@ class Service(unittest.TestCase):
         ov = overlay.Overlay(gui=Gui(None))
         got = ov.show([{"widget": W("x")}])
         self.assertIsNone(got["handle"])
-        self.assertIn("no window", got["hidden"][0][1])
+        self.assertEqual(got["hidden"][0][1], "noWindow")
 
     def test_clear_and_flash(self):
         b = W("btn", self.mw)

@@ -366,7 +366,7 @@ class OnStandIns(unittest.TestCase):
         self.assertEqual(out["names"], ["Stem", "M8x25-Screw219"])
         stem = out["rows"][0]
         self.assertEqual(stem["solids"], 2)
-        self.assertIn("AllowCompound", stem["multiSolid"])
+        self.assertEqual(stem["multiSolid"], {"solids": 2, "allowCompound": True})
         self.assertEqual(stem["object"], "Body")
         self.assertEqual(out["rows"][1]["object"], "Screw")
 
@@ -556,7 +556,7 @@ class OnStandIns(unittest.TestCase):
             print(json.dumps({"old": run(None), "new": run(["Transform tool shapes", "Transform body"])}))
         """)
         self.assertEqual(out["old"]["originals"], ["Pad", "Pocket"])
-        self.assertIn("fillets", out["old"]["out"]["repeated"])
+        self.assertEqual(out["old"]["out"]["repeated"], {"features": ["Pad", "Pocket"]})
         self.assertEqual(out["old"]["out"]["tip"], "Mirrored")
         self.assertEqual(out["new"]["mode"], "Transform body")
         self.assertEqual(out["new"]["originals"], [])

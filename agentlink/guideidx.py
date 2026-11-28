@@ -116,7 +116,7 @@ def read_many(texts, topics, section=None, cap=READ_CAP):
     out = {"read": read, "chars": sum(len(r["text"]) for r in read), "tokens": sum(tokens(r["text"]) for r in read)}
     if nxt:
         out["next"] = nxt
-        out["note"] = f"Read up to about {cap // 1000} k characters: guide_read {{ topic: next }} reads on."
+        out["limit"] = cap
     if missing:
         out["missing"] = missing
     return out

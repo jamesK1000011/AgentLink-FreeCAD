@@ -570,7 +570,7 @@ class Run:
         name = tool.name
         if self.calls > MAX_DRY_CALLS:
             if len(self.notes) < 40:
-                self.notes.append(f"{where}: past {MAX_DRY_CALLS} calls the check reads no more")
+                self.notes.append({"step": where, "reason": "limit", "limit": MAX_DRY_CALLS})
             return
         self.fill(tool, args, where)
         known = {k: v for k, v in args.items() if not _has_unknown(v)}
@@ -716,19 +716,45 @@ def check_row(where, tool, body):
     return row
 
 
+def _rollback_words(got, made, label="block"):
+    """What roll_back's record says apart from its counts, in words, for the
+    refusal of a block (an error message: the words stay)."""
+    out = []
+    undone = got.get("undone", 0)
+    if got.get("startDocumentClosed"):
+        out.append(f"The document the {label} started in was closed during it: nothing to take back there.")
+    elif "movedTo" in got:
+        here = (f"{undone} step{'s were' if undone != 1 else ' was'} taken back in {got.get('startDocument')}" if undone
+                else f"nothing in {got.get('startDocument')} was changed")
+        now = got.get("movedTo")
+        out.append(f"The {label} moved to another document ({now or 'none'}): {here}; what was done in {now or 'it'} stays.")
+    elif "foreignStep" in got:
+        out.append(f"Stopped at a step that is not the agent's ({got['foreignStep']}). {undone} of {got.get('agentSteps', made)} agent steps were taken back. "
+                   "The person's step stays, and the agent steps under it stay. history_restore to the agent checkpoint goes back without your step.")
+    elif got.get("reason") == "undoStack":
+        out.append(f"Only {undone} of {got.get('agentSteps', made)} steps could be taken back (FreeCAD's undo stack): the rest stay.")
+    return out
+
+
 def _health_words(body):
+    """_health_record as compact JSON (cut), or None."""
+    import json
+
+    rec = _health_record(body)
+    return _cut(json.dumps(rec, default=str, ensure_ascii=False, separators=(",", ":"))) if rec is not None else None
+
+
+def _health_record(body):
     """The health's fields of a call whose health has a fault that FreeCAD
     reports (health.fault_in: a recompute error new or from before, a shape
     that is not valid or not closed, flagged constraints, a dialog) or that
-    was not read, as compact JSON; else None."""
-    import json
-
+    was not read, as its record; else None."""
     from . import health as _h
     from . import once
 
     h = body.get("health") if isinstance(body, dict) else None
     if isinstance(h, dict) and _h.fault_in(h):
-        return _cut(json.dumps({k: v for k, v in h.items() if k not in once.HEALTH_ASIDE}, default=str, ensure_ascii=False, separators=(",", ":")))
+        return {k: v for k, v in h.items() if k not in once.HEALTH_ASIDE}
     return None
 
 
@@ -787,21 +813,18 @@ def precheck_calls(server, calls, first=0):
 # ---- the fast tool --------------------------------------------------------------------------------
 
 def _summary(run, ok, secs, v0, v1, cp=None):
-    parts = [f"{'ran' if ok else 'refused'} {run.calls} call{'s' if run.calls != 1 else ''} {secs:.1f} s"]
-    if run.made:
-        shown = run.made[:8]
-        parts.append(" ".join(f"+{x}" for x in shown) + (f" +{len(run.made) - 8} more" if len(run.made) > 8 else ""))
+    """The block's short line as a record: ran (or refused) calls and their
+    seconds, the volume change (what the calls made is in made), and the calls
+    whose health has a fault or no reading (the first, then how many;
+    warnings has each)."""
+    out = {"ran" if ok else "refused": run.calls, "seconds": round(secs, 1)}
     if v0 is not None and v1 is not None and abs(v1 - v0) > 1e-6:
-        parts.append(f"vol {_fmt_num(v0)}→{_fmt_num(v1)} mm³")
+        out["volume"] = {"from": v0, "to": v1, "unit": "mm³"}
     # What the calls' own health readings say: no claim for a reading that is not there (27 Nov review, A1).
-    # Which of the two, in the health's own words (s1127e QA, H12: "a fault or
-    # no reading" did not say which): the first, then how many in warnings.
-    first = getattr(run, "health_first", None)
-    parts.append((f"health: {_cut(first, 200)}" + (f" ({run.health_bad} calls with such health; warnings has each)" if run.health_bad > 1 else ""))
-                 if run.health_bad and first else
-                 f"health: a fault or no reading after {run.health_bad} call{'s' if run.health_bad != 1 else ''} (warnings)" if run.health_bad
-                 else "health: no fault in the readings of the calls")
-    return " · ".join(parts)
+    out["healthFaults"] = run.health_bad
+    if run.health_bad and getattr(run, "health_first", None):
+        out["healthFirst"] = run.health_first
+    return out
 
 
 def fast_tool(server, session, a):
@@ -827,8 +850,7 @@ def fast_tool(server, session, a):
         err.outcome = "not_started"
         raise err
     if a.get("check"):
-        out = {"fast": f"check: no refusal found: {dry.calls} call{'s' if dry.calls != 1 else ''}; leading checks read for {dry.read_checks} (the ones before the first change)"
-                       + ". Nothing was run."}
+        out = {"fast": {"check": True, "calls": dry.calls, "readChecks": dry.read_checks}}
         if dry.notes:
             out["notRead"] = dry.notes[:12]
         return out
@@ -929,18 +951,18 @@ def _run(server, session, steps, a):
         cr = check_row(where, name, body)
         if cr:
             run.checks.append(cr)
-        hw = _health_words(body)
+        hw = _health_record(body)
         if hw:
             run.health_bad += 1
             if not getattr(run, "health_first", None):
-                run.health_first = f"{where} ({name}): {hw}"
-            run.warnings.append(_cut(f"{where} ({name}) health: {hw}"))
+                run.health_first = {"step": where, "tool": name, "health": hw}
+            run.warnings.append({"step": where, "tool": name, "health": hw})
         for k in ("warning", "warnings"):
             w = body.get(k) if isinstance(body, dict) else None
             if isinstance(w, str):
-                run.warnings.append(_cut(f"{where} ({name}): {w}"))
+                run.warnings.append({"step": where, "tool": name, "warning": _cut(w)})
             elif isinstance(w, list):
-                run.warnings += [_cut(f"{where} ({name}): {x}") for x in w[:3]]
+                run.warnings += [{"step": where, "tool": name, "warning": _cut(x)} for x in w[:3]]
         return body
 
     run.on_call = on_call
@@ -1003,8 +1025,7 @@ def _run(server, session, steps, a):
         record.write({"error": {"code": err.code, "message": err.message, "status": "kept"}, "results": run.rows}, final=True)
         raise err
     if start is None:
-        got = {"undone": 0, "result": "kept" if state["made"] else "ran_none",
-               "warning": "The document the block started in was closed during it: nothing to take back there."}
+        got = {"undone": 0, "result": "kept" if state["made"] else "ran_none", "startDocumentClosed": True}
     else:
         got = T.roll_back(s, start, state["made"], mine.get("own"), names0, run.rows, label="block")
     words = [f"step {stop.where}{' (' + stop.tool + ')' if stop.tool else ''}: {_said(stop.words)}"]
@@ -1017,9 +1038,7 @@ def _run(server, session, steps, a):
                  f" the block was taken back ({got.get('undone', 0)} undo step{'s' if got.get('undone', 0) != 1 else ''})."
                  if got.get("result") in ("rolled_back", "ran_none") else
                  f" {got.get('undone', 0)} of {state['made']} steps were taken back (result {got.get('result')}).")
-    for k in ("warning", "rollbackNote"):
-        if got.get(k):
-            words.append(got[k])
+    words += _rollback_words(got, state["made"])
     if got.get("removed"):
         words.append(f"Removed what undo did not reach: {', '.join(got['removed'][:8])}.")
     if rel:

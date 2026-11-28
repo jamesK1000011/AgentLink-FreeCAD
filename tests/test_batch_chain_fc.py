@@ -70,7 +70,7 @@ class BatchChain(unittest.TestCase):
         b = self.ok("batch", {"calls": [self.box("A"), {"tool": "session_state"}]})
         self.assertEqual(b["ran"], 2)
         self.assertIn("result", b["results"][0])
-        for k in ("build", "builds", "buildNote"):
+        for k in ("build", "builds", "buildOff"):
             self.assertNotIn(k, b)
 
     def sketch_calls(self):
@@ -178,7 +178,7 @@ class BatchChain(unittest.TestCase):
         doc.RecomputesFrozen = True
         try:
             b = self.ok("batch", {"build": "end", "calls": self.sketch_calls()[:1]})
-            self.assertIn("already switched off", b["buildNote"])
+            self.assertEqual(b["buildOff"], {"reason": "alreadyOff"})
             self.assertNotIn("builds", b)
             self.assertTrue(doc.RecomputesFrozen)
         finally:

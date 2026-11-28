@@ -339,7 +339,7 @@ def attach_path(o, path):
     sub = path[len("Placement"):].lstrip(".")
     if path in REDIRECT:
         to = "AttachmentOffset." + sub
-        return to, {"from": path, "to": to, "why": f"Placement is computed (attached, MapMode {mode}): the AttachmentOffset is bound instead. It is in the frame of the attachment (for a datum placed with at/rotate, the body's origin)."}, None
+        return to, {"from": path, "to": to, "mapMode": str(mode)}, None
     return path, None, f"{o.Label}.{path}: Placement is computed (attached, MapMode {mode}): bind AttachmentOffset.{sub or 'Base.x'} instead (AttachmentOffset.Base.x/y/z or AttachmentOffset.Rotation.Angle)."
 
 

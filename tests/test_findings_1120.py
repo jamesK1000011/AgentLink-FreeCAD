@@ -262,8 +262,8 @@ class BlendInTime(unittest.TestCase):
         self.assertIn("map", out["time"])
         cap = out["detailCapped"]
         self.assertEqual((cap["asked"], cap["used"]), (30000, 4000))
-        self.assertIn("120,000 nodes", cap["why"])
-        self.assertIn("thinned from 90,000 to 4,000 triangles before blending", cap["why"])
+        self.assertEqual((cap["reason"], cap["nodes"], cap["trianglesFrom"], cap["trianglesTo"]), ("blendTooSlow", 120000, 90000, 4000))
+        self.assertEqual((cap["estimateSeconds"], cap["budgetSeconds"]), (300.0, 38.0))
 
     def test_the_expected_time_and_the_log_count_the_map(self):
         src = open(os.path.join(ROOT, "agentlink", "families", "view.py"), encoding="utf-8").read()
@@ -639,8 +639,7 @@ class HostWall(unittest.TestCase):
         self.assertIn("Walls", [x["layer"] for x in r["layers"]])
 
 
-AM_SOLID = ("solid, not as printed: the part is in a print setup. An installed add-on that owns mass gives the printed estimate "
-            "(walls and infill); slice gives the slicer's own figure.")
+AM_SOLID = "solid"
 
 
 if __name__ == "__main__":

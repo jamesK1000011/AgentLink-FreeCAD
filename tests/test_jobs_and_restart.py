@@ -192,7 +192,7 @@ class JobsTest(unittest.TestCase):
     def test_wait_false_at_once(self):
         self.j.came(3, "export", after=0)
         self.assertEqual(self.j.tick(), ["call-1"])
-        self.assertIn("this answer does not wait", self.body()["note"])
+        self.assertEqual(self.body()["reason"], "noWait")
 
     def test_queued_call_says_behind(self):
         self.j.came(1, "export")
@@ -202,7 +202,7 @@ class JobsTest(unittest.TestCase):
         self.j.tick()  # 1 detaches
         self.clock.t += 10
         self.j.tick()  # 2 detaches, behind call-1
-        self.assertIn("waits behind export (call-1)", self.body()["note"])
+        self.assertEqual(self.body()["behind"], {"tool": "export", "job": "call-1"})
 
     def test_status_waits_and_unknown(self):
         self.j.came(9, "insp_run")

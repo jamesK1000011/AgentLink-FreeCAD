@@ -97,25 +97,25 @@ class Where(unittest.TestCase):
     def test_added_and_removed_in_one_sentence(self):
         got = child('''
 print(json.dumps({
-    "below_above": pc.added_sentence((0, 5, -15, 15, -20, 20), (-30, 30, -15, 15, 0, 5)),
-    "in_box": pc.added_sentence((0, 5, -15, 15, 0, 5), (-30, 30, -15, 15, 0, 5)),
-    "side": pc.added_sentence((30, 40, -15, 15, 0, 5), (-30, 30, -15, 15, 0, 5)),
-    "through": pc.removed_sentence([(2, 1, 10), (2, -1, 0)], (0, 1, 0, 1, 0, 10)),
-    "one_end": pc.removed_sentence([(2, 1, 10)], (0, 1, 0, 1, 3, 10)),
-    "two_ends": pc.removed_sentence([(2, 1, 10), (0, 1, 30)], (26, 30, 0, 1, 3, 10)),
-    "slant": pc.removed_sentence([None], (0, 1, 0, 1, 3, 10)),
-    "closed": pc.removed_sentence([], (0, 1, 0, 1, 3, 10)),
+    "below_above": pc.added_where((0, 5, -15, 15, -20, 20), (-30, 30, -15, 15, 0, 5)),
+    "in_box": pc.added_where((0, 5, -15, 15, 0, 5), (-30, 30, -15, 15, 0, 5)),
+    "side": pc.added_where((30, 40, -15, 15, 0, 5), (-30, 30, -15, 15, 0, 5)),
+    "through": pc.removed_where([(2, 1, 10), (2, -1, 0)], (0, 1, 0, 1, 0, 10)),
+    "one_end": pc.removed_where([(2, 1, 10)], (0, 1, 0, 1, 3, 10)),
+    "two_ends": pc.removed_where([(2, 1, 10), (0, 1, 30)], (26, 30, 0, 1, 3, 10)),
+    "slant": pc.removed_where([None], (0, 1, 0, 1, 3, 10)),
+    "closed": pc.removed_where([], (0, 1, 0, 1, 3, 10)),
     "keys": [pc.side_key((0, 0, 1), (1, 2, 10)), pc.side_key((-1.0, 0, 0), (-3, 2, 1)), pc.side_key((0.7071, 0, 0.7071), (1, 2, 3))],
 }))
 ''')
-        self.assertEqual(got["below_above"], "The new material goes 20 mm below the body's bottom (z 0) and 15 mm above its top (z 5).")
-        self.assertEqual(got["in_box"], "The new material is inside the body's box before.")
-        self.assertEqual(got["side"], "The new material goes 10 mm past the body's +x side (x 30).")
-        self.assertEqual(got["through"], "The cut goes all the way through along z.")
-        self.assertEqual(got["one_end"], "The cut opens on +z (z 10) and goes 7 mm deep.")
-        self.assertEqual(got["two_ends"], "The cut opens on +x (x 30), 4 mm deep, and on +z (z 10), 7 mm deep.")
-        self.assertEqual(got["slant"], "The cut opens on a slanted or curved face.")
-        self.assertEqual(got["closed"], "The cut is closed inside the body.")
+        self.assertEqual(got["below_above"], {"past": [{"side": "-z", "mm": 20.0, "at": 0.0}, {"side": "+z", "mm": 15.0, "at": 5.0}]})
+        self.assertEqual(got["in_box"], {"insideBoxBefore": True})
+        self.assertEqual(got["side"], {"past": [{"side": "+x", "mm": 10.0, "at": 30.0}]})
+        self.assertEqual(got["through"], {"through": ["z"]})
+        self.assertEqual(got["one_end"], {"opens": [{"side": "+z", "at": 10.0, "deep": 7.0}]})
+        self.assertEqual(got["two_ends"], {"opens": [{"side": "+x", "at": 30.0, "deep": 4.0}, {"side": "+z", "at": 10.0, "deep": 7.0}]})
+        self.assertEqual(got["slant"], {"slanted": 1})
+        self.assertEqual(got["closed"], {"closedInside": True})
         self.assertEqual(got["keys"], [[2, 1, 10], [0, -1, -3], None])
 
     def test_profiles_say_what_each_did(self):
@@ -163,11 +163,11 @@ pc.profile_faces = boom
 out["error"] = pc.profile_results(None, reg, old, 0.01, cut=True)
 print(json.dumps(out))
 ''')
-        self.assertEqual(got["pocket"], {"profiles": "2 profiles: the circle r 2.5 at (45, 0) is off the body; 1 cut in full."})
-        self.assertEqual(got["missed"], {"profiles": "2 profiles: the circle r 3 at (5, 0) cut nothing; 1 cut in full."})
-        self.assertEqual(got["pad"], {"profiles": "2 profiles: the circle r 3 at (5, 0) adds nothing (inside the body already); 1 added in full."})
-        self.assertEqual(got["both"], {"profiles": "2 profiles: both cut in full."})
-        self.assertEqual(got["many"], {"profiles": "16 profiles (12 looked at): all 12 cut in full."})
+        self.assertEqual(got["pocket"], {"profiles": {"count": 2, "did": "cut", "inFull": 1, "others": [{"profile": "the circle r 2.5 at (45, 0)", "result": "offBody"}]}})
+        self.assertEqual(got["missed"], {"profiles": {"count": 2, "did": "cut", "inFull": 1, "others": [{"profile": "the circle r 3 at (5, 0)", "result": "cutNothing"}]}})
+        self.assertEqual(got["pad"], {"profiles": {"count": 2, "did": "added", "inFull": 1, "others": [{"profile": "the circle r 3 at (5, 0)", "result": "addsNothing"}]}})
+        self.assertEqual(got["both"], {"profiles": {"count": 2, "did": "cut", "inFull": 2}})
+        self.assertEqual(got["many"], {"profiles": {"count": 16, "looked": 12, "did": "cut", "inFull": 12}})
         self.assertEqual(got["one"], {})
         self.assertEqual(got["error"], {})
 

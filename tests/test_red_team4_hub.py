@@ -426,7 +426,7 @@ class Extensions(unittest.TestCase):
                 mock.patch("subprocess.run", run), mock.patch("shutil.copytree", lambda *a, **k: None):
             out = ext.sync(cache=d)
         self.assertEqual(out["failed"][0]["repo"], "--upload-pack=touch /tmp/owned@.")
-        self.assertIn("not fetched", out["failed"][0]["why"])
+        self.assertEqual(out["failed"][0]["why"], "badRepo")
         clone = ran[0]
         self.assertEqual(clone[:6], ["/usr/bin/git", "clone", "--depth", "1", "-b", "dev"])
         self.assertEqual(clone[6:8], ["--", "https://github.com/a/b.git"])

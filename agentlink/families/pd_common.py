@@ -170,7 +170,7 @@ def note_made_sketch(session, sk, asked=None):
     if isinstance(asked, str) and asked and sk.Label != asked and not _dry():
         got = getattr(session, "filled_now", None)
         if isinstance(got, list):
-            got.append(f"name={sk.Label} (the name {asked} was taken; this sketch is {sk.Label})")
+            got.append({"input": "name", "value": sk.Label, "asked": asked, "from": "nameTaken"})
         alias = session.__dict__.get("_batch_aliases") if hasattr(session, "__dict__") else None
         if isinstance(alias, dict):
             try:
@@ -292,12 +292,11 @@ def profile_users(sk):
 
 def used_sketch_note(sk, body=None, tool=None, change=None):
     """For a change to the geometry of a sketch that a feature uses (decision
-    4, D-b): words that name the feature, and the body's unused sketch when
-    it has one; else None. Blind QA, 24 Nov: holes were added to the sketch
+    4, D-b): a record { sketch, usedBy, profileOf, change, unusedSketches
+    { body, sketches, more } }; else None. Blind QA, 24 Nov: holes were added to the sketch
     of a Pad, then that sketch was pocketed, and the pocket cut nothing.
-    change: the measured change of the body (used_change), said in place
-    of the words that the call changes the feature (27 Nov QA: the body
-    lost volume and no answer gave the number)."""
+    change: the measured change of the body (used_change; 27 Nov QA: the
+    body lost volume and no answer gave the number)."""
     users = sketch_users(sk)
     if not users:
         return None
@@ -306,16 +305,15 @@ def used_sketch_note(sk, body=None, tool=None, change=None):
         return None
     free = [o for o in reversed(list(getattr(body, "Group", None) or [])) if getattr(o, "TypeId", "") == "Sketcher::SketchObject"
             and o is not sk and not sketch_users(o)]
-    if not free:
-        prof = profile_users(sk)
-        doing = "adding to it" if tool == "sketch_add" else "this change"
-        whose = f"{sk.Label} is the profile of {', '.join(prof)}" if prof else f"{sk.Label} is used by {', '.join(users)}"
-        if change:
-            return f"Note: {whose}. {change}"
-        return f"Note: {whose}; {doing} changes {', '.join(prof or users)}."
-    names = ", ".join(o.Label for o in free[:UNUSED_SHOWN]) + (f" and {len(free) - UNUSED_SHOWN} more" if len(free) > UNUSED_SHOWN else "")
-    first = f"{sk.Label} is used by {', '.join(users)}. {change}" if change else f"{sk.Label} is used by {', '.join(users)}, so this change also changes {', '.join(users)}."
-    return f"{first} {body.Label} also has {'a sketch' if len(free) == 1 else 'sketches'} that no feature uses: {names}."
+    prof = profile_users(sk)
+    out = {"sketch": sk.Label, "usedBy": list(users)}
+    if prof:
+        out["profileOf"] = list(prof)
+    if change:
+        out["change"] = change
+    if free:
+        out["unusedSketches"] = {"body": body.Label, "sketches": [o.Label for o in free[:UNUSED_SHOWN]], **({"more": len(free) - UNUSED_SHOWN} if len(free) > UNUSED_SHOWN else {})}
+    return out
 
 
 UNUSED_SHOWN = 3  # unused sketches the used-sketch note names; the rest are counted
@@ -337,14 +335,16 @@ def used_mark(sk):
         return None
 
 
-HELD = "The document's recompute is held (a batch with build: \"end\"), so the change of {body} is not measured here."
-NOT_RECOMPUTED = "{body} is not recomputed yet (its features are Touched), so its change is not measured here."
+HELD = {"measured": False, "reason": "recomputeHeld"}  # a batch with build: "end"
+NOT_RECOMPUTED = {"measured": False, "reason": "notRecomputed"}  # the body's features are Touched
 
 
 def used_change(sk, mark, only_changed=False):
     """After a call that changed sketch sk: what the call changed of the
-    body, measured against mark (used_mark's, read before the call), in
-    resultline.body_change_text's words. NOT_RECOMPUTED's words when the
+    body, measured against mark (used_mark's, read before the call), as a
+    record { body, volumeChange, volume, boxBefore, boxNow, solids,
+    solidsWas } (the box and solids only when they differ); { body,
+    measured: false, reason: recomputeHeld | notRecomputed } when the
     document's recompute is held (a batch with build: "end") or an object
     of the body waits for a recompute. None when there is no mark or it is
     another sketch.
@@ -358,12 +358,12 @@ def used_change(sk, mark, only_changed=False):
             return None
         if getattr(getattr(sk, "Document", None), "RecomputesFrozen", False) is True:
             # The State flags are not read here: only what is known is said.
-            return HELD.format(body=body.Label)
+            return {"body": body.Label, **HELD}
         for o in [body, *list(getattr(body, "Group", None) or [])]:
             if "Touched" in (getattr(o, "State", None) or ()):
                 # On FreeCAD the features wait for a recompute after a sketch
                 # tool (27 Nov, a real run): said plainly, not passed over.
-                return NOT_RECOMPUTED.format(body=body.Label)
+                return {"body": body.Label, **NOT_RECOMPUTED}
         shape = body.Shape
         if shape is None or shape.isNull():
             return None
@@ -371,7 +371,12 @@ def used_change(sk, mark, only_changed=False):
         same = abs(vol - mark["volume"]) <= 1e-2 and solids == mark["solids"] and all(abs(a - b) <= rl.TOL for a, b in zip(box, mark["box"]))
         if only_changed and same:
             return None
-        return rl.body_change_text(body.Label, mark["volume"], vol, mark["box"], box, mark["solids"], solids)
+        rec = {"body": body.Label, "volumeChange": rl.n2(vol - mark["volume"]), "volume": rl.n2(vol)}
+        if any(abs(a - b) > rl.TOL for a, b in zip(box, mark["box"])):
+            rec["boxBefore"], rec["boxNow"] = rl.box_rec(mark["box"]), rl.box_rec(box)
+        if solids != mark["solids"]:
+            rec["solids"], rec["solidsWas"] = solids, mark["solids"]
+        return rec
     except Exception:  # noqa: BLE001 - not measured: nothing is said
         return None
 
@@ -1054,7 +1059,7 @@ def newly_broken(doc):
 
 def shape_valid(body):
     """FreeCAD's shape check of the body's shape (Shape.isValid): True or
-    False; a text that says why it was not run (no shape, or more faces
+    False; { notChecked: { faces, limit } } when it was not run (more faces
     than health.FACES_VALID); None when it could not be read."""
     try:
         sh = body.Shape
@@ -1063,7 +1068,7 @@ def shape_valid(body):
         from ..health import FACES_VALID
 
         if len(sh.Faces) > FACES_VALID:
-            return f"not checked: the shape has {len(sh.Faces)} faces, and the check runs for {FACES_VALID} at most"
+            return {"notChecked": {"faces": len(sh.Faces), "limit": FACES_VALID}}
         return bool(sh.isValid())
     except Exception:  # noqa: BLE001 - not known: not said
         return None
@@ -1137,7 +1142,7 @@ def settle(session, body, feat, tool, before=None, must_change=None, hint="", se
             fact = f"AllowCompound is false on {body.Label}."
         raise ToolError("failed", f"{first['object']} ({first['type']}) failed: {first['error']}" + (f"; also broken: {[b['object'] for b in bad if b is not first]}" if len(bad) > 1 else "") + f" — nothing was kept.{(' ' + fact) if fact else ''}")
     valid = shape_valid(body)
-    out = {**({"feature": feat.Label, "type": short(feat)} if feat is not None else {}), **({} if valid is None else {"valid": valid}), **body_reading(body)}
+    out = {**({"feature": feat.Label, "type": short(feat)} if feat is not None else {}), **({} if valid is None else {"validNotChecked": valid["notChecked"]} if isinstance(valid, dict) else {"valid": valid}), **body_reading(body)}
     stored = stored_values(feat)
     if stored:
         out["stored"] = stored
@@ -1236,10 +1241,10 @@ FILLS_LOOKED = 30  # earlier subtractive features looked at by fills_cuts
 
 
 def fills_cuts(feat, body, reg, tol=0.01):
-    """"the new material fills 50 mm³ of the cut of Pocket" for each earlier
-    subtractive feature of the body whose own solid (AddSubShape) the new
-    material meets (s1127f QA: a mirror filled a pocket again, and no word
-    named it). "" when none or not read."""
+    """[{ cut: "Pocket", volume: 50 }] (mm³ of that cut the new material
+    fills) for each earlier subtractive feature of the body whose own solid
+    (AddSubShape) the new material meets (s1127f QA: a mirror filled a
+    pocket again, and no word named it). [] when none or not read."""
     try:
         group = list(body.Group)
         mine = group.index(feat) if feat in group else len(group)
@@ -1252,10 +1257,10 @@ def fills_cuts(feat, body, reg, tol=0.01):
                 continue
             v = reg.common(in_body_frame(body, t) or t).Volume
             if v > tol:
-                out.append(f"the new material fills {rl.num(v)} mm³ of the cut of {o.Label}")
-        return "; ".join(out)
+                out.append({"cut": o.Label, "volume": rl.n2(v)})
+        return out
     except Exception:  # noqa: BLE001 - a reading only
-        return ""
+        return []
 
 
 # ---- what FreeCAD stored (facts only, 27 Nov) ---------------------------------------------
@@ -1522,7 +1527,7 @@ def where_went(feat, body, delta, tol=0.01, keep=None):
             # along them, whose box is the whole body: noise.
             return {}
         if len(old.Faces) + len(new.Faces) > WHERE_FACES:
-            return {"where": f"not worked out: the body has more than {WHERE_FACES // 2} faces"}
+            return {"where": {"notWorkedOut": "faces", "limit": WHERE_FACES // 2}}
         if delta > 0:
             reg = new.cut(old)
             if reg.isNull() or reg.Volume <= tol:
@@ -1530,7 +1535,7 @@ def where_went(feat, body, delta, tol=0.01, keep=None):
             if keep is not None:
                 keep["reg"], keep["cut"] = reg, False
             nb, ob = exact_box(reg), exact_box(old)
-            out = {"added": span_rec(geo.bound_box(reg)), "beyond": beyond_sides(nb, ob), "where": added_sentence(nb, ob)}
+            out = {"added": span_rec(geo.bound_box(reg)), "beyond": beyond_sides(nb, ob), "where": added_where(nb, ob)}
             out.update(profile_results(feat, reg, old, tol, cut=False, rec=_profile_rec(keep)))
             fills = fills_cuts(feat, body, reg, tol)
             if fills:
@@ -1551,17 +1556,17 @@ def where_went(feat, body, delta, tol=0.01, keep=None):
         lids, sides = _lids(reg, skin, diag)
         if keep is not None:
             keep["lids"] = lids
-        out["opens"] = lids or ["nothing: the cut is closed inside the body"]
-        out["where"] = removed_sentence(sides, exact_box(reg))
+        out["opens"] = lids
+        out["where"] = removed_where(sides, exact_box(reg))
         pieces = [x for x in reg.Solids if x.Volume > tol]
         if len(pieces) > 1:
             # 26 Nov QA: two notches in one pocket came back as one box that
             # "goes all the way through along x". Each piece apart.
-            out["where"] = pieces_sentence(pieces, skin, diag)
+            out["where"] = pieces_where(pieces, skin, diag)
         out.update(profile_results(feat, reg, old, tol, cut=True, rec=_profile_rec(keep)))
         return out
     except Exception as e:  # noqa: BLE001 - a reading only
-        return {"where": f"not worked out ({type(e).__name__})"}
+        return {"where": {"notWorkedOut": "error", "error": type(e).__name__}}
 
 
 def _profile_rec(keep):
@@ -1740,16 +1745,15 @@ def _lids(reg, skin, diag, flip=False):
     return lids, sides
 
 
-def pieces_sentence(pieces, skin, diag):
-    """"2 separate cuts: x -15..-10, y …: the cut opens on +y …; …" for a
-    removed region in several solids."""
-    words = []
+def pieces_where(pieces, skin, diag):
+    """{ pieces: [{ box: "x -15..-10, y …", through, opens, slanted }], more:
+    n } for a removed region in several solids (removed_where's keys for
+    each)."""
+    rows = []
     for x in pieces[:PIECES_SHOWN]:
         _w, sides = _lids(x, skin, diag)
-        said = removed_sentence(sides, exact_box(x))
-        words.append(f"{span_text(geo.bound_box(x))}: {said[0].lower()}{said[1:].rstrip('.')}")
-    more = f"; and {len(pieces) - PIECES_SHOWN} more" if len(pieces) > PIECES_SHOWN else ""
-    return f"{len(pieces)} separate cuts: " + "; ".join(words) + more + "."
+        rows.append({"box": span_text(geo.bound_box(x)), **removed_where(sides, exact_box(x))})
+    return {"pieces": rows, **({"more": len(pieces) - PIECES_SHOWN} if len(pieces) > PIECES_SHOWN else {})}
 
 
 def _g(x):
@@ -1759,25 +1763,19 @@ def _g(x):
 OWNER = "the body's"
 
 
-def added_sentence(new, old, tol=1e-3):
-    """Where added material goes against the body before it, in one
-    sentence: "The new material goes 20 mm below the body's bottom (z 0)
-    and 15 mm above its top (z 5)." (boxes as xmin, xmax, ymin, ymax,
-    zmin, zmax)."""
-    words = []
+def added_where(new, old, tol=1e-3):
+    """Where added material goes against the body before it, as a record:
+    { past: [{ side: "-z", mm: 20, at: 0 }, …] } (the side of the old box it
+    goes past, how far, and that side's coordinate) or { insideBoxBefore:
+    true } (boxes as xmin, xmax, ymin, ymax, zmin, zmax)."""
+    past = []
     for i, ax in enumerate("xyz"):
         lo, hi = old[2 * i], old[2 * i + 1]
         if new[2 * i] < lo - tol:
-            how, what = ("below", "bottom") if ax == "z" else ("past", f"-{ax} side")
-            words.append((lo - new[2 * i], how, what, ax, lo))
+            past.append({"side": f"-{ax}", "mm": _r(lo - new[2 * i]), "at": _r(lo)})
         if new[2 * i + 1] > hi + tol:
-            how, what = ("above", "top") if ax == "z" else ("past", f"+{ax} side")
-            words.append((new[2 * i + 1] - hi, how, what, ax, hi))
-    if not words:
-        return "The new material is inside the body's box before."
-    said = [f"{_g(d)} mm {how} {'its' if k else OWNER} {what} ({ax} {_g(at)})"
-            for k, (d, how, what, ax, at) in enumerate(words)]
-    return "The new material goes " + _and(said) + "."
+            past.append({"side": f"+{ax}", "mm": _r(new[2 * i + 1] - hi), "at": _r(hi)})
+    return {"past": past} if past else {"insideBoxBefore": True}
 
 
 def _and(items):
@@ -1793,13 +1791,14 @@ def side_key(normal, point):
     return None
 
 
-def removed_sentence(sides, reg):
-    """Where a cut opens the body, in one sentence, from side_key's of the
-    faces it opens and the removed region's box (xmin, xmax, …): "The cut
-    goes all the way through along z.", "The cut opens on +z (z 10) and
-    goes 7 mm deep.", "The cut is closed inside the body."."""
+def removed_where(sides, reg):
+    """Where a cut opens the body, as a record, from side_key's of the faces
+    it opens and the removed region's box (xmin, xmax, …): { through: ["z"]
+    (axes it goes all the way through), opens: [{ side: "+z", at: 10, deep:
+    7 }] (the other sides it opens on, and how deep along that axis, mm),
+    slanted: n (faces not square to an axis) } or { closedInside: true }."""
     if not sides:
-        return "The cut is closed inside the body."
+        return {"closedInside": True}
     keyed = [k for k in sides if k is not None]
     slant = len(sides) - len(keyed)
     signs = {}
@@ -1807,17 +1806,14 @@ def removed_sentence(sides, reg):
         signs.setdefault(ax, {})[sg] = at
     through = [ax for ax in sorted(signs) if len(signs[ax]) == 2]
     ends = [(ax, sg, at) for ax in sorted(signs) if ax not in through for sg, at in sorted(signs[ax].items(), reverse=True)]
-    deep = [(f"{'+' if sg > 0 else '-'}{'xyz'[ax]} ({'xyz'[ax]} {_g(at)})", _g(reg[2 * ax + 1] - reg[2 * ax])) for ax, sg, at in ends]
-    parts = []
+    out = {}
     if through:
-        parts.append("goes all the way through along " + _and(["xyz"[ax] for ax in through]))
-    if len(deep) == 1 and not through and not slant:
-        parts.append(f"opens on {deep[0][0]} and goes {deep[0][1]} mm deep")
-    elif deep:
-        parts.append("opens on " + ", and on ".join(f"{w}, {d} mm deep" for w, d in deep))
+        out["through"] = ["xyz"[ax] for ax in through]
+    if ends:
+        out["opens"] = [{"side": f"{'+' if sg > 0 else '-'}{'xyz'[ax]}", "at": _r(at), "deep": _r(reg[2 * ax + 1] - reg[2 * ax])} for ax, sg, at in ends]
     if slant:
-        parts.append(f"opens on {'a' if slant == 1 else slant} slanted or curved face{'s' if slant > 1 else ''}")
-    return "The cut " + _and(parts) + "."
+        out["slanted"] = slant
+    return out
 
 
 PROFILES_SHOWN = 12  # profiles of one sketch looked at one by one
@@ -1826,8 +1822,9 @@ PROFILE_FEATURES = ("PartDesign::Pad", "PartDesign::Pocket", "PartDesign::Hole")
 
 
 def profile_faces(feat):
-    """[(words, face)] for each profile (outline with its holes) of a pad's,
-    pocket's or hole's sketch, when it has more than one; else []."""
+    """[(profile, face)] for each profile (outline with its holes) of a pad's,
+    pocket's or hole's sketch, when it has more than one; else []. profile:
+    { kind: circle, radius, at: [x, y] } or { kind: outline, at: [x, y] }."""
     return _profile_faces(feat, 2)
 
 
@@ -1858,19 +1855,21 @@ def _profile_faces(feat, least):
     for f in faces:
         edges = f.OuterWire.Edges
         c = inv.multVec(f.CenterOfMass)
-        at = f"({_g(c.x)}, {_g(c.y)})"
+        at = [_r(c.x), _r(c.y)]
         if len(edges) == 1 and type(edges[0].Curve).__name__ == "Circle":
-            out.append((f"the circle r {_g(edges[0].Curve.Radius)} at {at}", f))
+            out.append(({"kind": "circle", "radius": _r(edges[0].Curve.Radius), "at": at}, f))
         else:
-            out.append((f"the outline at {at}", f))
+            out.append(({"kind": "outline", "at": at}, f))
     return out
 
 
 def profile_results(feat, reg, old, tol, cut=True, rec=None):
-    """{profiles: "2 profiles: the circle r 2.5 at (45, 0) is off the body;
-    1 cut in full."} for a sketch of several profiles (26 Nov QA: one hole
-    of two was off the part, and nothing said so); {} for one profile, or on
-    any error. A profile did something when its prism along the sketch's
+    """{profiles: { count: 2, looked (when fewer), did: cut | added, inFull:
+    1, others: [{ profile: { kind: circle, radius: 2.5, at: [45, 0] }, result:
+    offBody | cutNothing | addsNothing | partial | drilled | meetsNotMeasured,
+    percent, volume, of (mm³), holeDiameter }] }} for a sketch of several
+    profiles (26 Nov QA: one hole of two was off the part, and nothing said
+    so); {} for one profile, or on any error. A profile did something when its prism along the sketch's
     normal meets the region the feature added or removed. One that did only
     part says the share: the volume it took against its area times the depth
     it took (27 Nov QA: "both cut" for two half holes). rec: a dict that
@@ -1898,6 +1897,7 @@ def profile_results(feat, reg, old, tol, cut=True, rec=None):
         span = 2 * max(bb.DiagonalLength, reg.BoundBox.DiagonalLength, 1.0) + bb.Center.Length + reg.BoundBox.Center.Length
         verb = "cut" if cut else "added"
         idle, idle_circles, full_n = [], 0, 0
+        isc = lambda w: isinstance(w, dict) and w.get("kind") == "circle"
         # FreeCAD's Hole drills its own Diameter (and drill point, counterbore)
         # at each circle's centre, not the circle's area: a share of the
         # circle's area is no fact of a hole (s1127e QA, H3: a Ø6 circle drilled
@@ -1914,8 +1914,7 @@ def profile_results(feat, reg, old, tol, cut=True, rec=None):
             prism = f.translated(n * -span).extrude(n * (2 * span))
             hit = prism.common(reg)
             if hit.Volume > tol and hole_d is not None:
-                dw = f" at the Hole's Diameter {rl.num(hole_d)} mm" if hole_d == hole_d else ""
-                idle.append(f"{words} drilled {hit.Volume:.4g} mm³{dw}")
+                idle.append({"profile": words, "result": "drilled", "volume": float(f"{hit.Volume:.4g}"), **({"holeDiameter": hole_d} if hole_d == hole_d else {})})
                 continue
             if hit.Volume > tol:
                 # How much of the profile did it: the volume it took against
@@ -1927,30 +1926,30 @@ def profile_results(feat, reg, old, tol, cut=True, rec=None):
                     if whole <= 0:
                         raise ValueError("no depth")
                 except Exception:  # noqa: BLE001 - not measured: said so, never "cut"
-                    idle.append(f"{words} meets the removed material (how much of it was not measured)")
+                    idle.append({"profile": words, "result": "meetsNotMeasured"})
                     continue
                 if hit.Volume >= whole - tol:
                     full_n += 1
                 else:
                     part.append(100 * hit.Volume / whole)
-                    idle.append(f"{words} {verb} {100 * hit.Volume / whole:.4g}% of the volume its area gives over the same depth ({hit.Volume:.4g} of {whole:.4g} mm³)")
+                    idle.append({"profile": words, "result": "partial", "percent": float(f"{100 * hit.Volume / whole:.4g}"), "volume": float(f"{hit.Volume:.4g}"), "of": float(f"{whole:.4g}")})
                 continue
-            idle_circles += words.startswith("the circle")
+            idle_circles += isc(words) or (isinstance(words, str) and words.startswith("the circle"))
             none += 1
             if not cut:
-                idle.append(f"{words} adds nothing (inside the body already)")
+                idle.append({"profile": words, "result": "addsNothing"})
             elif prism.common(old).Volume > tol:
-                idle.append(f"{words} cut nothing")
+                idle.append({"profile": words, "result": "cutNothing"})
             else:
-                idle.append(f"{words} is off the body")
+                idle.append({"profile": words, "result": "offBody"})
         if rec is not None:
             rec.update(n=n_all, looked=len(got), part=part, none=none)
         if n_all < 2:
             return {}  # the profiles field is for a sketch of several profiles
-        head = f"{n_all} profiles" + (f" ({len(got)} looked at)" if n_all > len(got) else "")
+        head = {"count": n_all, **({"looked": len(got)} if n_all > len(got) else {}), "did": verb, "inFull": full_n}
         if not idle:
-            return {"profiles": f"{head}: {'both' if full_n == 2 else 'all ' + str(full_n)} {verb} in full."}
-        out = {"profiles": f"{head}: " + "; ".join(idle) + (f"; {full_n} {verb} in full." if full_n else ".")}
+            return {"profiles": head}
+        out = {"profiles": {**head, "others": idle}}
         if getattr(feat, "TypeId", "") == "PartDesign::Hole":
             # The holes not drilled (26 Nov QA: "holes: 2" when one circle of
             # two was off the body): pd_hole's answer counts only those cut

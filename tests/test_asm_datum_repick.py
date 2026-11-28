@@ -170,7 +170,7 @@ class StoredQuery(unittest.TestCase):
         self.assertEqual(len(got["nothing"]), 1)
         self.assertTrue(got["nothing"][0]["red"])
         self.assertIn("Base.Face5 is broken; not picked again: the stored query finds nothing now", got["nothing"][0]["line"])
-        self.assertIn("pd_datum", got["nothing"][0]["todo"])
+        self.assertNotIn("todo", got["nothing"][0])
         self.assertIn("Fixed: Lid.Face2 is broken, and the joint has no stored query to pick it again", got["no query"])
 
     def test_a_part_moved_by_a_solve_takes_its_query_along(self):

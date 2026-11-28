@@ -752,7 +752,7 @@ def json_safe(v, depth=0):
     if isinstance(v, (list, tuple)):
         out = [json_safe(x, depth + 1) for x in list(v)[:50]]
         if len(v) > 50:
-            out.append(f"… {len(v) - 50} more")
+            out.append({"moreItems": len(v) - 50})
         return out
     if isinstance(v, dict):
         return {str(k): json_safe(x, depth + 1) for k, x in list(v.items())[:50]}

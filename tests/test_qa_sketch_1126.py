@@ -69,7 +69,7 @@ class Branches(unittest.TestCase):
     ends = [(2, "line", 1, (157.5, 0)), (2, "line", 2, (0, 5)), (4, "line", 1, (157.5, 0)), (4, "line", 2, (0, -5))]
     print(json.dumps(sketch.branch_words(ends, {0: "circle", 2: "line", 4: "line"}, 183.0, dist_of(geo), [0])))
 ''')
-        self.assertEqual(got, ["lines 2 and 4 meet circle 0 at (157.5, 0): a wire branches there"])
+        self.assertEqual(got, [{"at": [157.5, 0.0], "meet": [{"kind": "line", "ids": [2, 4]}], "through": [{"kind": "circle", "ids": [0]}]}])
 
     def test_three_ends_at_one_point_and_one_end_on_a_line(self):
         got = in_a_process(GEO + '''
@@ -78,8 +78,9 @@ class Branches(unittest.TestCase):
     ends = [(g, "line", pos, (q.x, q.y)) for g, l in geo.items() for pos, q in ((1, l.StartPoint), (2, l.EndPoint))]
     print(json.dumps(sketch.branch_words(ends, {g: "line" for g in geo}, 120.0, dist_of(geo))))
 ''')
-        self.assertEqual(got, ["lines 0, 1 and 6 meet at (50, 0): a wire branches there",
-                               "line 6 meets line 7 at (50, 50)", "line 8 meets line 7 at (20, 50)"])
+        self.assertEqual(got, [{"at": [50.0, 0.0], "meet": [{"kind": "line", "ids": [0, 1, 6]}]},
+                               {"at": [50.0, 50.0], "meet": [{"kind": "line", "ids": [6]}], "through": [{"kind": "line", "ids": [7]}]},
+                               {"at": [20.0, 50.0], "meet": [{"kind": "line", "ids": [8]}], "through": [{"kind": "line", "ids": [7]}]}])
 
     def test_a_plain_outline_has_no_branch(self):
         got = in_a_process(GEO + '''
@@ -97,8 +98,8 @@ class Crossing(unittest.TestCase):
     at = {(0, 2): (7.5, 6.6), (1, 2): (40, 5)}
     print(json.dumps(sketch.cross_words(["circle 0", "circle 1", "the loop of lines 2, 3, 4 and 5"], lambda i, j: at.get((i, j)))))
 ''')
-        self.assertEqual(got, ["circle 0 meets the loop of lines 2, 3, 4 and 5 at (7.5, 6.6)",
-                               "circle 1 meets the loop of lines 2, 3, 4 and 5 at (40, 5)"])
+        self.assertEqual(got, [{"loops": ["circle 0", "the loop of lines 2, 3, 4 and 5"], "at": [[7.5, 6.6]]},
+                               {"loops": ["circle 1", "the loop of lines 2, 3, 4 and 5"], "at": [[40.0, 5.0]]}])
 
     def test_loops_apart_or_nested_say_nothing(self):
         got = in_a_process(GEO + '''
@@ -119,8 +120,8 @@ class RoundEnds(unittest.TestCase):
     print(json.dumps(sketch.open_end_words(ends, [0, 1, 2, 3], 161.6, dist_of(geo), [0, 3])))
 ''')
         # the other two ends are on circle 3 (radius 6): branches, which branch_words says
-        self.assertEqual(got, ["the start of line 1 [1, 1] (0, 7.4) and the start of line 2 [2, 1] (0, -7.4) are open ends, 14.8 mm apart"])
-        self.assertNotIn("joins", " ".join(got))
+        self.assertEqual(got, [{"end": {"kind": "line", "id": 1, "end": "start", "ref": [1, 1], "at": [0.0, 7.4]}, "nearest": {**{"kind": "line", "id": 2, "end": "start", "ref": [2, 1], "at": [0.0, -7.4]}, "mm": 14.8}, "mutual": True}])
+        self.assertNotIn("joins", json.dumps(got))
 
     def test_a_circle_far_away_changes_nothing(self):
         got = in_a_process(GEO + '''
@@ -129,7 +130,7 @@ class RoundEnds(unittest.TestCase):
     ends = [(4, "line", 2, (0, 0.4)), (1, "line", 1, (0, 0))]
     print(json.dumps(sketch.open_end_words(ends, [0, 1, 2, 3, 4], 170.0, dist_of(geo), [0])))
 ''')
-        self.assertEqual(got, ["the end of line 4 [4, 2] (0, 0.4) and the start of line 1 [1, 1] (0, 0) are open ends, 0.4 mm apart"])
+        self.assertEqual(got, [{"end": {"kind": "line", "id": 4, "end": "end", "ref": [4, 2], "at": [0.0, 0.4]}, "nearest": {**{"kind": "line", "id": 1, "end": "start", "ref": [1, 1], "at": [0.0, 0.0]}, "mm": 0.4}, "mutual": True}])
 
 
 # state_of on a stand-in sketch: its geometry, and its Shape's wires as FreeCAD builds them.
@@ -193,7 +194,7 @@ class Ready(unittest.TestCase):
         self.assertEqual((got["wires"], got["closedWires"]), (2, 1))
         self.assertNotIn("openVertices", got)
         self.assertNotIn("readyForFeature", got)
-        self.assertEqual(got["branches"], ["lines 0, 1 and 6 meet at (50, 0): a wire branches there", "lines 3, 4 and 6 meet at (50, 50)"])
+        self.assertEqual(got["branches"], [{"at": [50.0, 0.0], "meet": [{"kind": "line", "ids": [0, 1, 6]}]}, {"at": [50.0, 50.0], "meet": [{"kind": "line", "ids": [3, 4, 6]}]}])
         self.assertNotIn("todo", got)  # 27 Nov live proof: the facts have fact names
 
     def test_loops_that_cross_are_not_ready(self):
@@ -205,7 +206,7 @@ class Ready(unittest.TestCase):
         self.assertEqual((got["wires"], got["closedWires"]), (2, 2))
         self.assertNotIn("readyForFeature", got)
         self.assertEqual((got["wiresMeet"], got["selfCrossing"]), (1, "not tested"))
-        self.assertEqual(got["meets"], ["circle 0 meets circle 1 at (10, 0)"])
+        self.assertEqual(got["meets"], [{"loops": [{"kind": "circle", "id": 0}, {"kind": "circle", "id": 1}], "at": [[10.0, 0.0]]}])
 
     def test_a_loop_inside_another_and_one_loop_are_ready(self):
         got = in_a_process(STATE + '''
@@ -225,8 +226,10 @@ class Ready(unittest.TestCase):
     sk = sketch_of(geo, [circle_wire(geo[0]), circle_wire(geo[1]), lines_wire(geo, [2]), lines_wire(geo, [3])], 76.7)
     print(json.dumps(sketch.state_of(sk)))
 ''')
-        self.assertEqual(got["branches"], ["line 2 meets circle 0 at (0, -10): a wire branches there",
-                                           "line 2 meets circle 1 at (60, -6)", "line 3 meets circle 1 at (60, 6)", "line 3 meets circle 0 at (0, 10)"])
+        L = lambda i: [{"kind": "line", "ids": [i]}]
+        C = lambda i: [{"kind": "circle", "ids": [i]}]
+        self.assertEqual(got["branches"], [{"at": [0.0, -10.0], "meet": L(2), "through": C(0)}, {"at": [60.0, -6.0], "meet": L(2), "through": C(1)},
+                                           {"at": [60.0, 6.0], "meet": L(3), "through": C(1)}, {"at": [0.0, 10.0], "meet": L(3), "through": C(0)}])
 
 
 class Words(unittest.TestCase):

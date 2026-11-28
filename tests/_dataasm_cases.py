@@ -42,7 +42,7 @@ EXPECT = {
     ("asm_joint", "a kind not offered"): ["refused", "invalid_input", "kind: one of fixed, revolute, cylindrical, slider, ball, distance, parallel, perpendicular, angle, rackpinion, screw, gears, belt, chain (got 'weld')."],
     ("asm_joint", "the solver finds nothing grounded"): ["refused", "failed", "The fixed joint leaves Assembly unsolved: no part is grounded — nothing was kept. asm_ground { part } holds one part first."],
     ("asm_joint", "FreeCAD will not connect it"): ["refused", "failed", "FreeCAD could not make the fixed joint between Base.Face1 and Lid.Face2: setJointConnectors: it would not"],
-    ("asm_fits", "held to H7/g6"): {"verdict": "fix"},
+    ("asm_fits", "held to H7/g6"): {"verdict": "fail"},
     ("asm_fits", "no joints"): ["refused", "not_found", "No joints in Assembly to read fits from: name pairs [{ a, b }] instead."],
     ("asm_motion", "save"): {"saved": "Open", "keys": 2, "assembly": "Assembly"},
     ("asm_motion", "play a slide that clashes"): {"frames": 3, "verdict": "parts overlap in 3 of 3 frames", "left": "as it was"},

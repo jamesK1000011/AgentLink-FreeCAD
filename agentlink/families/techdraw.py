@@ -1538,12 +1538,13 @@ def native_hatch(doc, v, src, faces):
     cache = {}
     fr = frame_of(v, cache)
     if fr is None:
-        out["why"] = "the view's projection could not be read"
+        out["why"] = "projectionUnreadable"
         return out
     try:
         vf = view_faces(v)
     except Exception as e:
-        out["why"] = f"the view's faces could not be read ({e})"
+        out["why"] = "facesUnreadable"
+        out["error"] = str(e)
         return out
     out["viewFaces"] = len(vf)
     subs, missing = [], []
@@ -1569,7 +1570,8 @@ def native_hatch(doc, v, src, faces):
         setattr(h, HATCH_OWN, json.dumps(list(faces)))
         h.Source = (v, subs)
     except Exception as e:
-        out["why"] = f"FreeCAD made no hatch ({e})"
+        out["why"] = "hatchNotMade"
+        out["error"] = str(e)
         return out
     try:
         v.touch()  # as TechDraw_Hatch does: the view draws its hatches again
@@ -2314,8 +2316,6 @@ def tools(session):
             out["chord" if arc else "projected"] = out["measured"]
         out["measured"] = num(L, 4)
         out["measures"] = "arc length" if arc else "true length"
-        out["how"] = ("FreeCAD has no arc-length type: as its own Arc Length tool does, a Distance between the arc's ends (chord) with the arc's length as its text."
-                      if arc else "A Distance along the view's edge with the model edge's true length as its text (projected: as the view shows it).")
 
     def dim_reading(d, cold=False):
         """A dimension's row. cold: its view has no lines yet, so neither
@@ -2354,8 +2354,6 @@ def tools(session):
         broken = broken_3d(d)
         if broken:
             out["broken3d"] = broken
-            out["why"] = ("Its 3D references name elements the model no longer has: FreeCAD's own "
-                          "\"Shape index N out of bound M\" in the Report view comes from this dimension when it recomputes.")
         try:
             over, under = float(d.OverTolerance.Value), float(d.UnderTolerance.Value)
             if d.EqualTolerance and over:

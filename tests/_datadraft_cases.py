@@ -22,7 +22,7 @@ EXPECT = {
     ("surface_loft", "open and closed"): ["refused", "invalid_input", "curves: all open or all closed — curves [1] are closed, the rest open."],
     ("surface_points", "through a grid"): {"grid": [3, 3], "fitted": "through every point", "farthestPoint": 7.0},
     ("surface_points", "within a tolerance, thickened thin"): {"fitted": "within 0.5 mm", "solid": True,
-                                                              "warnings": ["0.4 mm is under two printed lines (0.8 mm with a 0.4 mm nozzle): it may print with gaps or not at all."]},
+                                                              "thickness": 0.4},
     ("surface_thicken", "a face of a body, both ways"): {"from": "Block.Face6", "solid": True},
     ("draft_fonts", "as it comes"): {"fonts": ["DejaVuSans.ttf", "DejaVuSans-Bold.ttf", "osifont.ttf"], "found": 3, "default": "DejaVuSans.ttf"},
     ("draft_text", "embossed"): {"body": "Block", "text": "AB", "mode": "emboss", "font": "DejaVuSans.ttf", "size": 6.0, "depth": 0.6, "volumeChange": 0.0, "box": {"min": [1.4, 2.0, 10.0], "max": [8.6, 8.0, 10.6]}},

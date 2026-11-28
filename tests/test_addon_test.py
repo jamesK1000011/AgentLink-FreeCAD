@@ -235,7 +235,7 @@ class Runner(unittest.TestCase):
     def test_no_match(self):
         out = self.run_(pattern="test_none*.py")
         self.assertEqual(out["passed"] + out["failed"], 0)
-        self.assertIn("note", out)
+        self.assertEqual(out["noMatch"], {"pattern": "test_none*.py"})
 
     def slow_addon(self, sleep=30):
         shutil.rmtree(self.root)

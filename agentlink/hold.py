@@ -128,18 +128,17 @@ class Hold:
         try:
             was = bool(doc.RecomputesFrozen)
         except Exception:
-            self.off = "this FreeCAD's documents have no RecomputesFrozen switch: every call built as usual"
+            self.off = {"reason": "noSwitch"}
             return False
         if was:
-            self.off = ("the document's recomputes are already switched off (Skip recomputes, in the document's menu): nothing is built until the person "
-                        "switches them on again, so nothing was held or built by this batch")
+            self.off = {"reason": "alreadyOff"}
             return False
         m = self._mark(doc)
         try:
             doc.RecomputesFrozen = True
         except Exception as e:
             self._check(m, None)
-            self.off = f"the document's recomputes could not be held ({e}): every call built as usual"
+            self.off = {"reason": "notHeld", "error": str(e)}
             return False
         self.doc, self.was, self.m, self.calls, self.tools = doc, was, m, [], []
         return True
@@ -179,11 +178,11 @@ class Hold:
             doc.RecomputesFrozen = self.was
             entry["recomputed"] = doc.recompute()
         except Exception as e:
-            entry["error"] = f"the recompute failed: {e}"
+            entry["error"] = str(e)
         try:
             h = self._check(m, tools)
         except Exception as e:
-            h = {"notRead": f"the health check did not run ({e})", "fault": True}
+            h = {"notRead": "checkFailed", "error": str(e), "fault": True}
         if h is None:
             from . import health as _health
 

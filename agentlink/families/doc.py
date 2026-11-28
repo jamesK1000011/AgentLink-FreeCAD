@@ -28,8 +28,8 @@ MORE_MESH = ("gltf", "dae", "wrl", "3ds")
 # Read by FreeCAD's own importers first (glTF: Import's ReaderGltf; Collada
 # and 3DS: BIM's importers, Collada needing pycollada); meshformats reads
 # them where those are not here, and when units or up are given.
-CORE_READERS = {"gltf": ("Import", "FreeCAD's glTF reader (Import)"), "dae": ("importDAE", "FreeCAD's Collada importer (importDAE)"),
-                "3ds": ("import3DS", "FreeCAD's 3DS importer (import3DS)")}
+CORE_READERS = {"gltf": ("Import", "Import"), "dae": ("importDAE", "importDAE"),
+                "3ds": ("import3DS", "import3DS")}
 
 
 def is_mesh(o):
@@ -427,8 +427,7 @@ def attach_redirect(o, vals):
     frame = cur.multiply(off.inverse())
     out = {k: v for k, v in vals.items() if k != "Placement"}
     out["AttachmentOffset"] = frame.inverse().multiply(want)
-    return out, {"Placement": {"to": "AttachmentOffset", "mapMode": str(o.MapMode),
-                               "note": f"{o.Label} is attached (MapMode {o.MapMode}): FreeCAD computes its Placement, so the AttachmentOffset was set to put it where asked."}}
+    return out, {"Placement": {"to": "AttachmentOffset", "mapMode": str(o.MapMode)}}
 
 
 def unit_of(fmt):
@@ -548,7 +547,7 @@ def summarised(out, holders=()):
         by[k] = by.get(k, 0) + 1
     res["byType"] = by
     res["objects"] = out[:5]
-    res["more"] = f"{len(out) - 5} more ({', '.join(f'{n} {k}' for k, n in sorted(by.items()))}): doc_list or session_state lists them all."
+    res["moreCount"] = len(out) - 5
     return res
 
 
@@ -570,7 +569,7 @@ def import_dxf(d, p, base, before, a):
     own_only = parsed is not None and parsed["entities"] and not parsed["other"]
     if own_only:
         made, took = dxf_own(d, parsed, base)
-        took["reader"] = "Agent Link's own DXF reader (dxfread)"
+        took["reader"] = "dxfread"
         return made, took
     try:
         import Import
@@ -585,16 +584,17 @@ def import_dxf(d, p, base, before, a):
         if parsed is None or not parsed["entities"]:
             raise ToolError("unavailable", f"DXF import failed here ({e}){f'; {why}' if why else ''}: open it in the FreeCAD window (Draft's importer).") from None
         made, took = dxf_own(d, parsed, base)
-        took.update(reader="Agent Link's own DXF reader (dxfread): FreeCAD's importer failed", freecadFailed=str(e),
-                    notRead={k: v for k, v in parsed["other"].items()},
-                    note="Blocks, text, dimensions and hatches are FreeCAD's importer's to read: open the file in the FreeCAD window for them.")
+        took.update(reader="dxfread", freecadFailed=str(e),
+                    notRead={k: v for k, v in parsed["other"].items()})
         return made, took
     made = [o for o in d.Objects if o.Name not in before]
-    took = {"reader": "FreeCAD's DXF importer" + (f" (the drawing has {', '.join(f'{n} {k}' for k, n in sorted(parsed['other'].items()))})" if parsed and parsed["other"] else "")}
+    took = {"reader": "freecad"}
+    if parsed and parsed["other"]:
+        took["otherEntities"] = dict(sorted(parsed["other"].items()))
     if parsed is not None:
         fixed = dxf_close(made, parsed)
         if fixed:
-            took["closed"] = f"{fixed} closed polyline(s) came in open (their closing edge dropped): closed here."
+            took["closedPolylines"] = fixed
     return made, took
 
 
@@ -1043,7 +1043,7 @@ def tools(session):
         from .. import meshformats
 
         V, F, took = meshformats.read(p, units, up)
-        took = {**(took or {}), "reader": "Agent Link's own reader (meshformats)", **({"coreNotUsed": core_why} if core_why else {})}
+        took = {**(took or {}), "reader": "meshformats", **({"coreNotUsed": core_why} if core_why else {})}
         m = Mesh.Mesh()
         m.addFacets([[tuple(V[i]) for i in t] for t in F.tolist()])
         return m, took
@@ -1086,10 +1086,9 @@ def tools(session):
             e.update(geo.stats(sh) if sh.Solids else {"faces": len(sh.Faces), "edges": len(sh.Edges)})
             if fmt in MESH_FORMATS:
                 e["closed"] = bool(sh.Solids)
-                e["note"] = "Made of the mesh's triangles: measure and boolean work; fillets and face queries do not see round faces."
+                e["madeOf"] = "meshTriangles"
         elif geo.mesh_of(o) is not None:
             e["mesh"] = geo.mesh_row(o)
-            e["note"] = "A mesh (Mesh::Feature), not a body: mesh files come in as meshes unless solid: true is asked. import_file { solid: true } makes a body of it (up to 200000 triangles); meshobj_* tools work on it as it is."
         return e
 
     # ---- export ------------------------------------------------------------------------------
@@ -1162,8 +1161,6 @@ def tools(session):
         back = Part.Shape()
         back.read(p)
         verify = {"volume": round(back.Volume, 2), "volumeDiff": round(abs(back.Volume - vol), 3), "solids": len(back.Solids), "faces": len(back.Faces)}
-        if fmt == "iges" and not back.Solids:
-            verify["note"] = "IGES carries faces, not solids, as most readers take it."
         return verify
 
     def scene_written(objs, shape, p, tol, cols):
@@ -1186,8 +1183,7 @@ def tools(session):
         span = V.max(axis=0) - V.min(axis=0)
         want = shape.BoundBox
         return {"triangles": int(len(F)), "trianglesWritten": tris, "objects": info["nodes"],
-                "size": [round(float(x), 2) for x in span], "sizeOfBodies": [round(want.XLength, 2), round(want.YLength, 2), round(want.ZLength, 2)],
-                "note": "Metres, Y up, as glTF and Collada keep them; a mesh and colour per object (colors {label: \"#rrggbb\"})."}
+                "size": [round(float(x), 2) for x in span], "sizeOfBodies": [round(want.XLength, 2), round(want.YLength, 2), round(want.ZLength, 2)]}
 
     def mesh_written(shape, p, tol, fmt, vol):
         """The bodies as one mesh, written by FreeCAD's Mesh module and
@@ -1198,7 +1194,7 @@ def tools(session):
             back = read_back(p, fmt)
             return {"triangles": back.CountFacets, "volume": round(back.Volume, 2), "volumeDiff": round(abs(back.Volume - vol), 2), **geo.mesh_closed(back)}
         except Exception:
-            return {"triangles": m.CountFacets, "readBack": f"written; FreeCAD does not read {fmt.upper()} back to check it"}
+            return {"triangles": m.CountFacets, "readBack": False}
 
     def scene_of_meshes(objs, p, tol, cols):
         """glTF or Collada of meshes as they are (no re-meshing), shaped
@@ -1213,7 +1209,7 @@ def tools(session):
             tris += len(fs)
         meshformats.write(p, parts)
         V, F, info = meshformats.read(p)
-        return {"triangles": int(len(F)), "trianglesWritten": tris, "objects": info["nodes"], "note": "Metres, Y up, as glTF and Collada keep them."}
+        return {"triangles": int(len(F)), "trianglesWritten": tris, "objects": info["nodes"]}
 
     def merged_meshes(objs, p, tol, fmt):
         """Meshes as they are merged into one file, read back: triangles,
@@ -1230,7 +1226,7 @@ def tools(session):
             if back.isSolid():
                 verify["volume"] = round(back.Volume, 2)
         except Exception:
-            verify = {"triangles": m.CountFacets, "readBack": f"written; FreeCAD does not read {fmt.upper()} back to check it"}
+            verify = {"triangles": m.CountFacets, "readBack": False}
         return verify
 
     def close_doc(name):

@@ -409,7 +409,7 @@ def ccx_bounded(fea, ccx, timeout):
 
 def fem_tried(route_why):
     """Whether FreeCAD's FEM route ran (and failed) before the own deck."""
-    return bool(route_why) and str(route_why).startswith("FreeCAD's FEM route failed here")
+    return isinstance(route_why, dict) and route_why.get("reason") == "femRouteFailed"
 
 
 def ccx_said(fea, ccx, timeout):
@@ -452,26 +452,28 @@ def _pick_report(shape, q, what):
 
 
 def fem_route_why(st, a):
-    """Why this study does not go through FreeCAD's FEM objects here, or
-    None when it does: one body, fixed holds, force / pressure / gravity,
-    linear, no refined regions."""
+    """Why this study does not go through FreeCAD's FEM objects here, as a
+    record { reason: partsTied | nonlinear | refinedRegions | holdNotFixed |
+    loadKinds (kinds) | femToolsMissing (error) }, or None when it does: one
+    body, fixed holds, force / pressure / gravity, linear, no refined
+    regions."""
     if st.get("parts"):
-        return "several parts tied or in contact (fea_parts) are solved by its own deck"
+        return {"reason": "partsTied"}
     if a.get("nonlinear"):
-        return "nonlinear (large deflection, elastic-plastic) is solved by its own deck"
+        return {"reason": "nonlinear"}
     if st.get("refine"):
-        return "refined mesh regions (fea_refine) are meshed by its own Gmsh script"
+        return {"reason": "refinedRegions"}
     if any(h.get("kind", "fixed") != "fixed" for h in st["holds"]):
-        return "a pinned or sliding hold is solved by its own deck"
+        return {"reason": "holdNotFixed"}
     odd = sorted({ld["kind"] for ld in st["loads"] if ld["kind"] not in ("force", "pressure", "gravity")})
     if odd:
-        return f"{' and '.join(odd)} loads are solved by its own deck"
+        return {"reason": "loadKinds", "kinds": odd}
     try:
         import ObjectsFem  # noqa: F401
         from femtools import ccxtools  # noqa: F401
         from femmesh import gmshtools  # noqa: F401
     except Exception as e:  # noqa: BLE001
-        return f"FreeCAD's FEM tools are not here ({type(e).__name__}: {e})"
+        return {"reason": "femToolsMissing", "error": f"{type(e).__name__}: {e}"}
     return None
 
 
@@ -503,7 +505,7 @@ def _query_words(q):
 
 def unmatched(st, shape, pick):
     """The study's holds and loads whose face query picks nothing on the
-    shape as it is now: ["Load 1: no face at z = 20 facing +Z now; the part changed?"]."""
+    shape as it is now: [{ kind: "load", n: 1, faces: <its query> }]."""
     out = []
     for what, items in (("Hold", st.get("holds") or []), ("Load", st.get("loads") or [])):
         for i, it in enumerate(items, 1):
@@ -515,8 +517,13 @@ def unmatched(st, shape, pick):
             except Exception:  # noqa: BLE001 - the refusal is the answer here
                 got = []
             if not got:
-                out.append(f"{what} {i}: no face {_query_words(q)} now; the part changed? fea_{what.lower()} it again (replace: true), or clear: true.")
+                out.append({"kind": what.lower(), "n": i, "faces": q})
     return out
+
+
+def unmatched_words(lost):
+    """The unmatched records as words, for a refusal."""
+    return " ".join(f"{x['kind'].title()} {x['n']}: no face {_query_words(x['faces'])} now." for x in lost)
 
 
 def _same_in(item, items):
@@ -535,10 +542,9 @@ def _setup_said(old, keep, reset):
     if not (holds or loads):
         return {}
     if keep:
-        return {"kept": {"holds": holds, "loads": loads,
-                         "note": "The study's holds and loads from before are kept: fea_hold / fea_load add to them (an identical one is refused); reset: true starts the study fresh."}}
+        return {"kept": {"holds": holds, "loads": loads}}
     return {"dropped": {"holds": old.get("holds") or [], "loads": old.get("loads") or [],
-                        "why": "reset: true" if reset else f"the study was on {old.get('body')}"}}
+                        "why": "reset" if reset else "otherBody", **({} if reset else {"was": old.get("body")})}}
 
 
 
@@ -582,8 +588,7 @@ def _health(session, tool, changed):
     warn = [x for x in str(tail).split(" | ") if "WARNING" in x.upper() or "ERROR" in x.upper()]
     if not warn:
         return [{"line": "CalculiX ran clean"}]
-    return [{"line": "CalculiX: " + " | ".join(warn[:3]), "red": any("ERROR" in x.upper() for x in warn),
-             "todo": "read the lines: a part free to move wants more held faces (fea_hold); a bad element a coarser or finer mesh"}]
+    return [{"line": "CalculiX: " + " | ".join(warn[:3]), "red": any("ERROR" in x.upper() for x in warn)}]
 
 
 def faces_normal(picked):
@@ -1255,7 +1260,7 @@ def tools(session):
         grid = _binary("ElmerGrid", "Elmer", "gridBinaryPath", "AGENTLINK_ELMERGRID")
         elmer = _binary("ElmerSolver", "Elmer", "elmerBinaryPath", "AGENTLINK_ELMER")
         if not grid:
-            out["note"] = "ElmerGrid not found: the case is written (case.sif, mesh.unv); turn the mesh into Elmer's with ElmerGrid 8 2 mesh.unv -out . where Elmer is installed."
+            out["notFound"] = "ElmerGrid"
             return out
         r = _job_run([grid, "8", "2", unv, "-out", wd, "-autoclean"], cwd=wd, capture_output=True, text=True, timeout=timeout)
         if r.returncode:
@@ -1263,7 +1268,7 @@ def tools(session):
         if not run:
             return out
         if not elmer:
-            out["note"] = "ElmerSolver not found: the case is ready to solve where Elmer is installed (ElmerSolver in the folder)."
+            out["notFound"] = "ElmerSolver"
             return out
         r = _job_run([elmer, "case.sif"], cwd=wd, capture_output=True, text=True, timeout=timeout)
         log = (r.stdout or "") + (r.stderr or "")
@@ -1274,7 +1279,6 @@ def tools(session):
             raise ToolError("failed", "ElmerSolver stopped: " + (" | ".join(bad[-3:]) or log[-400:]) + f" (log: {wd}/elmer.log)")
         out["solved"] = True
         out["results"] = sorted(os.path.relpath(os.path.join(dp, n), wd) for dp, _, ns in os.walk(wd) for n in ns if n.endswith((".vtu", ".pvtu", ".pvd", ".dat")))
-        out["note"] = "Solved: open the .vtu in ParaView, or in the FEM workbench (the Elmer solver's results)."
         return out
 
     # ---- what the tools' entries (agentlink/data/tools.json, group "strength") call by name ----
@@ -1738,7 +1742,7 @@ def tools(session):
             except ToolError:
                 raise
             except Exception as e:  # noqa: BLE001 - its own failure: the deck below runs, and the answer says why
-                route_why = f"FreeCAD's FEM route failed here: {type(e).__name__}: {e}{failed_at(e)}"
+                route_why = {"reason": "femRouteFailed", "error": f"{type(e).__name__}: {e}", **({"at": failed_at(e).strip(" ()")} if failed_at(e) else {})}
         if fem is not None:
             wd, femmesh, nodes, elems, disp, stress, an_label = fem
             fixed, held_faces, _cl, _dl, _gr, applied = _assemble(st, shape, femmesh, nodes, elems)
@@ -1825,7 +1829,7 @@ def tools(session):
                "study": lambda: _study(s.doc), "save": lambda st: _save(s.doc, st), "study_body": study_body, "results": lambda: _results(s), "results_elsewhere": lambda: results_elsewhere(s), "forget": forget,
                "snapshot": lambda tool: s.snapshot(tool), "body": lambda ref: s.body(ref), "stats": lambda shape: geo.stats(shape),
                "solid_holder": lambda src, n: solid_holder(s, src, n), "card": lambda mid: matfam.card(s.doc, mid), "of_body": lambda label: matfam.of_body(s.doc, label), "of_body_said": lambda label: matfam.of_body_said(s.doc, label),
-               "setup_said": _setup_said, "unmatched": lambda st, shape: unmatched(st, shape, facepick.pick),
+               "setup_said": _setup_said, "unmatched": lambda st, shape: unmatched(st, shape, facepick.pick), "unmatched_words": unmatched_words,
                "pick": lambda shape, q, what="faces": facepick.pick(shape, q, what), "pick_both": lambda shape, q: _pick_report(shape, q, "faces"),
                "faces_normal": faces_normal, "same_in": _same_in, "alpha_of": _alpha, "vector": lambda xs: V(*[float(c) for c in xs]),
                "out_path": lambda name: os.path.join(s.out_dir, name), "made": lambda path, kind=None: paths.made(s, path, kind), "write_vtu": write_vtu, "write_csv": write_csv}

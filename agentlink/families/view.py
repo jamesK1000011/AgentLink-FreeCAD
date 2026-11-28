@@ -265,9 +265,8 @@ def render_rate(q, work):
 
 
 def _said(r):
-    from .. import keep
-
-    return keep.said_range(r) + " from past renders here"
+    """The expected seconds of a render as a record: { low, mid, high, from: pastRenders }."""
+    return {"low": round(float(r[0]), 1), "mid": round(float(r[1]), 1), "high": round(float(r[2]), 1), "from": "pastRenders"}
 
 
 def _bodies(s, a, shapeless=None):
@@ -551,12 +550,10 @@ def _stress(s, a):
             warp = round(k, 3)
     y = (r["result"].get("material") or {}).get("yield")
     out = {"layers": [{"name": o.Label, "V": V, "F": F, "values": vals, "creases": True}], "unit": "MPa", "cmap": "jet", "worst": "max", "label": "VON MISES",
-           "note": "Von Mises stress from the last solve, blended smoothly from the nearest surface nodes." + (f" Yield {y:g} MPa." if y else "")}
+           "info": {"of": o.Label, "from": "lastSolve", "blend": "surfaceNodes", **({"yield": float(y)} if y else {})}}
     if warp is not None:
-        out["note"] += f" Drawn deformed: displacements × {warp:g}."
         out["deform"] = warp
     if stale:
-        out["note"] += " The body changed since the solve: stale — fea_solve again."
         out["stale"] = True
     if fit:
         out["blendThinned"] = dict(fit, nodes=int(len(SP)))
@@ -577,11 +574,10 @@ def _heat(s, a):
     V, F = render.subdivide(L["V"], L["F"], render.even_length(L["V"], L["F"], cap), cap=cap)
     V, F, vals, fit = render.blend_fit(V, F, P, T, budget=render.map_budget(s))
     out = {"layers": [{"name": o.Label, "V": V, "F": F, "values": vals, "creases": True}], "unit": "C", "cmap": "jet", "worst": "max", "label": "TEMPERATURE",
-           "note": "Steady temperature from the last fea_heat, blended smoothly from the nearest mesh nodes."}
+           "info": {"of": o.Label, "from": "lastHeat", "blend": "meshNodes"}}
     if fit:
         out["blendThinned"] = dict(fit, nodes=int(len(P)))
     if geo.stats(o.Shape) != r["stats"]:
-        out["note"] += " The body changed since: stale — fea_heat again."
         out["stale"] = True
     return out
 
@@ -659,8 +655,7 @@ def tools(session):
             vals = np.concatenate([np.asarray(l["values"], dtype=float) for l in m["layers"]]) if m["layers"] else np.zeros(0)
             fin = vals[np.isfinite(vals)]
             if not len(fin):
-                return {"empty": emptywhy.no_map(mapname, "it read no value on any point here" + (f" ({m['note']})" if m.get("note") else "")
-                                                 + " — for wall: the body must be a closed solid (body_check), and reach (mm) at least its thickest wall."), "map": mapname}
+                return {"empty": emptywhy.no_map(mapname, "it read no value on any point here"), "map": mapname}
             rng = a.get("range") or m.get("range")
             if rng:
                 lo, hi = float(rng[0]), float(rng[1])
@@ -684,10 +679,10 @@ def tools(session):
             k = int(np.argmin(key))
             mapinfo = {"range": [lo, hi], "unit": m.get("unit", ""), "cmap": m.get("cmap", "jet"), "label": m.get("label", mapname.upper())}
             summary = {"name": mapname, "unit": m.get("unit", ""), "range": [round(lo, 4), round(hi, 4)], "min": round(float(fin.min()), 4), "max": round(float(fin.max()), 4),
-                       "worst": {"value": round(float(vals[k]), 4), "at": [round(float(c), 2) for c in allV[k]]}, "note": m.get("note", "")}
+                       "worst": {"value": round(float(vals[k]), 4), "at": [round(float(c), 2) for c in allV[k]]}, **m.get("info", {})}
             unread = float((~np.isfinite(vals)).mean())
             if unread > 0:
-                summary["unread"] = f"{unread:.0%} (grey)"
+                summary["unreadPercent"] = round(100 * unread, 1)
             for kk in ("stale", "warning"):
                 if kk in m:
                     summary[kk] = m[kk]
@@ -805,17 +800,16 @@ def tools(session):
                         **({"map": round(map_took, 1)} if mapname else {}),
                         **({"expected": _said(expected)} if expected else {})}}
         if thinned:
-            out["thinned"] = {"layers": thinned, "why": f"drawn on fewer triangles to finish in about {RENDER_TARGET:g} s here (" + ("from past renders" if hist else "a first render here: a cautious guess") + f", {int(work0):,} units of work as asked); the map's numbers are read on every point. A zoom or fewer views draws finer."}
+            out["thinned"] = {"layers": thinned, "targetSeconds": RENDER_TARGET, "rate": "pastRenders" if hist else "firstRender", "work": int(work0)}
         if capped_detail:
-            out["detailCapped"] = {"asked": capped_detail[0], "used": capped_detail[1], "why": "the map's sample capped to what this render draws in time"}
+            out["detailCapped"] = {"asked": capped_detail[0], "used": capped_detail[1], "reason": "mapSample"}
         if blend_cut:
             asked = capped_detail[0] if capped_detail else a.get("detail", "default")
             out["detailCapped"] = {"asked": asked, "used": blend_cut["to"],
-                                   "why": f"the map's blend from {blend_cut.get('nodes', 0):,} nodes would take about {blend_cut['estimate']:g} s, over the {blend_cut['budget']:g} s it has "
-                                          f"in this render: the map was thinned from {blend_cut['from']:,} to {blend_cut['to']:,} triangles before blending, so its min, max "
-                                          "and worst are read on the thinned map. A smaller detail or a zoom draws finer in time."}
+                                   "reason": "blendTooSlow", "nodes": int(blend_cut.get("nodes", 0)), "estimateSeconds": blend_cut["estimate"], "budgetSeconds": blend_cut["budget"],
+                                   "trianglesFrom": blend_cut["from"], "trianglesTo": blend_cut["to"]}
         if cut:
-            out["cut"] = {"views": cut, "why": f"stopped drawing at {RENDER_STOP:g} s into the call so the watchdog does not take FreeCAD for hung; fewer views, a zoom, or a smaller picture draws them"}
+            out["cut"] = {"views": cut, "stoppedAtSeconds": RENDER_STOP}
         if summary:
             out["map"] = summary
         if section:
@@ -830,14 +824,14 @@ def tools(session):
             except Exception:
                 hid = []
             if hid:
-                out["hidden"] = "hidden, not drawn: " + ", ".join(hid) + " — objects: [names] draws them too."
+                out["hidden"] = hid
         if shapeless:
-            out["notDrawn"] = f"no solid shape, so not drawn: {', '.join(shapeless)}"
+            out["notDrawn"] = list(shapeless)
         from .. import emptywhy
 
         why = emptywhy.off_frame(cover, frame, section, _box(layers)) if not cut else None
         if why is None and not drawn:
-            why = "Nothing landed in the picture: the zoom or the cut leaves the parts out of view."
+            why = "outOfView"
         if why:
             # The file is written; the blank picture is not sent to be looked at.
             out["empty"] = why
@@ -944,7 +938,12 @@ def tools(session):
             "stops and names the views left (cut). Fewer views, a zoom or a smaller picture draws them. An empty picture is answered in words, with no image. empty "
             "tells why and what to do. Reasons: no shown body (the document is empty, every part is hidden, or nothing has a solid shape). The objects named have "
             "no solid shape (notDrawn names them when others were drawn). The zoom or section puts the parts out of frame, or below 0.2% of the picture (with the "
-            "parts' box). The map has no data (no solve in this session, no wall read). fitted: false marks a picture framed by zoom, not fitted to the parts.",
+            "parts' box). The map has no data (no solve in this session, no wall read). fitted: false marks a picture framed by zoom, not fitted to the parts. "
+            "Answer keys: info { of, from (lastSolve | lastHeat), blend, yield, spans (tolerance | searchRadius), curvature, clippedPercent }; unreadPercent: the share of "
+            "points the map read no value on (grey); expected { low, mid, high, from }; thinned { layers, targetSeconds, rate (pastRenders | firstRender), work }; "
+            "detailCapped { asked, used, reason (mapSample | blendTooSlow), nodes, estimateSeconds, budgetSeconds, trianglesFrom, trianglesTo }; cut { views, stoppedAtSeconds }; "
+            "hidden and notDrawn: the part names. The wall map reads a closed solid (body_check) and reaches as far as reach: a wall thicker than reach is grey. "
+            "A larger zoom or fewer views draws finer.",
             obj({
                 "view": vschema, "views": vschema,
                 "map": {"type": "string"}, "range": {"type": "array", "items": {"type": "number"}},

@@ -155,7 +155,7 @@ def _map(s, a):
         good = np.isfinite(vals)
         layer = {"name": nom.Label, "V": V, "F": F, "values": render.nearest_values(V, P[good], vals[good]), "creases": True}
     return {"layers": [layer], "unit": "mm", "cmap": "jet", "symmetric": lo is None, "range": rng, "worst": "abs", "label": "DEVIATION",
-            "note": f"{o.Label}: distance to the nominal at each point ({'tolerance' if lo is not None else '± the search radius'} spans the colours; grey is out of reach)."}
+            "info": {"of": o.Label, "spans": "tolerance" if lo is not None else "searchRadius"}}
 
 
 render.register_map("inspection", _map, "An Inspection feature's distances on its actual (insp_run): objects [the inspection], else the last.")
@@ -338,9 +338,6 @@ def tools(session):
         P = points_of(o.Actual) if o.Actual is not None else None
         if P is not None and len(P) == len(d):
             out["worst"] = worst(P, d, n_worst, lo, hi)
-        if out.get("outOfReachPercent", 0) > 5:
-            out["note"] = (f"{out['outOfReachPercent']:g}% of the points are further than the search radius ({r4(o.SearchRadius)} mm) from every nominal: "
-                           "a larger search_radius, or align the actual first (object_align, or an add-on's alignment).")
         return out
 
     # What the tools' entries (agentlink/data/tools.json, group "inspection") call by name.

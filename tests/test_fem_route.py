@@ -24,16 +24,16 @@ SCRIPT = textwrap.dedent("""
 
     plain = {"holds": [{"faces": "bottom", "kind": "fixed"}], "loads": [{"kind": "force", "faces": "top", "force": [0, 0, -100]}, {"kind": "gravity", "gravity": [0, 0, -1]}]}
     why = S.fem_route_why(plain, {})
-    assert why is not None and "not here" in why, why  # no FEM tools in this Python
+    assert why is not None and why["reason"] == "femToolsMissing", why  # no FEM tools in this Python
 
     for k in ("ObjectsFem", "femtools", "femtools.ccxtools", "femmesh", "femmesh.gmshtools"):
         sys.modules[k] = types.ModuleType(k)
     assert S.fem_route_why(plain, {}) is None
-    assert "nonlinear" in S.fem_route_why(plain, {"nonlinear": True})
-    assert "fea_parts" in S.fem_route_why(dict(plain, parts=[{}]), {})
-    assert "fea_refine" in S.fem_route_why(dict(plain, refine=[{}]), {})
-    assert "pinned" in S.fem_route_why(dict(plain, holds=[{"faces": "x", "kind": "pinned"}]), {})
-    assert "spin" in S.fem_route_why(dict(plain, loads=[{"kind": "spin", "spin": 100}]), {})
+    assert S.fem_route_why(plain, {"nonlinear": True}) == {"reason": "nonlinear"}
+    assert S.fem_route_why(dict(plain, parts=[{}]), {}) == {"reason": "partsTied"}
+    assert S.fem_route_why(dict(plain, refine=[{}]), {}) == {"reason": "refinedRegions"}
+    assert S.fem_route_why(dict(plain, holds=[{"faces": "x", "kind": "pinned"}]), {}) == {"reason": "holdNotFixed"}
+    assert S.fem_route_why(dict(plain, loads=[{"kind": "spin", "spin": 100}]), {}) == {"reason": "loadKinds", "kinds": ["spin"]}
     # A second setup says what it kept or dropped; an identical hold or load is spotted.
     h = {"faces": "bottom", "kind": "fixed"}
     ld = {"kind": "force", "faces": "top", "force": [0, 0, -100]}
@@ -43,8 +43,8 @@ SCRIPT = textwrap.dedent("""
     kept = S._setup_said(old, True, False)["kept"]
     assert (kept["holds"], kept["loads"]) == (1, 1), kept
     dropped = S._setup_said(old, False, True)["dropped"]
-    assert dropped["loads"] == [ld] and dropped["why"] == "reset: true", dropped
-    assert S._setup_said(old, False, False)["dropped"]["why"] == "the study was on Pad"
+    assert dropped["loads"] == [ld] and dropped["why"] == "reset", dropped
+    assert S._setup_said(old, False, False)["dropped"] == {"holds": [h], "loads": [ld], "why": "otherBody", "was": "Pad"}
     assert S._setup_said({}, True, False) == {}
     # Holds and loads whose face query matches nothing now are named.
     def pick(shape, q, what):
@@ -54,7 +54,7 @@ SCRIPT = textwrap.dedent("""
     st = {"holds": [{"faces": {"normal": [0, 0, -1], "z": 0}, "kind": "fixed"}],
           "loads": [{"kind": "force", "faces": {"normal": [0, 0, 1], "z": 20}, "force": [0, 0, -100]}, {"kind": "gravity", "gravity": [0, 0, -1]}]}
     lost = S.unmatched(st, None, pick)
-    assert lost == ["Load 1: no face at z = 20 facing +Z now; the part changed? fea_load it again (replace: true), or clear: true."], lost
+    assert lost == ["Load 1: no face at z = 20 facing +Z now"], lost
     assert S.unmatched(dict(st, loads=st["loads"][1:]), None, pick) == []
     assert S._query_words({"faces": ["Face6"]}) == "Face6"
     assert S._query_words({"near": [1, 2, 3], "normal": [0.3, 0, 1]}) == "facing [0.3, 0, 1] near [1, 2, 3]"

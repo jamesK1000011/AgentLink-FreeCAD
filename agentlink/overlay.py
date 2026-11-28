@@ -410,19 +410,19 @@ class Overlay:
         return {"accent": ring_colour(accent, win), "halo": halo(lum), "window_lum": lum, "bubble": fill, "bubble_text": text}
 
     def visible(self, widget):
-        """None when widget can be ringed, else why not (plain words)."""
+        """None when widget can be ringed, else why not (a code: noWindow, notFound, gone, hidden, inAnotherWindow, covered)."""
         mw = self.window()
         if mw is None:
-            return "no window (FreeCAD runs without its GUI)"
+            return "noWindow"
         try:
             if widget is None:
-                return "not found"
+                return "notFound"
             if not alive(widget):
                 return "gone"
             if not widget.isVisible():
                 return "hidden"
             if widget.window() is not mw and not _is_menu(widget):
-                return "in another window"
+                return "inAnotherWindow"
             if widget.visibleRegion().isEmpty() and not self._hit(widget, mw):
                 return "covered"
         except RuntimeError:
@@ -499,7 +499,7 @@ class Overlay:
         callout; ms: gone after that long (None: until clear). Returns
         {"handle", "shown": [i], "hidden": [(i, why)]} by spec index."""
         if self.window() is None:
-            return {"handle": None, "shown": [], "hidden": [(i, "no window (FreeCAD runs without its GUI)") for i in range(len(specs))]}
+            return {"handle": None, "shown": [], "hidden": [(i, "noWindow") for i in range(len(specs))]}
         hidden, shown, keep = [], [], []
         for i, s in enumerate(specs):
             why = self.visible(s.get("widget"))
@@ -537,7 +537,7 @@ class Overlay:
 
         mw = self.window()
         if mw is None:
-            return {"missing": titles[0] if titles else None, "why": "no window (FreeCAD runs without its GUI)"}
+            return {"missing": titles[0] if titles else None, "why": "noWindow"}
         found = targets.menu_path(titles, mw)
         if found.get("missing") is not None:
             return {"missing": found["missing"], "path": found.get("path")}

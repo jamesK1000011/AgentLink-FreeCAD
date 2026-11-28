@@ -120,17 +120,17 @@ class MenuPoint(tp.Base):
         self.menu.on = on
         self.run.run(self.steps(tp.ARROW, {"click": {"window": [40, 120]}}))
         a = self.answers[0]
-        self.assertEqual(a["steps"][1]["hit"]["menu"], "item run (the click closed the menu and did not run it)")
+        self.assertEqual(a["steps"][1]["hit"]["menu"], "itemRun")
         self.assertEqual(self.menu.acts[1].fired, 1)
         # The tool button's menu was not opened again.
-        self.assertNotIn("opened (popup", str(a["steps"][1]))
+        self.assertNotIn("popupOpened", str(a["steps"][1]))
         self.assertIsNone(self.state["popup"])
 
     def test_click_that_does_not_take_is_picked_once(self):
         self.menu.on = lambda ev, real=self.menu.on: real(ev) if ev.t != "MouseButtonRelease" else None
         self.run.run(self.steps(tp.ARROW, {"click": {"window": [40, 120]}}))
         a = self.answers[0]
-        self.assertEqual(a["steps"][1]["hit"]["menu"], "picked with Return (the click did not take)")
+        self.assertEqual(a["steps"][1]["hit"]["menu"], "pickedWithReturn")
         self.assertEqual(self.menu.acts[1].fired, 1)
         self.assertEqual(self.menu.acts[1].triggered.fns, [])  # no watch left
 

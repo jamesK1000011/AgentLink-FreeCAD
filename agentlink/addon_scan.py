@@ -125,12 +125,12 @@ def scan_source(src, rel="<file>"):
     try:
         tree = ast.parse(src)
     except (SyntaxError, ValueError) as e:
-        return [{"kind": "dynamic_code", "file": rel, "line": getattr(e, "lineno", 0) or 0, "what": "the file does not parse, so it was not read"}]
+        return [{"kind": "dynamic_code", "file": rel, "line": getattr(e, "lineno", 0) or 0, "what": "notParsed"}]
     out = []
     aliases = {}
 
-    def flag(kind, node, what):
-        out.append({"kind": kind, "file": rel, "line": getattr(node, "lineno", 0), "what": str(what)[:120]})
+    def flag(kind, node, what, **extra):
+        out.append({"kind": kind, "file": rel, "line": getattr(node, "lineno", 0), "what": str(what)[:120], **extra})
 
     for n in ast.walk(tree):
         if isinstance(n, ast.Import):
@@ -148,10 +148,10 @@ def scan_source(src, rel="<file>"):
         if isinstance(n, ast.Constant) and isinstance(n.value, (str, bytes)):
             v = n.value if isinstance(n.value, str) else n.value.decode("latin-1")
             if len(v) > LONG_STRING:
-                flag("obfuscation", n, f"a string of {len(v)} characters")
+                flag("obfuscation", n, "longString", chars=len(v))
             m = SECRET_WORDS.search(v)
             if m:
-                flag("credentials", n, f"names {m.group(0)}")
+                flag("credentials", n, "secretWord", word=m.group(0))
         if isinstance(n, (ast.Attribute, ast.Name)):
             d = _resolve(dotted(n), aliases)
             if d in ("os.environ", "os.environb"):
@@ -195,7 +195,7 @@ def scan_source(src, rel="<file>"):
                                                                          and "ParamGet" in dotted(n.func.value)):
             flag("settings", n, last)
     if decodes and any(f["kind"] == "dynamic_code" for f in out):
-        flag("obfuscation", ast.Constant(value="", lineno=min(decodes)), "an encoded text and a dynamic call in one file")
+        flag("obfuscation", ast.Constant(value="", lineno=min(decodes)), "decodeAndDynamicCall")
     return out
 
 
@@ -253,7 +253,7 @@ def py_files(folder):
 
 def scan(folder, cache_dir=None, package=None):
     """{ files, flags [{kind, file, line, what}], counts {kind: n}, words
-    [one line for each kind found], unread [why], risk } of an add-on
+    [one line for each kind found], unread [records], risk } of an add-on
     folder. From the index (cached by the bytes of its code files). What is
     not read counts as code: a file not read, compiled code, and a module of
     the package that a file imports but that is not in the folder."""
@@ -264,7 +264,7 @@ def scan(folder, cache_dir=None, package=None):
         for rel, row in ix["files"].items():
             for i in row["imports"]:
                 if i.startswith(package + ".") and i not in mods and i.rsplit(".", 1)[0] not in mods:
-                    flags.append({"kind": "dynamic_code", "file": rel, "line": 0, "what": f"imports {i[:80]}, which is not in the add-on folder, so it was not read"})
+                    flags.append({"kind": "dynamic_code", "file": rel, "line": 0, "what": "importNotInFolder", "module": i[:80]})
     return summary(flags, len(ix["files"]), ix["unread"])
 
 
@@ -322,7 +322,7 @@ def index(folder, cache_dir=None):
         try:
             with open(disk, encoding="utf-8") as f:
                 got = json.load(f)
-            if isinstance(got, dict) and got.get("fingerprint") == fp and got.get("folder") == folder and got.get("v") == 2:
+            if isinstance(got, dict) and got.get("fingerprint") == fp and got.get("folder") == folder and got.get("v") == 3:
                 _MEMO[folder] = got
                 return got
         except (OSError, ValueError):
@@ -333,22 +333,22 @@ def index(folder, cache_dir=None):
     paths = allpy[:MAX_FILES]
     for p in compiled[:40]:
         rel = os.path.relpath(p, folder)
-        blind.append({"kind": "dynamic_code", "file": rel, "line": 0, "what": "compiled code: the scan cannot read it"})
+        blind.append({"kind": "dynamic_code", "file": rel, "line": 0, "what": "compiledCode"})
     if len(compiled) > 40:
-        blind.append({"kind": "dynamic_code", "file": "", "line": 0, "what": f"{len(compiled) - 40} more compiled files"})
+        blind.append({"kind": "dynamic_code", "file": "", "line": 0, "what": "moreCompiledFiles", "count": len(compiled) - 40})
     for p in paths:
         rel = os.path.relpath(p, folder)
         try:
             if os.path.getsize(p) > MAX_FILE_BYTES:
-                unread.append(f"{rel}: larger than 1 MB, not read")
-                files[rel] = {"module": _module_of(rel), "flags": [{"kind": "obfuscation", "file": rel, "line": 0, "what": "a file larger than 1 MB"}],
+                unread.append({"file": rel, "reason": "tooLarge"})
+                files[rel] = {"module": _module_of(rel), "flags": [{"kind": "obfuscation", "file": rel, "line": 0, "what": "fileTooLarge"}],
                               "imports": []}
                 continue
             with open(p, encoding="utf-8", errors="replace") as f:
                 src = f.read()
         except OSError as e:
-            unread.append(f"{rel}: cannot read it ({e.strerror or e})")
-            blind.append({"kind": "dynamic_code", "file": rel, "line": 0, "what": "the file cannot be read, so it was not scanned"})
+            unread.append({"file": rel, "reason": "notReadable", "error": str(e.strerror or e)})
+            blind.append({"kind": "dynamic_code", "file": rel, "line": 0, "what": "notReadable"})
             continue
         mod = _module_of(rel)
         files[rel] = {"module": mod, "flags": scan_source(src, rel), "imports": sorted(_imports_src(src, mod, rel.endswith("__init__.py")))}
@@ -358,9 +358,9 @@ def index(folder, cache_dir=None):
             for c in set(re.findall(r"['\"]([A-Za-z][A-Za-z0-9]*_[A-Za-z0-9_]+)['\"]", src)):
                 commands.setdefault(c, rel)
     if len(allpy) > MAX_FILES or more:
-        unread.append(f"more than {MAX_FILES} Python files or {MAX_WALK} files: the rest is not read")
-        blind.append({"kind": "dynamic_code", "file": "", "line": 0, "what": "the add-on has more files than the scan reads"})
-    got = {"v": 2, "folder": folder, "fingerprint": fp, "files": files, "modules": modules, "commands": commands, "unread": unread, "blind": blind}
+        unread.append({"reason": "moreFilesThanRead", "maxPythonFiles": MAX_FILES, "maxFiles": MAX_WALK})
+        blind.append({"kind": "dynamic_code", "file": "", "line": 0, "what": "moreFilesThanRead"})
+    got = {"v": 3, "folder": folder, "fingerprint": fp, "files": files, "modules": modules, "commands": commands, "unread": unread, "blind": blind}
     _MEMO[folder] = got
     if disk:
         try:
@@ -431,7 +431,7 @@ def reach(folder, package, module, limit=200, cache_dir=None):
         rel = ix["modules"].get(m)
         if rel is None:
             if m == module:
-                flags.append({"kind": "dynamic_code", "file": m, "line": 0, "what": "the module is not in the add-on folder, so it was not read"})
+                flags.append({"kind": "dynamic_code", "file": m, "line": 0, "what": "moduleNotInFolder"})
             continue
         row = ix["files"][rel]
         flags += row["flags"]

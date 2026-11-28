@@ -84,7 +84,7 @@ class ClientApproval(unittest.TestCase):
         self.assertEqual(r["approve"]["tool"], "approve_code")
         self.assertEqual((a["kind"], a["id"], a["fingerprint"], a["source"], a["version"], a["author"]),
                          ("addon-install", "Gears", "commit:abc", "host: example.org, path: /Gears.git", "commit abc", "someone"))
-        self.assertIn("approve_code", r["next"])
+        self.assertIs(r["kept"], False)
         self.assertEqual(approvals.ask("recover", "Doc", "Save over", [], "fp")["approve"]["tool"], "approve_file")
         self.assertEqual(approvals.ask("save-all", "restart", "Save all", [], "fp")["approve"]["tool"], "approve_file")
         self.assertEqual(approvals.ask("dialog", "Unsaved Document", "Press Save", [], "fp")["approve"]["tool"], "approve_file")
@@ -160,7 +160,7 @@ class ClientApproval(unittest.TestCase):
         person_ok.SHOW = shown.append
         self.addCleanup(setattr, person_ok, "SHOW", None)
         r = self.pending()
-        self.assertIn("Approve in the FreeCAD window", r["next"])
+        self.assertEqual(r["approveIn"], "window")
         req = shown[-1]
         self.assertFalse(person_ok.pressed(req, spontaneous=False, now=req["opened"] + 5))
         self.assertTrue(person_ok.pressed(req, spontaneous=True, now=req["opened"] + 5))

@@ -91,7 +91,7 @@ class FarJoins(unittest.TestCase):
     print(json.dumps([len(joins), st["moved"], st["openEnds"], "moved" in same]))
 ''')
         self.assertEqual(got[0], 1)
-        self.assertEqual(got[1], ["coincident joined the end of arc 0 (0.9, 20) and the start of line 3 (170.7, -12.5), 172.882 mm apart: the shape moved"])
+        self.assertEqual(got[1], [{"constraint": "coincident", "joined": [{"ref": [0, 2], "at": [0.9, 20.0]}, {"ref": [3, 1], "at": [170.7, -12.5]}], "gapMm": 172.882}])
         self.assertEqual(got[2:], [["close the open wires"], False])
 
     def test_the_card_reads_them_before_the_constraints_go_in(self):
@@ -214,12 +214,11 @@ class OnePointOneMessage(unittest.TestCase):
         # 27 Nov (owner): facts only. The end of line 0 is on line 3: a branch, said once, by branch_words. The end of
         # line 3 is an open end, said once, with the measured distance to the nearest other open end. No words of one
         # are held back for the other, and no constraint is named.
-        self.assertIn("the end of line 3 [3, 2] (10, -0.003) is an open end; the nearest other open end is the end of line 0 [0, 2] (10, 0), 0.003 mm away"
-                      "", gaps)
-        self.assertFalse([w for w in gaps if w.startswith("the end of line 0")], gaps)
+        self.assertIn({"end": {"kind": "line", "id": 3, "end": "end", "ref": [3, 2], "at": [10, -0.003]}, "nearest": {**{"kind": "line", "id": 0, "end": "end", "ref": [0, 2], "at": [10, 0.0]}, "mm": 0.003}}, gaps)
+        self.assertFalse([w for w in gaps if w.get("end", {}).get("ref") == [0, 2]], gaps)
         self.assertEqual(branches, before)
-        self.assertTrue(before and "meets line 3" in before[0], before)
-        self.assertNotIn("sketch_constrain", " ".join(gaps + branches))
+        self.assertTrue(before and {"kind": "line", "ids": [3]} in before[0]["through"], before)
+        self.assertNotIn("sketch_constrain", json.dumps([gaps, branches]))
 
 
 SCHEMA = {"type": "object", "properties": {"card": {"type": "string"}, "words": {"type": "string"}}, "additionalProperties": False}
@@ -260,8 +259,7 @@ class RoundEndsAndGaps(unittest.TestCase):
     print(json.dumps(sketch.open_end_words(ends, [1, 2, 8], 205.0, dist_of(geo), [8])))
 ''')
         # 27 Nov (owner): the measured distance, by the same words as any two open ends; the hole decides nothing
-        self.assertEqual(got, ["the end of line 1 [1, 2] (170.707, 12.48) and the start of line 2 [2, 1] (170.708, 12.48) are open ends, 0.001 mm apart"
-                               ""])
+        self.assertEqual(got, [{"end": {"kind": "line", "id": 1, "end": "end", "ref": [1, 2], "at": [170.707, 12.48]}, "nearest": {**{"kind": "line", "id": 2, "end": "start", "ref": [2, 1], "at": [170.708, 12.48]}, "mm": 0.001}, "mutual": True}])
 
     def test_one_end_near_a_hole_is_not_a_round_end(self):
         got = in_a_process(GEO + '''
@@ -269,9 +267,8 @@ class RoundEndsAndGaps(unittest.TestCase):
     ends = [(1, "line", 1, (0, 0)), (1, "line", 2, (100, 8))]
     print(json.dumps(sketch.open_end_words(ends, [1, 8], 110.0, dist_of(geo), [8])))
 ''')
-        self.assertEqual(got, ["the start of line 1 [1, 1] (0, 0) and the end of line 1 [1, 2] (100, 8) are open ends, 100.319 mm apart"
-                               ""])
-        self.assertNotIn("an outline uses an arc there", got[0])
+        self.assertEqual(got, [{"end": {"kind": "line", "id": 1, "end": "start", "ref": [1, 1], "at": [0.0, 0.0]}, "nearest": {**{"kind": "line", "id": 1, "end": "end", "ref": [1, 2], "at": [100.0, 8.0]}, "mm": 100.319}, "mutual": True}])
+        self.assertNotIn("an outline uses an arc there", json.dumps(got))
 
 
 class TakenName(unittest.TestCase):
@@ -298,7 +295,7 @@ class TakenName(unittest.TestCase):
     after = pc.sketch_of(doc, "Upright", None, s).Label
     print(json.dumps([s.filled_now, inside, after]))
 ''')
-        self.assertEqual(got, [["name=Upright 2 (the name Upright was taken; this sketch is Upright 2)"], "Upright 2", "Upright"])
+        self.assertEqual(got, [[{"input": "name", "value": "Upright 2", "asked": "Upright", "from": "nameTaken"}], "Upright 2", "Upright"])
 
     def test_the_card_gives_the_name_asked(self):
         self.assertIn({"do": "=note_sketch(sk, a.get('name'))"}, entries()["sketch_new"]["steps"])
@@ -347,12 +344,12 @@ class Pieces(unittest.TestCase):
         return types.SimpleNamespace(XMin=x0, XMax=x1, YMin=-2.5, YMax=2.5, ZMin=-5, ZMax=0)
     a, b = types.SimpleNamespace(BoundBox=bb(-17.5, -12.5)), types.SimpleNamespace(BoundBox=bb(12.5, 17.5))
     pc._lids = lambda reg, skin, diag: ([], [(2, -1, -5.0)])
-    print(json.dumps([pc.pieces_sentence([a, b], None, 60.0), pc.pieces_sentence([a] * 6, None, 60.0)]))
+    print(json.dumps([pc.pieces_where([a, b], None, 60.0), pc.pieces_where([a] * 6, None, 60.0)]))
 ''')
-        self.assertEqual(got[0], "2 separate cuts: x -17.5..-12.5, y -2.5..2.5, z -5..0: the cut opens on -z (z -5) and goes 5 mm deep; "
-                                 "x 12.5..17.5, y -2.5..2.5, z -5..0: the cut opens on -z (z -5) and goes 5 mm deep.")
-        self.assertTrue(got[1].startswith("6 separate cuts: "))
-        self.assertTrue(got[1].endswith("; and 2 more."), got[1])
+        self.assertEqual(got[0], {"pieces": [{"box": "x -17.5..-12.5, y -2.5..2.5, z -5..0", "opens": [{"side": "-z", "at": -5.0, "deep": 5.0}]},
+                                             {"box": "x 12.5..17.5, y -2.5..2.5, z -5..0", "opens": [{"side": "-z", "at": -5.0, "deep": 5.0}]}]})
+        self.assertEqual(len(got[1]["pieces"]), 4)
+        self.assertEqual(got[1]["more"], 2)
 
 
 if __name__ == "__main__":

@@ -430,7 +430,7 @@ def start(tool, args, session, fn=None):
                     job["status"] = "failed"
             if job.get("stop_sent") and job["status"] == "done":
                 # Asked to stop, but its last step ended first: its answer stands.
-                job["stopNote"] = "The stop came after its last step: it ended normally, and its answer is below."
+                job["stopLate"] = True
             job["finished"] = time.time()
             secs = job["finished"] - job["started"]
             if job["status"] == "done" and secs >= 1.0:
@@ -460,12 +460,9 @@ def summary(job):
     now = time.time()
     if job["status"] in ("running", "stopping"):
         out["running"] = round(now - job["started"], 1)
-        if job["status"] == "stopping":
-            out["note"] = ("A stop was sent. It lands at the job's next Python step; a long step in FreeCAD's own code ends first. "
-                           "The job then fails with code stopped.")
         if job.get("estimate"):
-            out["expected"] = job["estimate"] + " (from past runs here)"
-        out["next"] = f"job_status {{ job: \"{job['job']}\", wait: 25 }} waits for it and gives its answer."
+            out["expected"] = job["estimate"]
+        out["next"] = f"job_status {{ job: \"{job['job']}\", wait: 25 }}"
     else:
         # Seconds; a short job to the millisecond (live, 17 Nov: body_check
         # and meshobj_info jobs all said 0.0 at one decimal).
@@ -627,22 +624,21 @@ def stopped_words(job):
 
 
 def stop_job(j):
-    """Send a stop to a job-… job's thread (fault 89): what was done, in
-    words for the answer."""
+    """Send a stop to a job-… job's thread (fault 89): what was done, as a
+    record for the answer."""
     with j["lock"]:
         if j["status"] != "running":
             if j["status"] == "stopping":
-                return "A stop was sent before. It lands at the job's next Python step."
-            return f"Nothing to stop: the job is {j['status']}."
+                return {"state": "alreadySent"}
+            return {"state": "notRunning", "jobState": j["status"]}
         if not j.get("in_call") or not j.get("tid"):
-            return "Nothing to stop yet: the job has not started its call. Ask again in a moment."
+            return {"state": "notStarted"}
         got = _raise_in(j["tid"], JobStop)
         if not got:
-            return "The stop could not be sent: the job's thread is gone. job_status shows how it ended."
+            return {"state": "threadGone"}
         j["stop_sent"] = True
         j["status"] = "stopping"
-    return ("Sent. It lands at the job's next Python step; a long step in FreeCAD's own code ends first. "
-            "The job then fails with code stopped. A job is a read: it changed nothing in the document.")
+    return {"state": "sent"}
 
 
 # ---- late answers (E6) -----------------------------------------------------
@@ -738,7 +734,7 @@ def status(a):
             js = list(JOBS.values())
         late = late_list()
         return {"jobs": [summary(j) for j in js], **({"late": late} if late else {}),
-                **({} if js or late else {"note": "No jobs: a long read (a heavy one, one slow before, or background: true) runs as one."})}
+                }
     with _lock:
         known = jid in JOBS
     if not known:
@@ -758,8 +754,8 @@ def status(a):
     out = summary(j)
     if sent is not None:
         out["stop"] = sent
-    if j.get("stopNote"):
-        out["note"] = j["stopNote"]
+    if j.get("stopLate"):
+        out["stopLate"] = True
     if j["status"] == "done":
         res = j.get("result")
         if isinstance(res, dict):

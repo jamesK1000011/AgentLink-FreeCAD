@@ -213,9 +213,8 @@ def theirs_first(session, server):
             start = is_start_doc(doc)
         except Exception:  # noqa: BLE001 - no FreeCAD: not known, the person's
             start = False
-        whose = "an empty start document that Agent Link made" if start else "the person's"
         return {"n": 1, "tool": "doc_new", "arguments": {}, "ask": [{"arg": "name"}],
-                "why": f"the document in front, {doc.Label}, is {whose}"}
+                "why": {"front": doc.Label, "owner": "start" if start else "person"}}
     except Exception:  # noqa: BLE001
         return None
 

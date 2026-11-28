@@ -550,12 +550,13 @@ RENAMED_INPUTS = {"tool_find": {"tool": "card"}, "tool_groups": {"tool": "card"}
 RENAMED_SHOWS = {"tool_find": '"pd_pad"', "tool_groups": '"pd_pad"', "job_start": '"body_check"'}
 
 
-def read_as_words(read_as):
-    """The answer's readAs line from check_input's list: the aliases read,
-    then the fields left out."""
-    aliases = [r for r in read_as if not r.startswith("ignored ")]
-    other = [r for r in read_as if r.startswith("ignored ")]
-    return "; ".join((["read " + ", ".join(aliases)] if aliases else []) + other)
+def read_as_record(read_as):
+    """The answer's readAs from check_input's list: read (each { given, as }:
+    an input read as another, or in another form) and ignored (each
+    { names, reason }: inputs the hub left out)."""
+    read = [r for r in read_as if "given" in r]
+    ignored = [r for r in read_as if "reason" in r]
+    return {**({"read": read} if read else {}), **({"ignored": ignored} if ignored else {})}
 
 
 def _as_alias(spec, v):
@@ -587,12 +588,12 @@ def find_queries(a):
     words = a.get("words")
     if qs is None and isinstance(words, list):
         qs, words = words, None
-        read_as.append("words (a list) as queries")
+        read_as.append({"given": "words", "as": "queries"})
     if qs is None and words is not None:
         qs = [words]
     if isinstance(qs, (str, dict)):
         qs = [qs]
-        read_as.append("queries as a list of one")
+        read_as.append({"given": "queries", "as": "list"})
     if not isinstance(qs, list):
         return [], read_as
     out, objects = [], False
@@ -604,7 +605,7 @@ def find_queries(a):
             return [], read_as
         out.append(q)
     if objects:
-        read_as.append('queries given as objects, read as their words (queries is a list of plain strings: ["pad sketch", "hole"])')
+        read_as.append({"given": "queryObjects", "as": "words"})
     return out, read_as
 
 
@@ -656,11 +657,11 @@ def sort_find(server, a):
                 if n not in names:
                     names.append(n)
                 if n != q.strip():
-                    read_as.append(f"{q.strip()} as the tool {n}")
+                    read_as.append({"given": q.strip(), "as": n})
             else:
                 searches.append(q.strip())
                 if src == "card":
-                    read_as.append(f"card: {q.strip()} is no tool name, so it was searched")
+                    read_as.append({"given": q.strip(), "as": "search", "input": "card"})
     if len(searches) > FIND_MAX_SEARCHES:
         raise ToolError("invalid_input", f"{len(searches)} searches, and the most is {FIND_MAX_SEARCHES} in one call (tool names do not count). "
                                          f"Split them into two calls. {FIND_FORMS}")
@@ -872,8 +873,9 @@ def check_input(schema, args, tool=None):
         if all(k in WRAP_KEYS or (k == "tool" and names_tool(args[k], tool)) for k in others):
             args.clear()
             args.update(inner)
-            read_as.append("inputs taken from inside arguments (a direct call takes them at the top level)"
-                           + (f"; ignored {', '.join(others)}" if others else ""))
+            read_as.append({"given": "arguments", "as": "topLevel"})
+            if others:
+                read_as.append({"names": others, "reason": "wrapper"})
         else:
             first = next(iter(inner), None)
             form = f"{tool} {{ {first}: … }}" if tool and first else "{ field: … }"
@@ -887,27 +889,27 @@ def check_input(schema, args, tool=None):
     for k in empty:
         args.pop(k)  # read as left out, and said (27 Nov: an input that the hub drops is named each time)
     if empty:
-        read_as.append(f"{', '.join(empty)}: an empty value, read as left out")
+        read_as.extend({"given": k, "as": "leftOut"} for k in empty)
     answer_only = [k for k in args if k in ANSWER_FIELDS and k not in props]
     for k in answer_only:
         args.pop(k)
     if answer_only:
-        read_as.append(f"ignored {', '.join(answer_only)} ({'an answer field' if len(answer_only) == 1 else 'answer fields'})")
+        read_as.append({"names": answer_only, "reason": "answerField"})
     for k, partner in (GOES_WITH.get(tool) or {}).items():
         if k in args and args.get(partner) is None:
             args.pop(k)
-            read_as.append(f"ignored {k} (it goes with {partner}, which was not given)")
+            read_as.append({"names": [k], "reason": "needs", "needs": partner})
     for k, alt in (FIELD_ALIASES.get(tool) or {}).items():
         if k in args and k not in props and alt in props and alt not in args:
             args[alt] = _as_alias(props.get(alt), args.pop(k))
-            read_as.append(f"{k} as {alt}")
+            read_as.append({"given": k, "as": alt})
     # The same thing by another common name (centre for center, body for
     # object …): taken as the field the tool has, when that one is not given.
     for k in [k for k in args if k not in props]:
         alt = next((s for s in SYNONYMS.get(k, ()) if s in props and s not in args), None)
         if alt is not None:
             args[alt] = args.pop(k)
-            read_as.append(f"{k} as {alt}")  # said each time (27 Nov: an input name read as another)
+            read_as.append({"given": k, "as": alt})  # said each time (27 Nov: an input name read as another)
     # what is the hub-level selection key (agentlink/selectwhat.py), not a tool's input.
     unknown = [k for k in args if k not in props and k != "what"]
     if unknown and schema.get("additionalProperties") is False and tool in FORGIVING_READS:
@@ -916,7 +918,7 @@ def check_input(schema, args, tool=None):
         # agent a turn (owner, 22 Nov: reads forgive, changes refuse).
         for k in unknown:
             args.pop(k)
-        read_as.append(f"ignored {', '.join(unknown)} (not {'a field' if len(unknown) == 1 else 'fields'} here — the fields: {', '.join(props) or 'none'})")
+        read_as.append({"names": list(unknown), "reason": "unknownField", "fields": list(props)})
         unknown = []
     if unknown and schema.get("additionalProperties") is False:
         # Every unknown field in one refusal (27 Nov QA: kind, object1 and
@@ -1065,7 +1067,7 @@ def trim(out, limit):
         cut.setdefault(name, len(l))
         parent[path[-1]] = l[:keep]
     if cut:
-        out["truncated"] = {k: f"{v} items, the first shown — ask for fewer (a filter, a range) to see the rest" for k, v in cut.items()}
+        out["truncated"] = dict(cut)
     return out
 
 
@@ -1259,11 +1261,9 @@ class Server:
         parts = {"added": added, "removed": removed, "updated": updated, "callable": new_all, "gone": gone_all}
         state = tuple(tuple(v) for v in parts.values())
         if self._stale_said == state:
-            return {**{k: len(v) for k, v in parts.items() if v}, "note": "As said before: the tool list changed since it was last listed, and has not been listed again."}
+            return {**{k: len(v) for k, v in parts.items() if v}, }
         self._stale_said = state
         out = {k: (v[:cap] + [f"… {len(v) - cap} more"] if len(v) > cap else v) for k, v in parts.items() if v}
-        out["note"] = ("The tool list changed since it was last listed (tools/list): list it again to see the new descriptions and inputs. "
-                       "Meanwhile every tool here is callable by name, and tool_groups { card: name } gives one tool's description and inputs.")
         return out
 
     def set_groups(self, groups):
@@ -1840,7 +1840,7 @@ class Server:
             return self.refusal("failed", failed_words(name, e), _test_trace(), outcome=_outcome(tool, e), left=getattr(e, "outcome_left", None))
         if read_as and isinstance(out, dict):
             # Fields given by another common name (FIELD_ALIASES): what was read.
-            out["readAs"] = read_as_words(read_as)
+            out["readAs"] = read_as_record(read_as)
         if isinstance(out, dict) and not self._oriented and getattr(self.session, "batch_now", None) is None:
             # The first answer of a conversation says where the agent is,
             # once (a session_state is that read itself).
@@ -1905,8 +1905,8 @@ class Server:
         if waited <= 0:
             # job_start { wait: false } (live, 17 Nov: it said "past 45 s"
             # with no wait at all): the words say what was done.
-            return {**jobs.summary(job), "note": f"{tool.name} started as a job and was not waited for (wait: false); nothing else was changed."}
-        return {**jobs.summary(job), "note": f"{tool.name} is still running (past {waited:.0f} s, longer than a call may wait): it goes on as a job; nothing else was changed."}
+            return {**jobs.summary(job), "reason": "noWait"}
+        return {**jobs.summary(job), "reason": "time", "limit": round(waited)}
 
     @staticmethod
     def refusal(code, message, trace=None, outcome=None, left=None, kind=None):

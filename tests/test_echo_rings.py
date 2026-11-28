@@ -373,9 +373,9 @@ class NeverASecondDialog(unittest.TestCase):
         self.replay()
 
     def test_the_rule(self):
-        self.assertEqual(echo.foreign_task(), "a task dialog is open")
+        self.assertEqual(echo.foreign_task(), {"why": "taskDialogOpen"})
         sk = self.doc.getObject("NutSketch")
         self.person_edit = types.SimpleNamespace(Object=sk)
-        self.assertIn("not by the agent", echo.foreign_task())
+        self.assertEqual(echo.foreign_task()["why"], "editNotByAgent")
         echo._agent_edits.add(("Nut", "NutSketch"))
         self.assertIsNone(echo.foreign_task(self.gd))  # the echo's own sketch here: setEdit closes it, asking nothing

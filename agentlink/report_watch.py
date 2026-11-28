@@ -149,7 +149,7 @@ def read(last=40, problems_only=False):
     it could be found at all, and the problem lines among them."""
     text = _report_text()
     if text is None:
-        return {"found": False, "lines": [], "note": "The Report view could not be found in this window."}
+        return {"found": False, "lines": []}
     lines = [l for l in text.splitlines() if l.strip()]
     count = len(lines)
     try:

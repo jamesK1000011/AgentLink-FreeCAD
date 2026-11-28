@@ -295,9 +295,6 @@ def full_of(r, server):
         out["more"] = more
     if r["left"]:
         out["partial"] = r["left"]
-    out["note"] = ("From each tool's own leading checks, read without its arguments: advice, never a gate. "
-                   "tool_groups { needs: \"tool\", arguments: {…} } reads one tool for a call and gives a refusal's whole words"
-                   + ("; more: counts left out, the same call gives each." if more else "."))
     return out
 
 
@@ -410,9 +407,7 @@ class Meter:
         return {"calls": t["calls"], "coverage": t["coverage"],
                 "notThenAnswered": {"count": wrong, "tools": sorted(t["notThenAnswered"], key=lambda k: -t["notThenAnswered"][k])[:12]},
                 "appliesThenLeadingRefusal": {"count": missed, "tools": sorted(t["appliesThenLeadingRefusal"], key=lambda k: -t["appliesThenLeadingRefusal"][k])[:12]},
-                "stale": t["stale"], "byReading": t["byReading"],
-                "note": "notThenAnswered must stay near zero (a wrong reading); appliesThenLeadingRefusal: a check the reading passed and the call did not; "
-                        "coverage: the share of calls whose tool the filter had told; stale: calls after a change it had not read yet (in a batch)."}
+                "stale": t["stale"], "byReading": t["byReading"]}
 
     def write(self, folder):
         """The session's counts into folder/applies_meter.json, beside the

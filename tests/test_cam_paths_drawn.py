@@ -113,18 +113,18 @@ class Honest(unittest.TestCase):
     def test_view_why(self):
         w = self.cam.view_why
         self.assertIsNone(w({}))
-        self.assertIn("no view provider", w({"vp": None, "vpWhy": "no view provider: x"}))
+        self.assertEqual(w({"vp": None, "vpWhy": "noViewProvider"}), {"reason": "noViewProvider"})
         good = {"vp": "PathGui::ViewProviderPathPython", "Visibility": True, "modeSwitch": {"whichChild": 0, "children": 1},
                 "coordPoints": [120, 40], "lineIndices": [300], "inScene": True,
                 "sceneSwitches": [{"depth": 2, "whichChild": -3, "children": 4}, {"depth": 4, "whichChild": 1, "children": 2, "childOnPath": 1}],
                 "box": [[0, 0, 0], [1, 1, 1]]}
         self.assertIsNone(w(good))
-        self.assertIn("switched off", w({**good, "modeSwitch": {"whichChild": -1, "children": 1}}))
-        self.assertIn("0 points", w({**good, "coordPoints": [0, 0]}))
-        self.assertIn("0 line indices", w({**good, "lineIndices": [0]}))
-        self.assertIn("not in the 3D view", w({**good, "inScene": False}))
-        self.assertIn("switch above", w({**good, "sceneSwitches": [{"depth": 4, "whichChild": 0, "childOnPath": 1}]}))
-        self.assertIn("empty bounding box", w({**good, "box": None}))
+        self.assertEqual(w({**good, "modeSwitch": {"whichChild": -1, "children": 1}}), {"reason": "modeSwitchOff"})
+        self.assertEqual(w({**good, "coordPoints": [0, 0]}), {"reason": "noPoints"})
+        self.assertEqual(w({**good, "lineIndices": [0]}), {"reason": "noLineIndices"})
+        self.assertEqual(w({**good, "inScene": False}), {"reason": "notInScene"})
+        self.assertEqual(w({**good, "sceneSwitches": [{"depth": 4, "whichChild": 0, "childOnPath": 1}]}), {"reason": "sceneSwitchOff", "depth": 4, "whichChild": 0})
+        self.assertEqual(w({**good, "box": None}), {"reason": "emptyBox"})
         self.assertIsNone(w({**good, "box": "?"}))
 
     def test_shown_follows_the_view(self):
@@ -136,11 +136,11 @@ class Honest(unittest.TestCase):
             cam.path_view = lambda o: {"vp": "PathGui::ViewProviderPathPython", "coordPoints": [0]}
             got = cam.path_seen(x)
             self.assertFalse(got["shown"])
-            self.assertIn("0 points", got["shownWhy"])
+            self.assertEqual(got["shownWhy"], {"reason": "noPoints"})
             cam.path_view = lambda o: {"vp": "PathGui::ViewProviderPathPython", "coordPoints": [12]}
             self.assertTrue(cam.path_seen(x)["shown"])
             x.Visibility = False  # the object's own reason comes first
-            self.assertEqual(cam.path_seen(x)["shownWhy"], "Profile is hidden")
+            self.assertEqual(cam.path_seen(x)["shownWhy"], {"reason": "hidden", "object": "Profile"})
         finally:
             cam.path_view = real
 

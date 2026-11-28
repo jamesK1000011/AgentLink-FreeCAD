@@ -3597,7 +3597,7 @@ def faces_plane(direction, normal):
 
 def foreign_task(gd=None):
     """What keeps the echo from opening or closing anything in the task
-    panel, in words, or None. FreeCAD asks "A dialog is already open in the
+    panel, as { why: code, document?, object? }, or None. FreeCAD asks "A dialog is already open in the
     task panel — Close this dialog?" in a modal box when a sketch or a Part
     Design feature is opened for editing while another task dialog is open
     (src/Mod/Sketcher/Gui/ViewProviderSketch.cpp 3434-3448, src/Mod/PartDesign/
@@ -3616,12 +3616,12 @@ def foreign_task(gd=None):
             obj = getattr(ed.getInEdit(), "Object", None)
             key = (ed.Document.Name, getattr(obj, "Name", None))
             if key not in _agent_edits:
-                return f"{key[0]}.{key[1]} is open for editing, not by the agent"
+                return {"why": "editNotByAgent", "document": key[0], "object": key[1]}
             if gd is not None and ed is not gd and getattr(gd, "Document", None) is not ed.Document:
-                return f"the agent's {key[0]}.{key[1]} is open in another document"
+                return {"why": "editInOtherDocument", "document": key[0], "object": key[1]}
             return None
         if FreeCADGui.Control.activeDialog():
-            return "a task dialog is open"
+            return {"why": "taskDialogOpen"}
     except Exception:  # noqa: BLE001
         return None
     return None
@@ -3645,19 +3645,22 @@ def _leave_own_elsewhere(gd):
         return False
 
 
-def enter_edit(gd, obj):
+def enter_edit(gd, obj, tr=None):
     """obj (a sketch) opened for editing as a double-click opens it, with
     the camera turned to face it at once: FreeCAD turns it itself, animated,
     and the echo's fit then cut the turn off, so the sketch was edited in
     the isometric view with the solid in front of it. If the camera still
     does not face the sketch after that, it is set to the sketch's own
-    orientation. Returns what was done, for the trace. Never while a task
-    dialog the echo did not open is up (foreign_task): then nothing is
-    opened and the trace says why."""
+    orientation. Returns what was done, for the trace: opened,
+    openedCameraTurned, openedCameraCheckFailed or notOpened. Never while a
+    task dialog the echo did not open is up (foreign_task): then nothing is
+    opened and the trace says why (editWhy, when tr is given)."""
     _leave_own_elsewhere(gd)
     why = foreign_task(gd)
     if why:
-        return f"not opened: {why}"
+        if isinstance(tr, dict):
+            tr["editWhy"] = why
+        return "notOpened"
     v = getattr(gd, "ActiveView", None)
     with _Still(v):
         gd.setEdit(obj.Name)
@@ -3673,9 +3676,11 @@ def enter_edit(gd, obj):
         if not faces_plane((d.x, d.y, d.z), (n.x, n.y, n.z)) and cowork.follows():
             with _Still(v):
                 v.setCameraOrientation(rot)
-            did = "opened, camera turned to it"
+            did = "openedCameraTurned"
     except Exception as e:  # noqa: BLE001
-        did = f"opened ({type(e).__name__} on the camera check)"
+        did = "openedCameraCheckFailed"
+        if isinstance(tr, dict):
+            tr["editError"] = type(e).__name__
     return did
 
 
@@ -4775,9 +4780,10 @@ def fem_result_scene_map(doc, res, vals, label, unit, hide, session=None):
         got = _scene_map(session, layer, sv, vals, label, unit, list(hide) + [solid])
         if got is None:
             return None
-        got["map"] = f"{label} on {getattr(res.Mesh, 'Label', 'the result mesh')}"
-        got["colouredBy"] = ("scene: each surface point blended from its nearest surface nodes" if on
-                             else "scene: each surface point blended from its nearest nodes")
+        got["map"] = label
+        got["on"] = getattr(res.Mesh, "Label", None)
+        got["colouredBy"] = "scene"
+        got["blendedFrom"] = "surfaceNodes" if on else "nodes"
         return got
     except Exception as e:  # noqa: BLE001
         _plog(f"Agent Link echo (FEM result scene map): {e}\n")
@@ -4787,13 +4793,14 @@ def fem_result_scene_map(doc, res, vals, label, unit, hide, session=None):
 def fem_node_colours(mesh, ids, vals):
     """FreeCAD's own result colours on a result mesh
     (ViewProviderFemMesh.setNodeColorByScalars), the mesh shown. None when
-    done, else why not (the view has no such method: a plain geometry
-    view). Never raises."""
+    done, else why not ({ why: "noNodeColours", object, view } when the view
+    has no such method: a plain geometry view; { why: "error", error }).
+    Never raises."""
     try:
         vo = getattr(mesh, "ViewObject", None)
         fn = getattr(vo, "setNodeColorByScalars", None)
         if fn is None:
-            return f"{getattr(mesh, 'Label', 'the mesh')}'s view ({type(vo).__name__}) cannot colour nodes"
+            return {"why": "noNodeColours", "object": getattr(mesh, "Label", None), "view": type(vo).__name__}
         fn(list(ids), list(vals))
         vo.Visibility = True
         # The result's own row shown with it: its eye in the tree says
@@ -4804,7 +4811,7 @@ def fem_node_colours(mesh, ids, vals):
                 rv.Visibility = True
         return None
     except Exception as e:  # noqa: BLE001
-        return f"{type(e).__name__}: {e}"
+        return {"why": "error", "error": f"{type(e).__name__}: {e}"}
 
 
 def _is_fem_mesh(o):
@@ -4974,7 +4981,7 @@ def fem_result_shown(doc, body, session=None, name=None):
                 hid = hide_for_scene([o for o in views if o is not res.Mesh] + ([solid] if solid is not None else []))
                 lo, hi = min(0.0, min(vm)), max(0.0, max(vm))
                 leg = scene_legend("VON MISES", "MPa", lo, hi if hi > lo else lo + 1e-6, fem_stops(lo, hi))
-                return {"map": f"VON MISES on {res.Mesh.Label}", "result": res.Label, "hidden": hid, "range": [round(lo, 3), round(hi, 3)],
+                return {"map": "VON MISES", "on": res.Mesh.Label, "result": res.Label, "hidden": hid, "range": [round(lo, 3), round(hi, 3)],
                         "legend": bool(leg), "colouredBy": "FreeCAD", "selectionCleared": selection_cleared()}
             # Neither: the last solve's own field below (the same solve).
         r = getattr(session, "_agentlink_fea", None) if session is not None else None
@@ -5019,7 +5026,7 @@ def fem_result_shown(doc, body, session=None, name=None):
         # The FEM meshes shown on it too (round 9: z-fighting patches).
         hid = hide_for_scene(under + [o for o in getattr(doc, "Objects", None) or () if _is_fem_view(o) and _seen(o)])
         leg = scene_legend(str(m.get("label") or "VON MISES"), str(m.get("unit") or "MPa"), lo, hi, map_stops(m.get("cmap", "jet")))
-        out = {"map": "stress (Agent Link's own solve)", "range": [round(lo, 3), round(hi, 3)], "triangles": drawn,
+        out = {"map": "stress", "colouredBy": "AgentLink", "range": [round(lo, 3), round(hi, 3)], "triangles": drawn,
                "hidden": hid, "legend": bool(leg), "selectionCleared": selection_cleared()}
         if why:
             out["freecadColours"] = why
@@ -5200,10 +5207,10 @@ def fem_read_map(doc, name, args, body, session):
             res = next(iter(_objects(doc, [b.get("result"), a.get("result")])), None)
             field = b.get("field") or a.get("field") or "von Mises Stress"
             if res is None or getattr(res, "Mesh", None) is None or not hasattr(res, "vonMises"):
-                return {"map": None, "why": "no CalculiX result object to colour (a post pipeline draws its own)"}
+                return {"map": None, "why": "noResultObject"}
             vals = list(res.vonMises) if str(field).lower().startswith("von") else list(getattr(res, field, None) or ())
             if not vals:
-                return {"map": None, "why": f"{res.Label} holds no {field}"}
+                return {"map": None, "why": "noField", "object": res.Label, "field": field}
             vals = [float(v) for v in vals]
             label, unit = _fem_labels(field)
             # Drawn in the scene as fea_probe's map is (round 9, r8fem-5: the
@@ -5214,12 +5221,12 @@ def fem_read_map(doc, name, args, body, session):
             if got is None:
                 why = fem_node_colours(res.Mesh, res.NodeNumbers, vals)
                 if why is not None:
-                    return {"map": None, "why": why}
+                    return {"map": None, **why}
                 lo, hi = min(0.0, min(vals)), max(0.0, max(vals))
                 solid = _fem_solid(doc, res, session)
                 hid = hide_for_scene([o for o in others if o is not res.Mesh] + ([solid] if solid is not None else []))
                 leg = scene_legend(label, unit, lo, hi if hi > lo else lo + 1e-6, fem_stops(lo, hi))
-                got = {"map": f"{label} on {res.Mesh.Label}", "label": label, "unit": unit, "range": [round(lo, 4), round(hi, 4)],
+                got = {"map": label, "on": res.Mesh.Label, "label": label, "unit": unit, "range": [round(lo, 4), round(hi, 4)],
                        "hidden": hid, "legend": bool(leg), "colouredBy": "FreeCAD", "selectionCleared": selection_cleared()}
             p0, p1 = a.get("from"), a.get("to")
             marks = scene_marks([tuple(p0), tuple(p1)], lines=[[tuple(p0), tuple(p1)]], labels=[(tuple(p0), "from"), (tuple(p1), "to")]) \
@@ -5230,16 +5237,16 @@ def fem_read_map(doc, name, args, body, session):
             r = getattr(session, "_agentlink_heat", None)
             fn = (render.MAPS.get("heat") or (None,))[0]
             if not r or fn is None:
-                return {"map": None, "why": "no temperatures kept (fea_heat refused?)"}
+                return {"map": None, "why": "noTemperatures"}
             m = fn(session, {"detail": 20000})
             layer = (m.get("layers") or [None])[0]
             label, unit = FEM_LABELS["heat"]
             body_o = _body_of(session, r.get("body"))
-            return _scene_map(session, layer, layer["values"], r["field"]["celsius"], label, unit, [body_o] + others) or {"map": None, "why": "nothing drawn"}
+            return _scene_map(session, layer, layer["values"], r["field"]["celsius"], label, unit, [body_o] + others) or {"map": None, "why": "nothingDrawn"}
         r = getattr(session, "_agentlink_fea", None)
         fn = (render.MAPS.get("stress") or (None,))[0]
         if not r or "field" not in r or fn is None:
-            return {"map": None, "why": "no solve kept"}
+            return {"map": None, "why": "noSolve"}
         field = "displacement" if name == "fea_probe" else (b.get("field") or a.get("field") or "vonMises")
         m = fn(session, {"detail": 20000})
         layer = (m.get("layers") or [None])[0]
@@ -5258,7 +5265,7 @@ def fem_read_map(doc, name, args, body, session):
         body_o = _body_of(session, r.get("body"))
         got = _scene_map(session, layer, vals, node_vals, label, unit, [body_o] + others)
         if got is None:
-            return {"map": None, "why": "nothing drawn"}
+            return {"map": None, "why": "nothingDrawn"}
         pts = [tuple(p) for p in (a.get("points") or ()) if isinstance(p, (list, tuple)) and len(p) == 3]
         ln = a.get("line") if isinstance(a.get("line"), dict) else None
         lines = [[tuple(ln["from"]), tuple(ln["to"])]] if ln and isinstance(ln.get("from"), (list, tuple)) and isinstance(ln.get("to"), (list, tuple)) else []
@@ -5271,7 +5278,7 @@ def fem_read_map(doc, name, args, body, session):
         return got
     except Exception as e:  # noqa: BLE001
         _plog(f"Agent Link echo (FEM read map, {name}): {e}\n")
-        return {"map": None, "why": f"{type(e).__name__}: {e}"}
+        return {"map": None, "why": "error", "error": f"{type(e).__name__}: {e}"}
 
 
 def _short(v):
@@ -5663,12 +5670,13 @@ class Echo:
         target = found[0] if found else None
         if target is not None:
             if editing is None or editing.Object is not target:
-                self.tr["edit"] = enter_edit(gd, target)
+                self.tr["edit"] = enter_edit(gd, target, self.tr)
         elif editing is not None and closes_edit(name, args, getattr(editing, "Object", None)):
             key = (gd.Document.Name, getattr(getattr(editing, "Object", None), "Name", None))
             if key not in _agent_edits:
                 # Never the person's own edit: closing it is theirs to do.
-                self.tr["edit"] = "left open: not opened by the agent"
+                self.tr["edit"] = "leftOpen"
+                self.tr["editWhy"] = "notOpenedByAgent"
                 return
             # FreeCAD turns the camera back to where it was before the
             # sketch, animated. Inside a batch the next fit cut that turn off
@@ -5681,7 +5689,7 @@ class Echo:
                 gd.resetEdit()
             _prune_edits()
             self._left_sketch = True
-            self.tr["edit"] = "closed for this call"
+            self.tr["edit"] = "closed"
 
     def after(self, tool, args, reply):
         if self.quiet():
@@ -5993,7 +6001,7 @@ class Echo:
             # selected, blue and the red face hidden): nothing left selected.
             _selected[0] += 1
             cowork.sel_clear()
-            tr["selectionCleared"] = "the new colours show only with nothing selected"
+            tr["selectionCleared"] = True
         self._step(tr, "modelTab", _model_tab_back)
         if sketch is None:
             # The call's selection lit again after every other change of
@@ -6151,7 +6159,7 @@ class Echo:
             return None
         if ed is not None:
             if (gd.Document.Name, sk.Name) not in _agent_edits:
-                return "left open: not opened by the agent"
+                return "leftOpen"
             gd.resetEdit()
         return enter_edit(gd, sk)
 
@@ -6176,7 +6184,7 @@ class Echo:
             return None
         ed = gd.getInEdit()
         if ed is not None and ed.Object is sk:
-            return "already open"
+            return "alreadyOpen"
         return enter_edit(gd, sk)
 
     def _frame(self, tr, name, made, sketch, subs):
@@ -6305,7 +6313,8 @@ class Echo:
             lines = ([pts[:2]] if len(pts) >= 2 else []) + paths
             near = ROBOT_LABEL_NEAR * _box_size(grown(box_of(pts), least=ROBOT_MM))
             words = merged_labels(robot_words(r, doc, pts[:2]), near)
-            self.tr["robotModel"] = "none: no RobotVrmlFile, base and tool point marked"
+            self.tr["robotModel"] = "none"
+            self.tr["robotModelWhy"] = "noRobotVrmlFile"
             self.tr["robotMarks"] = scene_marks(list(dict.fromkeys(marks + [w[0] for w in words])), lines, labels=words)
             self.tr["robotLabels"] = [w[1] for w in words]
         _select([r])  # not selected: NO_SELECT (its task watcher widened the Tasks panel)

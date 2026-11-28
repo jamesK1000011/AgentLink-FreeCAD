@@ -137,13 +137,13 @@ def summarize(rows, addon, runner, seconds, log, timed_out=None):
     out = {"addon": addon, "runner": runner, "passed": n["passed"], "failed": n["failed"], "errors": n["error"],
            "skipped": n["skipped"], "seconds": round(seconds, 1), "log": log}
     if timed_out:
-        out["timedOut"] = f"stopped after {timed_out:g} s: the counts are those finished by then"
+        out["timedOut"] = timed_out
     bad_rows = [r for r in rows if r.get("outcome") in ("failed", "error")]
     out["failures"] = []
     for i, r in enumerate(bad_rows):
         e = {"id": r.get("id"), "outcome": r["outcome"], "trace": _tail(r.get("trace"))}
         if len(json.dumps(out)) + len(json.dumps(e)) > CAP:
-            out["more"] = f"{len(bad_rows) - i} more failures in the log"
+            out["more"] = len(bad_rows) - i
             break
         out["failures"].append(e)
     why = {}
@@ -244,7 +244,7 @@ class Job:
             n = {k: sum(1 for r in rows if r.get("outcome") == k) for k in ("passed", "failed", "error", "skipped")}
             return {"job": self.job, "addon": self.addon, "state": "running", "seconds": round(time.time() - self.t0, 1),
                     "passed": n["passed"], "failed": n["failed"], "errors": n["error"], "skipped": n["skipped"], "log": self.log,
-                    "note": f"Still running (stopped at {self.timeout:g} s): addon_test {{ job: \"{self.job}\" }} again for the result."}
+                    "limit": self.timeout}
         if not self.rows and self.runner is None:
             with open(self.log, encoding="utf-8", errors="replace") as lf:
                 tail = _tail(lf.read(), chars=1200)
@@ -252,7 +252,7 @@ class Job:
         out = {"job": self.job, "state": self.state(), **summarize(self.rows, self.addon, self.runner, self.seconds, self.log,
                                                                    self.timeout if self.how.startswith("timed out") else None)}
         if not self.rows:
-            out["note"] = f"No tests matched (pattern {self.pattern}" + (f", select {self.select}" if self.select else "") + ")."
+            out["noMatch"] = {"pattern": self.pattern, **({"select": self.select} if self.select else {})}
         return out
 
 
@@ -338,7 +338,7 @@ def listing():
         if j.ended.is_set():
             r.update({k: sum(1 for x in j.rows if x.get("outcome") == o) for k, o in (("passed", "passed"), ("failed", "failed"), ("errors", "error"))})
         rows.append(r)
-    return {"jobs": rows, "note": "addon_test { addon } starts one; addon_test { job } answers how it stands." if rows else "No test jobs since this FreeCAD started: addon_test { addon } starts one."}
+    return {"jobs": rows}
 
 
 _HOOKED = []
@@ -661,7 +661,7 @@ class Mini:
         if outcome is None:
             self.emit({"id": tid, "outcome": "passed"})
         elif xfail and stage == "call" and not isinstance(outcome, (Skipped, Unsupported, _unittest.SkipTest)):
-            self.emit({"id": tid, "outcome": "skipped", "reason": "xfail: failed as expected"})
+            self.emit({"id": tid, "outcome": "skipped", "reason": "xfail"})
         else:
             self._record(tid, outcome, "failed" if stage == "call" else "error")
 
@@ -738,7 +738,7 @@ class _Result(_unittest.TestResult):
 
     def addError(self, test, err):
         if isinstance(err[1], Unsupported):
-            return self.addSkip(test, f"needs {err[1]}, which this runner lacks (no pytest in FreeCAD's Python)")
+            return self.addSkip(test, f"unsupported: {err[1]}")
         self.mini.emit({"id": self._id(test), "outcome": "error", "trace": self._exc_info_to_string(err, test)})
 
     def addSkip(self, test, reason):
@@ -753,7 +753,7 @@ class _Result(_unittest.TestResult):
         self.addSuccess(test)
 
     def addUnexpectedSuccess(self, test):
-        self.mini.emit({"id": self._id(test), "outcome": "failed", "trace": "unexpected success (marked expectedFailure)"})
+        self.mini.emit({"id": self._id(test), "outcome": "failed", "trace": "unexpectedSuccess"})
 
 
 # ---- the pytest stand-in --------------------------------------------------------------------

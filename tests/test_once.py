@@ -110,10 +110,9 @@ class Thin(unittest.TestCase):
         got = {"ran": 1, "results": [{"tool": "a", "ok": True, "result": {}}]}
         one = once.thin_reply(self.s, "batch", batchrec.to_reply(copy.deepcopy(got), 0, "p", 1))
         two = once.thin_reply(self.s, "batch", batchrec.to_reply(copy.deepcopy(got), 0, "p", 1))
-        self.assertEqual(one["note"], batchrec.TO_NOTE)
+        self.assertNotIn("note", one)  # the file's note is in the batch card, not in the answer
         self.assertNotIn("note", two)
-        self.assertNotIn("saidBefore", two)  # a batch's own notes are not named again (once.QUIET)
-        self.assertEqual(once.said(self.s, "batch")["note"], batchrec.TO_NOTE)  # reachable
+        self.assertNotIn("saidBefore", two)
         stopped = dict(copy.deepcopy(got), note="Stopped after 70 s (budget 60 s): the rest from: 1.")
         three = once.thin_reply(self.s, "batch", batchrec.to_reply(stopped, 0, "p", 1))
         self.assertTrue(three["note"].startswith("Stopped after"))  # the batch's own note: always
@@ -167,7 +166,7 @@ class FileBatch(unittest.TestCase):
         self.assertEqual([r["health"]["shapes"][0]["object"] for r in short["results"]], [f"B{i}" for i in range(3)])
         self.assertEqual(short["written"]["path"], self.path)
         self.assertNotIn("record", short)  # written is the record
-        self.assertLess(len(compact(short)) - len(batchrec.TO_NOTE), len(compact(self.got)))  # (b), the note once a conversation
+        self.assertLess(len(compact(short)), len(compact(self.got)))  # (b)
         # (a) every answer is still there, read back with read and at.
         part = batchrec.read_part(self.path, "rec.json", "results.2.result.volume")
         self.assertEqual(part["value"], 2000.0)
