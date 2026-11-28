@@ -15843,6 +15843,8 @@
       "means": "a face of the solid; it must match one face",
       "forms": [
        "{ side: \"+z\" | \"-z\" | \"+x\" | \"-x\" | \"+y\" | \"-y\", of, largest }",
+       "{ facing: [x,y,z], of, largest }: a tilted flat face, its normal within 1 deg",
+       "{ type: \"cylinder\", of, largest }: the faces of one surface type",
        "{ at: [x,y,z], normal: [x,y,z] }"
       ]
      },
@@ -15957,6 +15959,29 @@
          "-x",
          "+y",
          "-y"
+        ]
+       },
+       "facing": {
+        "type": "array",
+        "items": {
+         "type": "number"
+        },
+        "minItems": 3,
+        "maxItems": 3
+       },
+       "type": {
+        "type": "string",
+        "enum": [
+         "plane",
+         "cylinder",
+         "cone",
+         "sphere",
+         "torus",
+         "bspline",
+         "bezier",
+         "revolution",
+         "extrusion",
+         "offset"
         ]
        },
        "of": {
@@ -41573,6 +41598,7 @@
       "means": "a face; a face by its name is text in plane",
       "forms": [
        "{ side, feature }",
+       "{ facing: [x,y,z], feature }",
        "{ at: [x,y,z], normal: [x,y,z], feature }"
       ]
      },

@@ -431,7 +431,12 @@ SCHEMAS = {
         "type": "object",
         "description": "{ side: \"+z\" | \"-z\" | \"+x\" | \"-x\" | \"+y\" | \"-y\", of: the feature that made it, largest: true } (one face only), "
                        "or { at: [x,y,z] a point on the face, normal: [x,y,z] its outward normal }",
-        "properties": {"side": {"type": "string", "enum": ["+z", "-z", "+x", "-x", "+y", "-y"]}, "of": {"type": "string"}, "largest": {"type": "boolean"},
+        "properties": {"side": {"type": "string", "enum": ["+z", "-z", "+x", "-x", "+y", "-y"]},
+                       # 28 Nov ranking item 4: a tilted flat face, and a face by its surface type
+                       "facing": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
+                       "type": {"type": "string", "enum": ["plane", "cylinder", "cone", "sphere", "torus", "bspline", "bezier", "revolution",
+                                                           "extrusion", "offset"]},
+                       "of": {"type": "string"}, "largest": {"type": "boolean"},
                        "at": {"type": "array", "items": {"type": "number"}}, "normal": {"type": "array", "items": {"type": "number"}},
                        "tol": {"type": "number"}},
         "additionalProperties": False}}},

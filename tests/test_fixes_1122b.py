@@ -192,7 +192,7 @@ class WrongTypeForm(unittest.TestCase):
         self.assertIn("input.face: an object, not text.", m)
         # 22 Nov face selectors: the form names both, side first
         # the form is the input's own names now (the schema is bare): side first, then at and normal
-        self.assertIn("The form: { side, of, largest, at, normal, tol }.", m)
+        self.assertIn("The form: { side, facing, type, of, largest, at, normal, tol }.", m)
 
 
 class OutlineBesideBody(unittest.TestCase):

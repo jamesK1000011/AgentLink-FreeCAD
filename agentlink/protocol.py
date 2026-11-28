@@ -1693,6 +1693,16 @@ class Server:
                 checks = _exp.take(t_w, params["arguments"])
             except ToolError as e:
                 return self.refusal(e.code, e.message)
+        # Face and edge names given before a shape change (agentlink/namestamp.py): read before the call.
+        from . import namestamp as _ns
+
+        moved, call_no = [], None
+        if s is not None:
+            try:
+                call_no = _ns.tick(s)
+                moved = _ns.changed(s, params.get("arguments"))
+            except Exception:  # noqa: BLE001 - a reading only
+                moved = []
         # A batch row's what (agentlink/tools.py batch) stays for the call it names.
         self.want_now = want if want is not None else self.__dict__.pop("_want_row", None)
         try:
@@ -1718,12 +1728,40 @@ class Server:
                 self._sketch_words(params, result, got, sk, before)
             except Exception:  # noqa: BLE001 - words only
                 pass
+            try:
+                self._names_given(s, result, moved, call_no)
+            except Exception:  # noqa: BLE001 - a reading only
+                pass
         if isinstance(result, dict) and result.get("isError"):
             try:
                 self._refusal_extras(params, result)
             except Exception:  # noqa: BLE001 - words only: the refusal stays as it is
                 pass
         return result
+
+    def _names_given(self, s, result, moved, call_no):
+        """namesChanged on the answer (a refusal too) for the names the call
+        gave whose shape changed since an answer gave them; then the names
+        this answer gives, kept with their shape (agentlink/namestamp.py)."""
+        from . import namestamp as _ns
+
+        content = (result or {}).get("content") or []
+        if not content or content[0].get("type") != "text":
+            return
+        text = content[0]["text"]
+        if moved:
+            try:
+                body = json.loads(text)
+            except ValueError:
+                body = None
+            if isinstance(body, dict):
+                tail = {k: body.pop(k) for k in (LIVE_KEY, LIVE_KEY_ELSE) if k in body}
+                body["namesChanged"] = moved
+                body.update(tail)
+                text = compact(body)
+                content[0]["text"] = text
+        if not (isinstance(result, dict) and result.get("isError")):
+            _ns.remember(s, text, call_no)
 
     def _sketch_words(self, params, result, filled, sk, before=None):
         """filled: the sketch a tool took when none was named, as a record

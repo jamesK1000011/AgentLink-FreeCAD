@@ -26,11 +26,16 @@ from .protocol import ToolError
 
 SIDES = {"+x": (1.0, 0.0, 0.0), "-x": (-1.0, 0.0, 0.0), "+y": (0.0, 1.0, 0.0),
          "-y": (0.0, -1.0, 0.0), "+z": (0.0, 0.0, 1.0), "-z": (0.0, 0.0, -1.0)}
-KEYS = ("side", "of", "largest", "feature")  # feature: sketch_attach's, read by its caller
+KEYS = ("side", "facing", "type", "of", "largest", "feature")  # feature: sketch_attach's, read by its caller
+# facing: [x, y, z] for a flat face that is not square to an axis: its outward
+# normal within FACING_DEG of it. type: the faces of one surface type
+# (cylinder, cone …). Ranking item 4, 28 Nov.
+FACING_DEG = 1.0
 TIE = 1e-6        # mm (and mm² for largest): closer than this is the same
 PARALLEL = 1 - 1e-6  # cosine: a normal this close to an axis points along it
 LIST = 8          # faces a refusal lists
-FORMS = "face: { side: +z } (also -z, +x, -x, +y, -y; of: \"Pad\" or the body; largest: true) or { at: [x,y,z], normal: [x,y,z] }"
+FORMS = ("face: { side: +z } (also -z, +x, -x, +y, -y; of: \"Pad\" or the body; largest: true), { facing: [x,y,z] } (a tilted flat face), "
+         "{ type: \"cylinder\" } (with of or largest), or { at: [x,y,z], normal: [x,y,z] }")
 
 
 # FreeCAD's surface classes by the names shape_query uses (families/measure.py).
@@ -45,7 +50,7 @@ def surface_type(cls_name):
 
 def is_selector(q):
     """Whether a face query is this form (and not { at, normal })."""
-    return isinstance(q, dict) and "at" not in q and ("side" in q or "largest" in q)
+    return isinstance(q, dict) and "at" not in q and any(k in q for k in ("side", "largest", "facing", "type"))
 
 
 def _dot(a, b):
@@ -84,11 +89,22 @@ def check(q):
     if bad:
         raise ToolError("invalid_input", f"face.{bad[0]}: not a field of this form — {FORMS}. Give side or at, not both.")
     s = q.get("side")
-    if s is None:
-        raise ToolError("invalid_input", f"face: give side with largest — {FORMS}.")
-    side = s.strip().lower() if isinstance(s, str) else None
-    if side not in SIDES:
-        raise ToolError("invalid_input", f"face.side: one of +x, -x, +y, -y, +z, -z (with the sign) — not {s!r}.")
+    if s is not None and "facing" in q:
+        raise ToolError("invalid_input", f"face: side, or facing — not both. {FORMS}.")
+    if s is None and "facing" not in q and "type" not in q:
+        raise ToolError("invalid_input", f"face: give side, facing or type with largest — {FORMS}.")
+    side = None
+    if s is not None:
+        side = s.strip().lower() if isinstance(s, str) else None
+        if side not in SIDES:
+            raise ToolError("invalid_input", f"face.side: one of +x, -x, +y, -y, +z, -z (with the sign) — not {s!r}.")
+    if "facing" in q:
+        v = q["facing"]
+        if not (isinstance(v, (list, tuple)) and len(v) == 3 and all(isinstance(c, (int, float)) and not isinstance(c, bool) for c in v)
+                and _len(v) > 1e-9):
+            raise ToolError("invalid_input", f"face.facing: a direction [x, y, z], not zero — not {v!r}.")
+    if "type" in q and q["type"] not in set(SURFACES.values()):
+        raise ToolError("invalid_input", f"face.type: one of {', '.join(sorted(set(SURFACES.values())))} — not {q['type']!r}.")
     of = q.get("of")
     if of is not None and (not isinstance(of, str) or not of.strip()):
         raise ToolError("invalid_input", "face.of: a feature's or the body's name, as text.")
@@ -113,16 +129,32 @@ def matches(faces, q):
     """The indices of the faces the selector names: one when it is good,
     none or several when it is not. (The pool facing that way comes too.)"""
     side, of, largest = check(q)
-    pool = _facing(faces, side, of)
+    typ = q.get("type")
+    ax = SIDES[side] if side else None
+    if side:
+        pool = _facing(faces, side, of)
+    elif "facing" in q:
+        d = [float(c) for c in q["facing"]]
+        k = _len(d)
+        ax = [c / k for c in d]
+        cos = math.cos(math.radians(FACING_DEG))
+        pool = [i for i, f in enumerate(faces) if f.get("type") == "plane" and f.get("normal") is not None
+                and _dot(f["normal"], ax) >= cos * (_len(f["normal"]) or 1.0)
+                and (of is None or of in (f.get("owners") or ()))]
+    else:
+        pool = [i for i, f in enumerate(faces) if f.get("type") == typ and (of is None or of in (f.get("owners") or ()))]
+    if typ is not None:
+        pool = [i for i in pool if faces[i].get("type") == typ]
     if not pool:
         return [], pool
     if largest:
         top = max(faces[i]["area"] for i in pool)
         hits = [i for i in pool if faces[i]["area"] >= top - TIE]
-    else:
-        ax = SIDES[side]
+    elif ax is not None:
         top = max(_dot(faces[i]["center"], ax) for i in pool)
         hits = [i for i in pool if _dot(faces[i]["center"], ax) >= top - TIE]
+    else:
+        hits = list(pool)  # a type alone: it must be one face
     return hits, pool
 
 
@@ -137,6 +169,22 @@ def copyable(faces, i, q=None):
         if isinstance(of, str) and of in (f.get("owners") or ()):
             tries.append({"side": w, "of": of})
         tries.append({"side": w, "largest": True})
+        for t in tries:
+            hits, _ = matches(faces, t)
+            if hits == [i]:
+                return t
+    else:
+        of = q.get("of") if isinstance(q, dict) else None
+        t0 = f.get("type")
+        tries = []
+        if t0 == "plane" and f.get("normal") is not None:
+            k = _len(f["normal"]) or 1.0
+            tries.append({"facing": _r([x / k for x in f["normal"]], 3)})
+        elif t0 in set(SURFACES.values()):
+            tries.append({"type": t0})
+            if isinstance(of, str) and of in (f.get("owners") or ()):
+                tries.append({"type": t0, "of": of})
+            tries.append({"type": t0, "largest": True})
         for t in tries:
             hits, _ = matches(faces, t)
             if hits == [i]:
@@ -162,6 +210,8 @@ def pick_words(faces, i, q):
     if not is_selector(q):
         return None
     side, of, largest = check(q)
+    if side is None:
+        return None  # facing and type: the hits are the faces said; no levels to name
     hits, pool = matches(faces, q)
     if i not in hits or len(pool) < 2:
         return None

@@ -168,7 +168,7 @@ class Picks(unittest.TestCase):
         cyl = facesel.entry(f, 11)
         self.assertNotIn("side", cyl)
         self.assertEqual(cyl["type"], "cylinder")
-        self.assertEqual(cyl["pick"], {"at": [17.0, 10.0, 15.0], "normal": [1.0, 0.0, 0.0]})
+        self.assertEqual(cyl["pick"], {"type": "cylinder"})  # 28 Nov ranking item 4: the one cylinder by its type
 
     def test_copyable_prefers_side_then_largest_then_at(self):
         f = Ties().two_bosses()
@@ -347,3 +347,25 @@ class Glue(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class FacingAndType(unittest.TestCase):
+    """28 Nov ranking item 4: faces that are not square to an axis."""
+    FACES = [{"center": [0, 0, 10], "normal": [0, 0, 1], "area": 100, "type": "plane"},
+             {"center": [5, 0, 5], "normal": [0.7071, 0, 0.7071], "area": 20, "type": "plane"},
+             {"center": [0, 0, 5], "normal": None, "area": 300, "type": "cylinder"},
+             {"center": [0, 0, 2], "normal": None, "area": 50, "type": "cylinder"}]
+
+    def test_facing_takes_a_tilted_flat_face(self):
+        self.assertEqual(facesel.select(self.FACES, {"facing": [1, 0, 1]}), 1)
+        self.assertEqual(facesel.copyable(self.FACES, 1), {"facing": [0.707, 0.0, 0.707]})
+
+    def test_type_must_be_one_face_or_largest(self):
+        with self.assertRaises(ToolError):
+            facesel.select(self.FACES, {"type": "cylinder"})
+        self.assertEqual(facesel.select(self.FACES, {"type": "cylinder", "largest": True}), 2)
+
+    def test_bad_forms(self):
+        for q in ({"side": "+z", "facing": [0, 0, 1]}, {"facing": [0, 0, 0]}, {"type": "cube"}):
+            with self.assertRaises(ToolError):
+                facesel.select(self.FACES, q)
