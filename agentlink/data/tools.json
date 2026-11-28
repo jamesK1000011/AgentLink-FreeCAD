@@ -15931,7 +15931,7 @@
       "means": "a face: { face: \"+z at z 5\" (its outward side), of (the feature whose face it is), sketchOrigin: [x, y, z] }; isCentre: the face was named by its centre"
      },
      "attachment": {
-      "means": "setBy { AttachmentOffset: why } when Agent Link wrote the offset; FreeCAD's own value is the identity"
+      "means": "setBy { AttachmentOffset: why } when Agent Link wrote the offset; FreeCAD's own value is the identity; supportType: FreeCAD's TypeId of what it hangs on"
      }
     },
     "refusalNotes": [
@@ -41702,6 +41702,9 @@
      },
      "moved": {
       "means": "the feature the sketch now comes after in the body: its support is built before it"
+     },
+     "attachment": {
+      "means": "what FreeCAD stores: AttachmentSupport, supportType (FreeCAD's TypeId of what it hangs on), MapMode, MapReversed, AttachmentOffset"
      }
     },
     "refusalNotes": [
@@ -41785,7 +41788,7 @@
     {"let": {"bad": "=broken(doc())"}},
     {"refuse": {"fmt": "That breaks {bad[0]['object']}: {bad[0]['error']} — nothing was kept. sketch_state reads the sketch as it is; a feature built on it needs its profile closed."}, "code": "failed", "when": "=bad"}
    ],
-   "answer": {"via": "finish", "with": ["sketch_attach", "$fields"], "late": true, "fields": {"axes": "=axes(world_pl(sk))", "...state": "=state(sk)", "...extra": "=extra"}}
+   "answer": {"via": "finish", "with": ["sketch_attach", "$fields"], "late": true, "fields": {"axes": "=axes(world_pl(sk))", "attachment": "=attachment(sk)", "...state": "=state(sk)", "...extra": "=extra"}}
   },
   "sketch_validate": {
    "group": "sketch",

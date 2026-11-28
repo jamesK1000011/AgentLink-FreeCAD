@@ -486,6 +486,7 @@ tests/test_local_client.py
 tests/test_local_fixes_1123.py
 tests/test_loft_findings.py
 tests/test_loft_spans.py
+tests/test_loop_limits_1128.py
 tests/test_material.py
 tests/test_mcp_contract.py
 tests/test_measure.py

@@ -289,3 +289,24 @@ def run_call(server, params):
     else:
         r = server.call({"name": parts[0]["tool"], "arguments": parts[0]["inputs"]})
     return with_notice(r, extra_notice(calls)) if len(calls) > 1 else r
+
+
+def off_limits(server, parts, first):
+    """The first value of a loop's passes that is off its input's limits, as
+    a refusal's words (which pass, which input); None when all are in. Only
+    values given as they are: a reference ($from) is read when its pass runs."""
+    from .chain import has_refs
+    from .protocol import ToolError as _TE, _limits
+
+    for p, part in enumerate(parts):
+        t = server.tools.get(part["tool"])
+        props = ((getattr(t, "schema", None) or {}).get("properties") or {}) if t is not None else {}
+        for k, v in (part.get("inputs") or {}).items():
+            spec = props.get(k)
+            if not isinstance(spec, dict) or has_refs(v) or isinstance(v, bool) or not isinstance(v, (int, float, list)):
+                continue
+            try:
+                _limits(f"calls.{first} pass {p} ({part['tool']}): input.{k}", spec, v, part["tool"], k)
+            except _TE as e:
+                return e.message.rstrip(".") + " (no pass of this loop runs)."
+    return None

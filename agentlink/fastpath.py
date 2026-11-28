@@ -942,6 +942,13 @@ def _run(server, session, steps, a):
             st.kind = err.get("kind")
             raise st
         run.answers[run.calls - 1] = {"ok": True, "tool": name, "answer": body, "size": len(r["content"][0]["text"])}
+        if isinstance(body, dict) and body.get("expectHeld") is False:
+            # A step's expect that does not hold stops the block, as in a batch (agentlink/expectkey.py).
+            miss = [x for x in body.get("expected") or [] if not x.get("holds")]
+            st = Stop(where, name, "expectNotHeld", f"{name}: expect did not hold: " + "; ".join(
+                f"{x.get('path')} wanted {json.dumps(x.get('wanted'))}, got {json.dumps(x.get('got'))}" for x in miss[:3]), body)
+            st.kind = None
+            raise st
         if name == "get" and isinstance(body, dict):
             # get's values are in the answer's values (a read of one value).
             what = args.get("what")

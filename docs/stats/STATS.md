@@ -275,7 +275,7 @@ Each token number is the estimated size of the `tools/list` answer: the tool nam
 | classic | ste | 24 | 30,091 | 8,597 |
 | classic | full | 24 | 42,266 | 12,076 |
 
-So with the default (static, ste), the tool list costs about 2,340 tokens for 6 tools. With every hub group turned on, the list has 422 tools, 509,899 characters and about 145,685 tokens (style full).
+So with the default (static, ste), the tool list costs about 2,340 tokens for 6 tools. With every hub group turned on, the list has 422 tools, 510,093 characters and about 145,741 tokens (style full).
 
 - static: only the base is listed (`session_state`, `batch`, `guide_read`, `tool_find`, `approve_file`, `approve_code`). The agent finds the other tools with `tool_find`.
 - classic: the lean groups are listed (`core`, `view`).

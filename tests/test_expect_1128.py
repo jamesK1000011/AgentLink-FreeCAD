@@ -80,6 +80,13 @@ class Calls(unittest.TestCase):
         self.assertNotIn("P21", got()["labelsRolled"])
         self.assertNotIn("P22", got()["labelsRolled"])
 
+    def test_a_fast_block_stops_at_a_check_that_does_not_hold(self):
+        f = got()["fast"]
+        self.assertTrue(f["isError"])
+        self.assertIn("expect did not hold: n wanted", f["body"]["error"]["message"])
+        self.assertIn("P42", got()["labelsFast"])
+        self.assertNotIn("P43", got()["labelsFast"])
+
     def test_a_bad_form_in_a_batch_refuses_that_call(self):
         b = got()["batchBad"]["body"]
         self.assertEqual(b["refused"]["call"], 0)

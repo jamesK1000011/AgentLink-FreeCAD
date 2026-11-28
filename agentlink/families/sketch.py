@@ -1596,14 +1596,20 @@ def attachment(sk, wrote=""):
     out = {}
     try:
         sup = getattr(sk, pc.support_prop(sk), None) or []
-        said = []
+        said, types = [], []
         for item in (sup if isinstance(sup, (list, tuple)) else [sup]):
             if isinstance(item, (list, tuple)) and len(item) == 2:
                 subs = [item[1]] if isinstance(item[1], str) else [str(x) for x in item[1] if x]
                 said.append(str(item[0].Label) + (": " + ", ".join(subs) if subs else ""))
+                types.append(str(getattr(item[0], "TypeId", "")))
             elif hasattr(item, "Label"):
                 said.append(str(item.Label))
+                types.append(str(getattr(item, "TypeId", "")))
         out[pc.support_prop(sk)] = said[0] if len(said) == 1 else said
+        if any(types):
+            # Ranking D16 (28 Nov): what it hangs on, by FreeCAD's type: App::Plane (an
+            # origin plane), PartDesign::Plane (a datum plane), or a feature (PartDesign::Pad …).
+            out["supportType"] = types[0] if len(types) == 1 else types
         out["MapMode"] = str(sk.MapMode)
         out["MapReversed"] = bool(getattr(sk, "MapReversed", False))
         ao = sk.AttachmentOffset

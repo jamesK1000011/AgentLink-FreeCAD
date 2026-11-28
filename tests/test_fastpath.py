@@ -375,6 +375,10 @@ def _child(case):
                                                                   {"tool": "probe_change", "n": 22, "expect": {"path": "n", "equals": 0}}]})
         out["labelsRolled"] = labels()
         out["batchBad"] = one("batch", {"calls": [{"tool": "probe_change", "n": 31, "expect": "n"}, {"tool": "probe_change", "n": 32}]})
+        out["fast"] = one("fast", {"calls": [{"tool": "probe_change", "n": 41, "what": ["n"]},
+                                             {"tool": "probe_change", "n": 42, "expect": {"path": "n", "equals": 0}},
+                                             {"tool": "probe_change", "n": 43}]})
+        out["labelsFast"] = labels()
     elif case == "flat":
         # One flat step everywhere (26 Nov): run, batch and fast take the same steps.
         calls = [{"tool": "probe_change", "n": 1}, {"tool": "probe_change", "n": 2}]

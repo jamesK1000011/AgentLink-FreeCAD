@@ -275,6 +275,7 @@
   "sketch_more": {
    "readers": [
     "V",
+    "attachment",
     "axes",
     "broken",
     "doc",

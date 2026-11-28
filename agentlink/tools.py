@@ -2607,6 +2607,12 @@ def build_server(session, name="freecad-agentlink", version="1.0.0", lean=None):
                 # 22 Nov: an echo of a failed call makes the same call again more likely).
                 bad_call(i, c.get("tool") if isinstance(c, dict) and isinstance(c.get("tool"), str) else None, "invalid_input", e.words)
                 continue
+            # A loop's values checked against the inputs' limits before its first
+            # pass runs (ranking item 54, 28 Nov): no loop stops half done on one.
+            off = _cs.off_limits(server, parts, len(fixed)) if len(parts) > 1 else None
+            if off:
+                bad_call(len(fixed), parts[0]["tool"], "invalid_input", off)
+                continue
             for part in parts:
                 i = len(fixed)
                 one = {"tool": part["tool"], "arguments": part["inputs"]}
