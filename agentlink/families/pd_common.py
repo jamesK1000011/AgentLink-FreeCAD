@@ -798,6 +798,58 @@ def _mark_of(shape, descs, of, body=None, names=()):
     return facesel.with_owner(descs, owned, of)
 
 
+def extrude_direction(feat):
+    """A pad's or pocket's FreeCAD Direction as an axis word, and its
+    Reversed: { along: "+Z", reversed: false }. FreeCAD's
+    FeatureExtrude::computeDirection writes Direction; buildExtrusion turns
+    the extrusion the other way when Reversed is true. None for other
+    features or when not read."""
+    from .. import orient
+
+    try:
+        if str(getattr(feat, "TypeId", "")) not in ("PartDesign::Pad", "PartDesign::Pocket"):
+            return None
+        d = feat.Direction
+        return {"along": orient.axis_word((d.x, d.y, d.z)), "reversed": bool(feat.Reversed)}
+    except Exception:  # noqa: BLE001 - a reading only
+        return None
+
+
+MADE_FACES = 8  # the made faces an answer gives, largest first
+MADE_SHAPE_FACES = 2000  # past this many faces on the feature's shape, not worked out
+
+
+def made_faces(feat):
+    """The flat faces a feature made that its shape keeps (ranking item 10,
+    28 Nov): those of its Shape that lie on its AddSubShape, as
+    { face: "Pad.Face7", normal: "+Z", offset, area, at }, largest first, at
+    most MADE_FACES. offset is the plane's distance from the world origin
+    along normal. Returns (faces, leftOut, notRead)."""
+    from .. import orient
+
+    try:
+        shape = feat.Shape
+        if shape is None or shape.isNull() or not getattr(feat, "AddSubShape", None) or feat.AddSubShape.isNull():
+            return [], 0, None
+        if len(shape.Faces) > MADE_SHAPE_FACES:
+            return [], 0, {"reason": "limit", "faces": len(shape.Faces), "limit": MADE_SHAPE_FACES}
+        descs = _mark_of(shape, face_descs(shape), feat.Name, body=None, names=())
+    except ToolError:
+        return [], 0, None
+    except Exception:  # noqa: BLE001 - a reading only
+        return [], 0, {"reason": "notRead"}
+    rows = []
+    for i, d in enumerate(descs):
+        if feat.Name not in (d.get("owners") or ()) or d.get("type") != "plane" or not d.get("normal"):
+            continue
+        n, at = d["normal"], d["at"]
+        rows.append({"face": f"{feat.Label}.Face{i + 1}", "normal": orient.axis_word(tuple(n)),
+                     "offset": round(sum(a * b for a, b in zip(n, at)), 3) + 0.0, "area": round(d["area"], 2) + 0.0,
+                     "at": [round(c, 3) + 0.0 for c in d["center"]]})
+    rows.sort(key=lambda r: -r["area"])
+    return rows[:MADE_FACES], max(0, len(rows) - MADE_FACES), None
+
+
 def _by_selector(shape, q, body=None, names=()):
     """(index, descs) of the one face a selector names on the shape."""
     descs = face_descs(shape)
@@ -1182,6 +1234,17 @@ def settle(session, body, feat, tool, before=None, must_change=None, hint="", se
                 head = {k: out[k] for k in ("feature", "type") if k in out}
                 out = {**head, "where": out["where"], **{k: v for k, v in out.items() if k not in head and k != "where"}}
     out = with_changed(session, body, out, before)
+    if feat is not None:
+        made, left, unread = made_faces(feat)
+        if made:
+            out["made"] = made
+        if left:
+            out["madeLeftOut"] = left
+        if unread:
+            out["madeNotRead"] = unread
+        ext = extrude_direction(feat)
+        if ext:
+            out["direction"] = ext
     rec = result_line(feat, body, tool, out.get("volumeChange"), keep, seen)
     note = geo.box_note(body.Shape) if "box" in out else ""
     if note:

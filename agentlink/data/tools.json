@@ -11848,7 +11848,8 @@
      "Faces and edges get new numbers",
      "A feature that changes no volume answers volumeChange 0",
      "A dress-up whose shape FreeCAD's check says is not valid answers valid: false. Where the volume changed is the where record.",
-     "In normalSpan, 0 is the sketch plane, and + is the way the normal points"
+     "In normalSpan, 0 is the sketch plane, and + is the way the normal points",
+     "With reversed true, the extrusion goes against direction.along"
     ],
     "returns": {
      "result": {
@@ -11952,6 +11953,13 @@
      },
      "validNotChecked": {
       "means": "{ faces, limit }: the validity check was not run, the body has more faces than the limit"
+     },
+     "made": {
+      "means": "the flat faces the feature made, largest first (8 at most): { face, normal, offset, area, at }; madeLeftOut counts the rest",
+      "unit": "mm"
+     },
+     "direction": {
+      "means": "FreeCAD's Direction of the extrusion as an axis word, and reversed: { along, reversed }"
      }
     },
     "refusalNotes": [
@@ -12138,7 +12146,8 @@
      "The pocket starts on its sketch's plane and goes into the body, against the sketch's normal",
      "A cut that splits the body leaves 2 solids",
      "Its AllowCompound allows this, and health says so",
-     "In normalSpan, 0 is the sketch plane, and + is the way the normal points"
+     "In normalSpan, 0 is the sketch plane, and + is the way the normal points",
+     "With reversed true, the extrusion goes against direction.along"
     ],
     "returns": {
      "result": {
@@ -12242,6 +12251,13 @@
      },
      "validNotChecked": {
       "means": "{ faces, limit }: the validity check was not run, the body has more faces than the limit"
+     },
+     "made": {
+      "means": "the flat faces the feature made, largest first (8 at most): { face, normal, offset, area, at }; madeLeftOut counts the rest",
+      "unit": "mm"
+     },
+     "direction": {
+      "means": "FreeCAD's Direction of the extrusion as an axis word, and reversed: { along, reversed }"
      }
     },
     "refusalNotes": [
@@ -12475,6 +12491,10 @@
      "axisWorld": {
       "means": "the axis in the world: along (FreeCAD's Axis) and at (a point on it)",
       "unit": "mm"
+     },
+     "made": {
+      "means": "the flat faces the feature made, largest first (8 at most): { face, normal, offset, area, at }; madeLeftOut counts the rest",
+      "unit": "mm"
      }
     },
     "refusalNotes": [
@@ -12658,6 +12678,10 @@
      },
      "axisWorld": {
       "means": "the axis in the world: along (FreeCAD's Axis) and at (a point on it)",
+      "unit": "mm"
+     },
+     "made": {
+      "means": "the flat faces the feature made, largest first (8 at most): { face, normal, offset, area, at }; madeLeftOut counts the rest",
       "unit": "mm"
      }
     },
@@ -12977,6 +13001,10 @@
      },
      "circles": {
       "means": "{ diameters, holeDiameter }: the sketch circles the hole follows"
+     },
+     "made": {
+      "means": "the flat faces the feature made, largest first (8 at most): { face, normal, offset, area, at }; madeLeftOut counts the rest",
+      "unit": "mm"
      }
     },
     "refusalNotes": [
@@ -13216,6 +13244,10 @@
      },
      "health": {
       "means": "health of the body"
+     },
+     "made": {
+      "means": "the flat faces the feature made, largest first (8 at most): { face, normal, offset, area, at }; madeLeftOut counts the rest",
+      "unit": "mm"
      }
     },
     "refusalNotes": [
@@ -13377,6 +13409,10 @@
      },
      "on": {
       "means": "each edge given: { edge, kind (line | circle | arc), along (a line) or about (a circle or arc) as an axis name or [x, y, z], radius (mm), length (mm), mid [x, y, z] (mm), side (outside | inside) }"
+     },
+     "made": {
+      "means": "the flat faces the feature made, largest first (8 at most): { face, normal, offset, area, at }; madeLeftOut counts the rest",
+      "unit": "mm"
      }
     },
     "refusalNotes": [
@@ -13579,6 +13615,10 @@
      },
      "health": {
       "means": "health of the shape"
+     },
+     "made": {
+      "means": "the flat faces the feature made, largest first (8 at most): { face, normal, offset, area, at }; madeLeftOut counts the rest",
+      "unit": "mm"
      }
     },
     "refusalNotes": [
@@ -13756,6 +13796,10 @@
      },
      "health": {
       "means": "Health of the body"
+     },
+     "made": {
+      "means": "the flat faces the feature made, largest first (8 at most): { face, normal, offset, area, at }; madeLeftOut counts the rest",
+      "unit": "mm"
      }
     },
     "refusalNotes": [
@@ -13937,6 +13981,10 @@
      },
      "repeated": {
       "means": "{ transformMode } for Transform body, or { features: [names] } for the features repeated"
+     },
+     "made": {
+      "means": "the flat faces the feature made, largest first (8 at most): { face, normal, offset, area, at }; madeLeftOut counts the rest",
+      "unit": "mm"
      }
     },
     "refusalNotes": [
@@ -14166,6 +14214,10 @@
      },
      "repeated": {
       "means": "{ transformMode } for Transform body, or { features: [names] } for the features repeated"
+     },
+     "made": {
+      "means": "the flat faces the feature made, largest first (8 at most): { face, normal, offset, area, at }; madeLeftOut counts the rest",
+      "unit": "mm"
      }
     },
     "refusalNotes": [
@@ -14388,6 +14440,10 @@
      },
      "repeated": {
       "means": "{ transformMode } for Transform body, or { features: [names] } for the features repeated"
+     },
+     "made": {
+      "means": "the flat faces the feature made, largest first (8 at most): { face, normal, offset, area, at }; madeLeftOut counts the rest",
+      "unit": "mm"
      }
     },
     "refusalNotes": [
@@ -14594,6 +14650,10 @@
      },
      "health": {
       "means": "health of the body"
+     },
+     "made": {
+      "means": "the flat faces the feature made, largest first (8 at most): { face, normal, offset, area, at }; madeLeftOut counts the rest",
+      "unit": "mm"
      }
     },
     "refusalNotes": [
@@ -14822,6 +14882,10 @@
      },
      "held": {
       "means": "{ placed: squareToPathStart } or { attachedTo, mapMode }: how the tube's profile sits at the path start"
+     },
+     "made": {
+      "means": "the flat faces the feature made, largest first (8 at most): { face, normal, offset, area, at }; madeLeftOut counts the rest",
+      "unit": "mm"
      }
     },
     "refusalNotes": [
@@ -15091,6 +15155,10 @@
     "returns": {
      "refsFound": {
       "means": "the fillets found again"
+     },
+     "made": {
+      "means": "the flat faces the feature made, largest first (8 at most): { face, normal, offset, area, at }; madeLeftOut counts the rest",
+      "unit": "mm"
      }
     },
     "refusalNotes": [
@@ -39488,7 +39556,13 @@
      "X, Y and Z are the body's axes; rotate turns them",
      "A primitive has no constraints to the rest",
      "The answer is the same as pd_pad"
-    ]
+    ],
+    "returns": {
+     "made": {
+      "means": "the flat faces the feature made, largest first (8 at most): { face, normal, offset, area, at }; madeLeftOut counts the rest",
+      "unit": "mm"
+     }
+    }
    },
    "inputSchema": {
     "type": "object",
@@ -39875,6 +39949,10 @@
     "returns": {
      "helix": {
       "means": "Added to the answer"
+     },
+     "made": {
+      "means": "the flat faces the feature made, largest first (8 at most): { face, normal, offset, area, at }; madeLeftOut counts the rest",
+      "unit": "mm"
      }
     }
    },
@@ -40004,7 +40082,13 @@
      "The steps stay in the body (feature_list: stepOf) and go with it",
      "As FreeCAD's own command does, the tool hides the steps and lists them after the MultiTransform",
      "The MultiTransform is the tip and the one shown"
-    ]
+    ],
+    "returns": {
+     "made": {
+      "means": "the flat faces the feature made, largest first (8 at most): { face, normal, offset, area, at }; madeLeftOut counts the rest",
+      "unit": "mm"
+     }
+    }
    },
    "inputSchema": {
     "type": "object",
@@ -40452,7 +40536,13 @@
     },
     "effects": [
      "The tool bodies move inside the boolean, stay editable, and the boolean follows them"
-    ]
+    ],
+    "returns": {
+     "made": {
+      "means": "the flat faces the feature made, largest first (8 at most): { face, normal, offset, area, at }; madeLeftOut counts the rest",
+      "unit": "mm"
+     }
+    }
    },
    "inputSchema": {
     "type": "object",
