@@ -279,7 +279,7 @@ def read_addon(folder):
                 continue
             seen.add(cmd)
             cmds.append({"command": cmd, "menu": clean(res.get("MenuText", ""), 80), "tip": clean(res.get("ToolTip", ""), 300), "file": rel,
-                         "class": cls})
+                         "class": cls, "line": n.lineno})
             if not res:
                 unread.append({"file": rel, "line": n.lineno, "command": cmd, "reason": "noGetResources", "class": cls})
     package = None
@@ -289,6 +289,242 @@ def read_addon(folder):
             if any(c["file"].startswith(d + os.sep) for c in cmds) or package is None:
                 package = d
     return {"folder": folder, "name": name, "package": package, "licence": licence, "workbench": workbench, "commands": cmds, "unread": unread}
+
+
+# ---- v2: the add-on's declared facts (28 Nov, ranking item 5) ------------------------------
+#
+# Only what the files declare: each addProperty (type, name, group,
+# tooltip), the values an enumeration is given, a constraint tuple
+# (default, min, max, step), a constant default, and each spin box and
+# combo box of a Qt Designer .ui file (minimum, maximum, value, suffix,
+# unit, items). Each with its file and line. Nothing is run. The meaning
+# of a value is the add-on's own tooltip: a draft the agent checks against
+# a cited source or a measured run before a person's review.
+
+# FreeCAD keeps these property types in mm and deg (App/PropertyUnits.cpp).
+PROPERTY_UNITS = {"App::PropertyLength": "mm", "App::PropertyDistance": "mm", "App::PropertyAngle": "deg"}
+CONSTRAINT_TYPES = ("App::PropertyIntegerConstraint", "App::PropertyFloatConstraint", "App::PropertyQuantityConstraint",
+                    "App::PropertyPercent")
+SPIN_CLASSES = ("QSpinBox", "QDoubleSpinBox", "Gui::QuantitySpinBox", "Gui::IntSpinBox", "Gui::DoubleSpinBox", "Gui::UIntSpinBox",
+                "Gui::PrefSpinBox", "Gui::PrefDoubleSpinBox", "Gui::PrefQuantitySpinBox", "Gui::PrefUnitSpinBox", "QComboBox",
+                "Gui::PrefComboBox", "QCheckBox", "Gui::PrefCheckBox")
+UI_PROPS = ("minimum", "maximum", "value", "suffix", "singleStep", "decimals", "unit", "rawValue", "quantity", "prefEntry", "prefPath",
+            "checked", "toolTip")
+MAX_UI_FILES = 100
+MAX_PROPERTIES = 2000
+
+
+def _num_const(n):
+    if isinstance(n, ast.Constant) and isinstance(n.value, (int, float)) and not isinstance(n.value, bool):
+        return n.value
+    if isinstance(n, ast.UnaryOp) and isinstance(n.op, ast.USub):
+        v = _num_const(n.operand)
+        return -v if v is not None else None
+    return None
+
+
+def _const(n):
+    """A constant number, text or bool; None for anything else."""
+    v = _num_const(n)
+    if v is not None:
+        return v
+    if isinstance(n, ast.Constant) and isinstance(n.value, (str, bool)):
+        return n.value
+    return None
+
+
+def _owner_classes(tree):
+    """{ id(node): class name } for every node inside a class."""
+    own = {}
+    for c in ast.walk(tree):
+        if isinstance(c, ast.ClassDef):
+            for n in ast.walk(c):
+                own.setdefault(id(n), c.name)
+    return own
+
+
+def read_properties(rel, tree, consts):
+    """The properties a file declares: [{ class, name, type, group, tip,
+    file, line, values?, default?, min?, max?, step?, unit? }]."""
+    own = _owner_classes(tree)
+    props, by = [], {}
+    for n in ast.walk(tree):
+        if not (isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute) and n.func.attr == "addProperty" and n.args):
+            continue
+        typ = _str(n.args[0], consts)
+        name = _str(n.args[1], consts) if len(n.args) > 1 else None
+        if not typ or not name or not re.match(r"^[A-Za-z_][A-Za-z0-9_]{0,79}$", name):
+            continue
+        group = _str(n.args[2], consts) if len(n.args) > 2 else None
+        tip = _str(n.args[3], consts) if len(n.args) > 3 else None
+        for k in n.keywords:
+            if k.arg == "doc" and tip is None:
+                tip = _str(k.value, consts)
+            if k.arg == "group" and group is None:
+                group = _str(k.value, consts)
+        rec = {"class": own.get(id(n)), "name": name, "type": clean(typ, 80), "group": clean(group or "", 80), "tip": clean(tip or "", 300),
+               "file": rel, "line": n.lineno}
+        if typ in PROPERTY_UNITS:
+            rec["unit"] = PROPERTY_UNITS[typ]
+        props.append(rec)
+        by.setdefault((rec["class"], name), rec)
+    # What the same class sets the property to: obj.Name = [..] (an enumeration's values),
+    # (default, min, max, step) for a constraint, or a constant (its default).
+    for n in ast.walk(tree):
+        if not (isinstance(n, ast.Assign) and len(n.targets) == 1 and isinstance(n.targets[0], ast.Attribute)):
+            continue
+        rec = by.get((own.get(id(n)), n.targets[0].attr))
+        if rec is None:
+            continue
+        v = n.value
+        where = {"file": rel, "line": n.lineno}
+        if rec["type"] == "App::PropertyEnumeration" and isinstance(v, (ast.List, ast.Tuple)):
+            vals = [_str(x, consts) for x in v.elts]
+            if vals and all(isinstance(x, str) for x in vals) and "values" not in rec:
+                rec["values"] = [clean(x, 80) for x in vals[:60]]
+                rec["valuesAt"] = where
+        elif rec["type"] in CONSTRAINT_TYPES and isinstance(v, ast.Tuple) and len(v.elts) == 4:
+            nums = [_num_const(x) for x in v.elts]
+            if all(x is not None for x in nums) and "min" not in rec:
+                rec.update({"default": nums[0], "min": nums[1], "max": nums[2], "step": nums[3], "limitsAt": where})
+        elif "default" not in rec and _const(v) is not None:
+            rec["default"] = _const(v)
+            rec["defaultAt"] = where
+    return props
+
+
+def ui_files(folder):
+    out = []
+    for root, dirs, files in os.walk(folder):
+        dirs[:] = sorted(d for d in dirs if d not in SKIP_DIRS and not d.startswith("."))
+        for f in sorted(files):
+            if f.endswith(".ui"):
+                p = os.path.join(root, f)
+                if os.path.islink(p) or not _inside(p, folder):
+                    continue
+                out.append(p)
+                if len(out) >= MAX_UI_FILES:
+                    return out
+    return out
+
+
+def read_ui(path, rel):
+    """The spin boxes, combo boxes and check boxes of a Qt Designer .ui file:
+    [{ widget, class, file, line, minimum?, maximum?, value?, suffix?, unit?,
+    items?, ... }]. A file with a DOCTYPE or an ENTITY is not read."""
+    import xml.parsers.expat
+
+    with open(path, "rb") as f:
+        data = f.read(MAX_FILE_BYTES + 1)
+    if len(data) > MAX_FILE_BYTES:
+        return None, "tooLarge"
+    if b"<!DOCTYPE" in data or b"<!ENTITY" in data:
+        return None, "doctype"
+    widgets, stack, prop, text = [], [], [], []
+    p = xml.parsers.expat.ParserCreate()
+
+    def start(tag, at):
+        if tag == "widget":
+            w = {"widget": at.get("name"), "class": at.get("class"), "file": rel, "line": p.CurrentLineNumber}
+            stack.append(w)
+        elif tag == "property":
+            prop.append((at.get("name"), len(stack)))
+            text.clear()
+        elif tag == "item":
+            # A combo box's own item, or a layout's: told apart by the widget depth.
+            prop.append(("item", len(stack)))
+            text.clear()
+
+    def end(tag):
+        if tag == "widget":
+            w = stack.pop()
+            if w.get("class") in SPIN_CLASSES:
+                widgets.append(w)
+        elif tag == "item":
+            if prop:
+                prop.pop()
+        elif tag == "property":
+            name = prop.pop()[0] if prop else None
+            val = "".join(text).strip()
+            text.clear()
+            if not stack or name is None:
+                return
+            w = stack[-1]
+            if prop and prop[-1] == ("item", len(stack)):
+                if name == "text":
+                    w.setdefault("items", []).append(clean(val, 80))
+                return
+            if name in UI_PROPS and val:
+                try:
+                    num = float(val)
+                    w[name] = int(num) if num == int(num) and "." not in val else num
+                except ValueError:
+                    w[name] = clean(val, 120)
+
+    def chars(d):
+        text.append(d)
+
+    p.StartElementHandler, p.EndElementHandler, p.CharacterDataHandler = start, end, chars
+    try:
+        p.Parse(data, True)
+    except xml.parsers.expat.ExpatError as e:
+        return None, f"xml: {e}"
+    return widgets, None
+
+
+def declared_cards(props):
+    """The properties as draft card records, by class: { class: { file,
+    inputNotes: { name: { means, unit, default, min, max, values, type,
+    group, source } } } }. means is the add-on's own tooltip."""
+    out = {}
+    for r in props:
+        c = out.setdefault(r["class"] or "(module)", {"file": r["file"], "inputNotes": {}})
+        note = {"means": r["tip"]} if r["tip"] else {}
+        for k in ("unit", "default", "min", "max", "values"):
+            if k in r:
+                note[k] = r[k]
+        note.update({"type": r["type"], "group": r["group"], "source": f"{r['file']}:{r['line']}"})
+        c["inputNotes"].setdefault(r["name"], note)
+    return out
+
+
+def read_declared(folder):
+    """v2: every property, enumeration, constraint and .ui widget the add-on
+    declares, with its file and line: { properties, cards, panels, unread }."""
+    folder = os.path.realpath(os.path.expanduser(str(folder)))
+    props, unread = [], []
+    for p in py_files(folder):
+        rel = os.path.relpath(p, folder)
+        if os.path.getsize(p) > MAX_FILE_BYTES:
+            continue
+        with open(p, encoding="utf-8", errors="replace") as f:
+            src = f.read()
+        if "addProperty" not in src:
+            continue
+        try:
+            tree = ast.parse(src)
+        except SyntaxError:
+            continue  # read_addon names it
+        consts = {}
+        for n in tree.body:
+            if isinstance(n, ast.Assign) and len(n.targets) == 1 and isinstance(n.targets[0], ast.Name) and isinstance(n.value, ast.Constant) \
+                    and isinstance(n.value.value, str):
+                consts[n.targets[0].id] = n.value.value
+        props.extend(read_properties(rel, tree, consts))
+        if len(props) >= MAX_PROPERTIES:
+            unread.append({"file": rel, "reason": "tooManyProperties", "limit": MAX_PROPERTIES})
+            props = props[:MAX_PROPERTIES]
+            break
+    panels = []
+    for p in ui_files(folder):
+        rel = os.path.relpath(p, folder)
+        got, why = read_ui(p, rel)
+        if got is None:
+            unread.append({"file": rel, "reason": "uiNotRead", "why": why})
+            continue
+        if got:
+            panels.append({"file": rel, "widgets": got})
+    return {"properties": props, "cards": declared_cards(props), "panels": panels, "unread": unread}
 
 
 def hub_tool_names():
@@ -569,12 +805,20 @@ Commands found: {n}. Items not read: {u}.
 - `hook/data/tools.json`: one draft tool for each command.
 - `tests/test_port.py`: the checks. `scripts/ste_lint.py`: the lint.
 - `cookbook.json`: a draft cookbook with one command recipe a command.
+- `declared.json`: what the add-on's files declare, each with its file and
+  line: its commands; each property (type, group, tooltip, default, the
+  limits of a constraint, an enumeration's values, the unit FreeCAD keeps)
+  as draft card records by class; each spin box and combo box of its .ui
+  panels (minimum, maximum, value, suffix, unit, items).
 
 ## Next steps
 
 1. Read the porting guide: `guide_read {{ topic: "porting" }}`.
 2. Read each draft description. Make it say what the tool does and when to use it.
 3. Give each tool its real arguments in `inputSchema` and in `api.py`.
+   `declared.json` has the properties and panel limits to start from. A
+   tooltip is the add-on's own words: check each meaning against a cited
+   source, or a run on a copy the person allows, before it ships.
 4. Set `changes` to false for each tool that only reads.
 5. Run `python3 scripts/ste_lint.py` and `python3 -m unittest discover -s tests`.
 6. Copy the `hook/` files into the add-on's package.
@@ -603,6 +847,10 @@ def _unread_line(u):
         return f"{where}: {u.get('command')}: no GetResources found for {u.get('class')}; its words are left empty"
     if r == "cmdRunRefuses":
         return f"{u.get('command')}: not drafted — cmd_run refuses it ({u.get('refusal')})"
+    if r == "uiNotRead":
+        return f"{where}: a .ui file, not read ({u.get('why')})"
+    if r == "tooManyProperties":
+        return f"{where}: more than {u.get('limit')} properties; the rest are not read"
     return str(u)
 
 
@@ -624,6 +872,12 @@ def scaffold(addon_folder, name=None, out_root=None, overwrite=False, taken=None
                                    "Read the porting guide and write the tool data by hand.")
     date = date or datetime.date.today().isoformat()
     group, tools = plan(info, taken=hub_tool_names() | set(taken or ()))
+    declared = read_declared(info["folder"])
+    declared_doc = {"about": f"What {clean(info['name'], 80)}'s files declare, read as text by port_scaffold on {date}. "
+                             "Each fact has its file and line. means is the add-on's own tooltip: a draft to check against a cited "
+                             "source or a measured run before a person's review.",
+                    "commands": [{k: c.get(k) for k in ("command", "menu", "tip", "file", "line", "class")} for c in info["commands"]],
+                    **declared}
     commands = {t["tool"]: t["command"] for t in tools}
     lic = info.get("licence") or "LGPL-2.1-or-later"
     if not re.match(r"^[A-Za-z0-9.+ ()-]{1,60}$", lic):
@@ -631,8 +885,8 @@ def scaffold(addon_folder, name=None, out_root=None, overwrite=False, taken=None
     area = clean(info["name"], 40) or group
     wbs = {group + "_": info["workbench"]} if info.get("workbench") else {}
     files = {
-        "README.md": README.format(name=clean(info["name"], 80), date=date, folder=_tilde(info["folder"]), n=len(tools), u=len(info["unread"]), group=group,
-                                   port=port, unread="\n".join(f"- {_unread_line(x)}" for x in info["unread"]) or "Nothing."),
+        "README.md": README.format(name=clean(info["name"], 80), date=date, folder=_tilde(info["folder"]), n=len(tools), u=len(info["unread"]) + len(declared["unread"]), group=group,
+                                   port=port, unread="\n".join(f"- {_unread_line(x)}" for x in info["unread"] + declared["unread"]) or "Nothing."),
         os.path.join("hook", "agentlink_families.py"): HOOK.format(licence=lic, date=date, group=group),
         os.path.join("hook", f"fam_{group}.py"): FAMILY.format(licence=lic, group=group, info=f"{area}: its commands as tools (a draft port).",
                                                               workbenches=wbs, commands=commands, area=area),
@@ -641,6 +895,7 @@ def scaffold(addon_folder, name=None, out_root=None, overwrite=False, taken=None
         os.path.join("tests", "test_port.py"): TEST.format(licence=lic),
         os.path.join("scripts", "ste_lint.py"): LINT.format(licence=lic),
         "cookbook.json": json.dumps(cookbook_json(info, port, tools, date), indent=1, ensure_ascii=False) + "\n",
+        "declared.json": json.dumps(declared_doc, indent=1, ensure_ascii=False) + "\n",
     }
     for rel, text in files.items():
         p = os.path.join(out, rel)
@@ -651,7 +906,9 @@ def scaffold(addon_folder, name=None, out_root=None, overwrite=False, taken=None
             f.write(text)
     return {"port": port, "folder": _tilde(out), "addon": clean(info["name"], 80), "group": group, "package": info["package"],
             "workbench": info["workbench"], "tools": [{"tool": t["tool"], "command": t["command"]} for t in tools],
-            "unread": info["unread"][:20], "files": sorted(f.replace(os.sep, "/") for f in files)}
+            "unread": (info["unread"] + declared["unread"])[:20], "files": sorted(f.replace(os.sep, "/") for f in files),
+            "declared": {"properties": len(declared["properties"]), "classes": len(declared["cards"]), "panels": len(declared["panels"]),
+                         "widgets": sum(len(x["widgets"]) for x in declared["panels"])}}
 
 
 def main(argv):
