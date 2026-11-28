@@ -248,7 +248,7 @@ class Stubbed(unittest.TestCase):
         self.assertNotIn("statusBar", h)
 
     def test_no_document_and_a_failed_check_are_not_read_records(self):
-        self.assertEqual(health.check(Session(None), Feature, health.mark(Session(Doc()))), {"notRead": "no document", "fault": False})
+        self.assertEqual(health.check(Session(None), Feature, health.mark(Session(Doc()))), {"notRead": "noDocument", "fault": False})
         s = Session(Doc())
         m = health.mark(s)
         was = health.check
@@ -258,7 +258,8 @@ class Stubbed(unittest.TestCase):
         finally:
             health.check = was
             health.drop(m)
-        self.assertTrue(out["health"]["notRead"].startswith("the health check did not run (ZeroDivisionError"))
+        self.assertEqual(out["health"]["notRead"], "checkFailed")
+        self.assertTrue(out["health"]["error"].startswith("ZeroDivisionError"))
         self.assertIs(out["health"]["fault"], True)
         self.assertTrue(health.fault_in(out["health"]))
 
@@ -309,7 +310,7 @@ class NothingNew(unittest.TestCase):
             {"recompute": "ok", "fault": True, "sketches": [{"sketch": "S", "conflicting": [1]}]},
             {"recompute": "ok", "fault": True, "shapes": [{"object": "B", "valid": False, "closed": True, "solids": 1}]},
             {"recompute": "ok", "fault": True, "window": {"dialog": "Missing link"}},
-            {"notRead": "no document", "fault": False},
+            {"notRead": "noDocument", "fault": False},
         ]
         for h in faults:
             for _ in range(3):
@@ -344,7 +345,7 @@ class Readers(unittest.TestCase):
         self.assertTrue(selectwhat.health_has_fault({"recompute": {"failing": [{"object": "Pad", "error": "x"}]}, "fault": True}))
         self.assertTrue(selectwhat.health_has_fault({"recompute": {"notRecomputed": ["Pad"]}, "fault": False}))
         self.assertTrue(selectwhat.health_has_fault({"recompute": "ok", "window": {"taskPanel": ["Error x"]}}))
-        self.assertTrue(selectwhat.health_has_fault({"notRead": "no document", "fault": False}))
+        self.assertTrue(selectwhat.health_has_fault({"notRead": "noDocument", "fault": False}))
         self.assertTrue(selectwhat.health_has_fault({"recompute": "ok", "fault": True}))
         health._last["fault"] = True  # the last check read a fault
         self.assertTrue(selectwhat.health_has_fault(CLEAN))

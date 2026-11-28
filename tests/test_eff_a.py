@@ -66,7 +66,7 @@ class Pictures(unittest.TestCase):
     def test_window_width(self):
         w = entries()["window_snapshot"]
         # the input's own meaning moved into it on 28 Nov: type and description
-        self.assertEqual({k: v for k, v in w["inputSchema"]["properties"]["width"].items() if k != "description"}, {"type": "integer"})
+        self.assertEqual({k: v for k, v in w["inputSchema"]["properties"]["width"].items() if k != "description"}, {"type": "integer", "minimum": 16, "maximum": 8192})
         steps = json.dumps(w["steps"])
         self.assertIn("width: 16 to 8192 px.", steps)
         self.assertIn("scaled(pix, a.width)", steps)

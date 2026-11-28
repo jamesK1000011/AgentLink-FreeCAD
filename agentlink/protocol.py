@@ -946,7 +946,7 @@ def check_input(schema, args, tool=None):
         spec = props.get(k)
         if isinstance(spec, dict) and v is not None:
             number_goes(k, spec, v, props, args)
-            args[k] = _typed(f"input.{k}", spec, v)
+            args[k] = _typed(f"input.{k}", spec, v, tool, k)
     return read_as
 
 
@@ -984,8 +984,100 @@ def _form(spec):
     return ""
 
 
-def _typed(where, spec, v):
-    """A value checked against its field's type and enum — and coerced where
+LIMIT_KEYS = ("minimum", "maximum", "exclusiveMinimum", "exclusiveMaximum", "multipleOf", "minItems", "maxItems")
+
+
+def _num(x):
+    return isinstance(x, (int, float)) and not isinstance(x, bool)
+
+
+def _g(x):
+    """A number in a limit's words: 2000000, not 2e+06."""
+    return str(int(x)) if float(x).is_integer() else f"{x:.10g}"
+
+
+def limit_words(spec, unit=None):
+    """The limits of one input's schema in words (28 Nov: input limits live in
+    the JSON Schema, in one place): "over 0 up to 50 mm", "3 to 720",
+    "0 or more", "under 5", "a multiple of 0.5", "1 to 6 items". None when
+    the schema has none of them."""
+    u = f" {unit}" if unit else ""
+    g = lambda k: spec.get(k) if _num(spec.get(k)) else None  # noqa: E731
+    lo, lo_x, hi, hi_x = g("minimum"), g("exclusiveMinimum"), g("maximum"), g("exclusiveMaximum")
+    parts = []
+    if lo is not None and hi is not None and lo_x is None and hi_x is None:
+        parts.append(f"{_g(lo)} to {_g(hi)}")
+    else:
+        # the tighter of an inclusive and an exclusive limit on one side is
+        # shown; both are enforced
+        lows = [f"over {_g(lo_x)}"] if lo_x is not None else []
+        if lo is not None:
+            lows.append(f"{_g(lo)} or more")
+        highs = [f"under {_g(hi_x)}"] if hi_x is not None else []
+        if hi is not None:
+            highs.append(f"up to {_g(hi)}")
+        parts.append(" ".join(lows + highs))
+    parts = [p + u if p else p for p in parts]  # the unit once, after the range
+    if _num(spec.get("multipleOf")):
+        parts.append(f"a multiple of {_g(spec['multipleOf'])}{u}")
+    n_lo, n_hi = g("minItems"), g("maxItems")
+    if n_lo is not None and n_hi is not None:
+        parts.append(f"{_g(n_lo)} to {_g(n_hi)} items")
+    elif n_lo is not None:
+        parts.append(f"{_g(n_lo)} or more items")
+    elif n_hi is not None:
+        parts.append(f"up to {_g(n_hi)} items")
+    parts = [p for p in parts if p]
+    return ", ".join(parts) or None
+
+
+def _off_limit(spec, v):
+    """Whether the value v is outside a limit of the schema spec (numbers by
+    the number limits, lists by the item limits)."""
+    if _num(v):
+        for k, bad in (("minimum", lambda x: v < x), ("maximum", lambda x: v > x),
+                       ("exclusiveMinimum", lambda x: v <= x), ("exclusiveMaximum", lambda x: v >= x)):
+            if _num(spec.get(k)) and bad(spec[k]):
+                return True
+        m = spec.get("multipleOf")
+        if _num(m) and m > 0:
+            q = v / m
+            if abs(q - round(q)) > 1e-9 * max(1.0, abs(q)):
+                return True
+    elif isinstance(v, list):
+        if _num(spec.get("minItems")) and len(v) < spec["minItems"]:
+            return True
+        if _num(spec.get("maxItems")) and len(v) > spec["maxItems"]:
+            return True
+    return False
+
+
+def _limits(where, spec, v, tool=None, key=None):
+    """A value checked against the limits of its field's schema (minimum,
+    maximum, exclusiveMinimum, exclusiveMaximum, multipleOf; minItems and
+    maxItems of a list), and, for a list, each item against the limits of
+    the items schema: input.size: over 0 up to 50 mm — not 80 mm."""
+    if any(k in spec for k in LIMIT_KEYS) and _off_limit(spec, v):
+        unit = None
+        if tool and key:
+            from . import cards
+
+            unit = cards.input_unit(tool, key)
+        words = limit_words(spec, unit)
+        if words:
+            if isinstance(v, list):
+                got = f"{len(v)} items"
+            else:
+                got = f"{_g(v)}" + (f" {unit}" if unit else "")
+            raise ToolError("invalid_input", f"{where}: {words} — not {got}.")
+    items = spec.get("items")
+    if isinstance(items, dict) and isinstance(v, list):
+        for i, x in enumerate(v):
+            _limits(f"{where}[{i}]", items, x, tool, key)
+
+
+def _typed(where, spec, v, tool=None, key=None):
+    """A value checked against its field's type, enum and limits — and coerced where
     a client sent the same thing in another dress: a number or a boolean as
     a string, a list or an object as a string of its JSON."""
     t = spec.get("type")
@@ -1021,6 +1113,7 @@ def _typed(where, spec, v):
         if isinstance(v, str) and v.lower() in lowered:
             return lowered[v.lower()]
         raise ToolError("invalid_input", f"{where}: one of {', '.join(map(str, spec['enum']))} — not {short_or_described(v)}.")
+    _limits(where, spec, v, tool, key)
     return v
 
 

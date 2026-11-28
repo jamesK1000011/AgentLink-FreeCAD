@@ -162,9 +162,7 @@
     },
     "limit": {
      "means": "how many hits",
-     "default": 8,
-     "min": 1,
-     "max": 20
+     "default": 8
     },
     "listing": {
      "means": "true: what the client is shown now (mode, style, count, tokens, names)"
@@ -346,8 +344,7 @@
     "budget": {
      "means": "no call starts after this time",
      "unit": "s",
-     "default": 55,
-     "max": 100
+     "default": 55
     },
     "start": {
      "means": "with path: the call to start from (the answer's next), counted from 0"

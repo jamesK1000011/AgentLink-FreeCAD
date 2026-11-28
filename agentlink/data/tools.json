@@ -1848,22 +1848,27 @@
       "type": "string"
      },
      "width": {
-      "type": "number"
+      "type": "number",
+      "exclusiveMinimum": 0
      },
      "height": {
-      "type": "number"
+      "type": "number",
+      "exclusiveMinimum": 0
      },
      "at": {
-      "type": "number"
+      "type": "number",
+      "minimum": 0
      },
      "sill": {
       "type": "number"
      },
      "frame": {
-      "type": "number"
+      "type": "number",
+      "exclusiveMinimum": 0
      },
      "depth": {
-      "type": "number"
+      "type": "number",
+      "exclusiveMinimum": 0
      },
      "name": {
       "type": "string"
@@ -2406,7 +2411,8 @@
      "angle": {},
      "run": {},
      "thickness": {
-      "type": "number"
+      "type": "number",
+      "exclusiveMinimum": 0
      },
      "overhang": {
       "type": "number"
@@ -2542,16 +2548,20 @@
       }
      },
      "length": {
-      "type": "number"
+      "type": "number",
+      "exclusiveMinimum": 0
      },
      "width": {
-      "type": "number"
+      "type": "number",
+      "exclusiveMinimum": 0
      },
      "height": {
-      "type": "number"
+      "type": "number",
+      "exclusiveMinimum": 0
      },
      "steps": {
-      "type": "integer"
+      "type": "integer",
+      "minimum": 2
      },
      "name": {
       "type": "string"
@@ -3134,19 +3144,24 @@
       }
      },
      "height": {
-      "type": "number"
+      "type": "number",
+      "exclusiveMinimum": 0
      },
      "vertical": {
-      "type": "number"
+      "type": "number",
+      "exclusiveMinimum": 0
      },
      "horizontal": {
-      "type": "number"
+      "type": "number",
+      "exclusiveMinimum": 0
      },
      "mullion": {
-      "type": "number"
+      "type": "number",
+      "exclusiveMinimum": 0
      },
      "depth": {
-      "type": "number"
+      "type": "number",
+      "exclusiveMinimum": 0
      },
      "glass": {
       "type": "number"
@@ -3290,10 +3305,12 @@
       ]
      },
      "diameter": {
-      "type": "number"
+      "type": "number",
+      "exclusiveMinimum": 0
      },
      "cover": {
-      "type": "number"
+      "type": "number",
+      "minimum": 0
      },
      "spacing": {
       "type": "number"
@@ -3448,7 +3465,8 @@
       "type": "number"
      },
      "thickness": {
-      "type": "number"
+      "type": "number",
+      "exclusiveMinimum": 0
      },
      "at": {
       "type": "array",
@@ -4041,16 +4059,20 @@
       }
      },
      "height": {
-      "type": "number"
+      "type": "number",
+      "exclusiveMinimum": 0
      },
      "post": {
-      "type": "number"
+      "type": "number",
+      "exclusiveMinimum": 0
      },
      "spacing": {
-      "type": "number"
+      "type": "number",
+      "exclusiveMinimum": 0
      },
      "panel": {
-      "type": "number"
+      "type": "number",
+      "exclusiveMinimum": 0
      },
      "name": {
       "type": "string"
@@ -4192,7 +4214,8 @@
       }
      },
      "thickness": {
-      "type": "number"
+      "type": "number",
+      "exclusiveMinimum": 0
      },
      "joint": {
       "type": "number"
@@ -6374,7 +6397,8 @@
       "type": "integer"
      },
      "tolerance": {
-      "type": "number"
+      "type": "number",
+      "exclusiveMinimum": 0
      },
      "copy": {
       "type": "boolean"
@@ -6423,9 +6447,7 @@
       "means": "The mesh's label; may be left out when there is one"
      },
      "rounds": {
-      "means": "Number of rounds",
-      "min": 1,
-      "max": 3
+      "means": "Number of rounds"
      },
      "optimize": {
       "means": "true swaps edges to make their shapes more even"
@@ -6456,7 +6478,9 @@
       "type": "string"
      },
      "rounds": {
-      "type": "integer"
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 3
      },
      "optimize": {
       "type": "boolean"
@@ -6570,7 +6594,9 @@
       "type": "string"
      },
      "iterations": {
-      "type": "integer"
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 200
      },
      "lambda": {
       "type": "number"
@@ -7081,7 +7107,8 @@
       "items": {}
      },
      "tolerance": {
-      "type": "number"
+      "type": "number",
+      "exclusiveMinimum": 0
      },
      "name": {
       "type": "string"
@@ -7154,7 +7181,8 @@
       "type": "string"
      },
      "minFacets": {
-      "type": "integer"
+      "type": "integer",
+      "minimum": 1
      }
     },
     "required": [],
@@ -7588,7 +7616,9 @@
       "items": {}
      },
      "segments": {
-      "type": "integer"
+      "type": "integer",
+      "minimum": 3,
+      "maximum": 720
      },
      "name": {
       "type": "string"
@@ -7660,7 +7690,8 @@
       "type": "array",
       "items": {
        "type": "string"
-      }
+      },
+      "minItems": 2
      },
      "remove": {
       "type": "boolean"
@@ -7919,10 +7950,12 @@
       "type": "string"
      },
      "every": {
-      "type": "integer"
+      "type": "integer",
+      "minimum": 1
      },
      "scale": {
-      "type": "number"
+      "type": "number",
+      "exclusiveMinimum": 0
      },
      "name": {
       "type": "string"
@@ -7978,8 +8011,7 @@
      },
      "count": {
       "means": "number of points",
-      "default": 5000,
-      "max": 2000000
+      "default": 5000
      },
      "noise": {
       "means": "scatter, to try a fit as a scan sees it",
@@ -8023,10 +8055,13 @@
       "type": "string"
      },
      "count": {
-      "type": "integer"
+      "type": "integer",
+      "minimum": 3,
+      "maximum": 2000000
      },
      "noise": {
-      "type": "number"
+      "type": "number",
+      "minimum": 0
      },
      "seed": {
       "type": "integer"
@@ -8409,7 +8444,8 @@
       "items": {}
      },
      "tolerance": {
-      "type": "number"
+      "type": "number",
+      "exclusiveMinimum": 0
      },
      "make": {
       "type": "boolean"
@@ -8497,7 +8533,8 @@
       "type": "array",
       "items": {
        "type": "string"
-      }
+      },
+      "minItems": 2
      },
      "remove": {
       "type": "boolean"
@@ -9471,7 +9508,8 @@
       "type": "string"
      },
      "radius": {
-      "type": "number"
+      "type": "number",
+      "exclusiveMinimum": 0
      },
      "edges": {},
      "query": {
@@ -9561,7 +9599,8 @@
       "type": "string"
      },
      "size": {
-      "type": "number"
+      "type": "number",
+      "exclusiveMinimum": 0
      },
      "edges": {},
      "query": {
@@ -9780,7 +9819,8 @@
       "type": "string"
      },
      "thickness": {
-      "type": "number"
+      "type": "number",
+      "exclusiveMinimum": 0.002
      },
      "open": {
       "type": "array",
@@ -10061,9 +10101,7 @@
      "angle": {
       "means": "revolve angle",
       "unit": "deg",
-      "default": 360,
-      "min": -360,
-      "max": 360
+      "default": 360
      },
      "solid": {
       "means": "false gives a surface"
@@ -10118,7 +10156,9 @@
       }
      },
      "angle": {
-      "type": "number"
+      "type": "number",
+      "minimum": -360,
+      "maximum": 360
      },
      "solid": {
       "type": "boolean"
@@ -10210,14 +10250,10 @@
      },
      "maxDegree": {
       "means": "highest B-spline degree",
-      "default": 5,
-      "min": 1,
-      "max": 8
+      "default": 5
      },
      "samples": {
-      "means": "the number of points each profile becomes as a polygon",
-      "min": 8,
-      "max": 512
+      "means": "the number of points each profile becomes as a polygon"
      },
      "segments": {
       "means": "false: no span-by-span loft when a smooth one bulges"
@@ -11335,14 +11371,10 @@
       ]
      },
      "u": {
-      "means": "how far past each pair of opposite edges, as a fraction of the size in that direction (0.05 = 5% at each end)",
-      "min": -0.5,
-      "max": 10
+      "means": "how far past each pair of opposite edges, as a fraction of the size in that direction (0.05 = 5% at each end)"
      },
      "v": {
-      "means": "how far past each pair of opposite edges, as a fraction of the size in that direction (0.05 = 5% at each end)",
-      "min": -0.5,
-      "max": 10
+      "means": "how far past each pair of opposite edges, as a fraction of the size in that direction (0.05 = 5% at each end)"
      },
      "name": {
       "means": "the label of the extended surface",
@@ -11371,10 +11403,14 @@
       "type": "string"
      },
      "u": {
-      "type": "number"
+      "type": "number",
+      "minimum": -0.5,
+      "maximum": 10
      },
      "v": {
-      "type": "number"
+      "type": "number",
+      "minimum": -0.5,
+      "maximum": 10
      },
      "name": {
       "type": "string"
@@ -11467,7 +11503,8 @@
       }
      },
      "tolerance": {
-      "type": "number"
+      "type": "number",
+      "exclusiveMinimum": 0
      },
      "solid": {
       "type": "boolean"
@@ -11888,7 +11925,9 @@
      },
      "face": {},
      "taper": {
-      "type": "number"
+      "type": "number",
+      "exclusiveMinimum": -90,
+      "exclusiveMaximum": 90
      }
     },
     "required": [],
@@ -12170,10 +12209,11 @@
      "reversed": {
       "type": "boolean"
      },
-     "face": {
-     },
+     "face": {},
      "taper": {
-      "type": "number"
+      "type": "number",
+      "exclusiveMinimum": -90,
+      "exclusiveMaximum": 90
      }
     },
     "required": [],
@@ -12386,7 +12426,9 @@
       ]
      },
      "angle": {
-      "type": "number"
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "maximum": 360
      },
      "sides": {
       "type": "string"
@@ -12442,8 +12484,7 @@
      "angle": {
       "means": "the angle the profile turns through, over 0; sets FreeCAD's Angle",
       "unit": "deg",
-      "default": 360,
-      "max": 360
+      "default": 360
      },
      "sides": {
       "means": "one turns one way; symmetric sets FreeCAD's Midplane",
@@ -12563,7 +12604,9 @@
       ]
      },
      "angle": {
-      "type": "number"
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "maximum": 360
      },
      "sides": {
       "type": "string"
@@ -12887,7 +12930,8 @@
       "type": "string"
      },
      "diameter": {
-      "type": "number"
+      "type": "number",
+      "exclusiveMinimum": 0
      },
      "thread": {
       "type": "string"
@@ -13141,7 +13185,8 @@
       ]
      },
      "radius": {
-      "type": "number"
+      "type": "number",
+      "exclusiveMinimum": 0
      }
     },
     "required": [
@@ -13298,7 +13343,8 @@
       ]
      },
      "size": {
-      "type": "number"
+      "type": "number",
+      "exclusiveMinimum": 0
      },
      "size2": {
       "type": "number"
@@ -13482,13 +13528,13 @@
      "body": {
       "type": "string"
      },
-     "faces": {
-     },
+     "faces": {},
      "angle": {
-      "type": "number"
+      "type": "number",
+      "exclusiveMinimum": -90,
+      "exclusiveMaximum": 90
      },
-     "neutral": {
-     },
+     "neutral": {},
      "pull": {
       "type": "string"
      },
@@ -13656,10 +13702,10 @@
      "body": {
       "type": "string"
      },
-     "faces": {
-     },
+     "faces": {},
      "thickness": {
-      "type": "number"
+      "type": "number",
+      "exclusiveMinimum": 0
      },
      "outward": {
       "type": "boolean"
@@ -13919,7 +13965,6 @@
      },
      "count": {
       "means": "Number of copies, with the original; 1 or more",
-      "min": 1,
       "default": 2
      },
      "spacing": {
@@ -14083,10 +14128,12 @@
       "type": "string"
      },
      "count": {
-      "type": "integer"
+      "type": "integer",
+      "minimum": 1
      },
      "spacing": {
-      "type": "number"
+      "type": "number",
+      "exclusiveMinimum": 0
      },
      "length": {
       "type": "number"
@@ -14168,7 +14215,6 @@
      },
      "count": {
       "means": "number of copies, with the original",
-      "min": 1,
       "default": 3
      },
      "angle": {
@@ -14301,10 +14347,13 @@
       "type": "string"
      },
      "count": {
-      "type": "integer"
+      "type": "integer",
+      "minimum": 1
      },
      "angle": {
-      "type": "number"
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "maximum": 360
      },
      "reversed": {
       "type": "boolean"
@@ -18230,7 +18279,8 @@
       "items": {}
      },
      "radius": {
-      "type": "number"
+      "type": "number",
+      "exclusiveMinimum": 0
      },
      "scale": {
       "type": "number"
@@ -19711,9 +19761,7 @@
       "means": "the dimensions"
      },
      "decimals": {
-      "means": "number of decimals",
-      "min": 0,
-      "max": 9
+      "means": "number of decimals"
      },
      "more": {
       "means": "+1 or -1",
@@ -19766,7 +19814,9 @@
       }
      },
      "decimals": {
-      "type": "integer"
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9
      },
      "more": {
       "type": "integer"
@@ -20376,7 +20426,8 @@
     "properties": {
      "rows": {
       "type": "array",
-      "items": {}
+      "items": {},
+      "minItems": 2
      },
      "tolerance": {
       "type": "number"
@@ -20704,10 +20755,12 @@
       }
      },
      "size": {
-      "type": "number"
+      "type": "number",
+      "exclusiveMinimum": 0
      },
      "depth": {
-      "type": "number"
+      "type": "number",
+      "exclusiveMinimum": 0
      },
      "mode": {
       "type": "string",
@@ -20917,7 +20970,8 @@
       "type": "number"
      },
      "depth": {
-      "type": "number"
+      "type": "number",
+      "exclusiveMinimum": 0
      },
      "mode": {
       "type": "string",
@@ -22300,7 +22354,8 @@
       "type": "string"
      },
      "tolerance": {
-      "type": "number"
+      "type": "number",
+      "exclusiveMinimum": 0
      },
      "refine": {
       "type": "boolean"
@@ -23507,7 +23562,8 @@
       }
      },
      "lineWidth": {
-      "type": "number"
+      "type": "number",
+      "exclusiveMinimum": 0
      }
     },
     "required": [
@@ -23603,7 +23659,8 @@
       "type": "string"
      },
      "scale": {
-      "type": "number"
+      "type": "number",
+      "exclusiveMinimum": 0
      },
      "rotation": {
       "type": "number"
@@ -25447,7 +25504,8 @@
       "type": "string"
      },
      "diameter": {
-      "type": "number"
+      "type": "number",
+      "exclusiveMinimum": 0
      },
      "angle": {
       "type": "number"
@@ -26186,7 +26244,8 @@
       "type": "string"
      },
      "resolution": {
-      "type": "number"
+      "type": "number",
+      "exclusiveMinimum": 0
      },
      "inline": {
       "type": "boolean"
@@ -27106,8 +27165,7 @@
      },
      "steps": {
       "means": "number of steps",
-      "default": 12,
-      "max": 72
+      "default": 12
      },
      "clearance": {
       "means": "also lists pairs that are nearer than this",
@@ -27217,7 +27275,9 @@
       "type": "number"
      },
      "steps": {
-      "type": "integer"
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 72
      },
      "clearance": {
       "type": "number"
@@ -27941,8 +28001,7 @@
       "means": "The assembly's label; may be left out when there is one"
      },
      "factor": {
-      "means": "How far out to spread the parts; 1.6 is 60% further from the middle; more than 1",
-      "max": 10
+      "means": "How far out to spread the parts; 1.6 is 60% further from the middle; more than 1"
      },
      "axis": {
       "means": "Spread the parts along an axis, stacked in their order",
@@ -28007,7 +28066,9 @@
       "type": "string"
      },
      "factor": {
-      "type": "number"
+      "type": "number",
+      "exclusiveMinimum": 1,
+      "maximum": 10
      },
      "axis": {
       "type": [
@@ -30242,7 +30303,9 @@
       "type": "string"
      },
      "limit": {
-      "type": "integer"
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 500
      }
     },
     "required": [],
@@ -30937,7 +31000,8 @@
       }
      },
      "points": {
-      "type": "integer"
+      "type": "integer",
+      "minimum": 5
      },
      "field": {
       "type": "string"
@@ -31057,7 +31121,8 @@
       }
      },
      "thickness": {
-      "type": "number"
+      "type": "number",
+      "exclusiveMinimum": 0
      },
      "material": {
       "type": "string"
@@ -31200,7 +31265,8 @@
       "type": "array",
       "items": {
        "type": "string"
-      }
+      },
+      "minItems": 2
      },
      "materials": {
       "type": "object"
@@ -31327,13 +31393,15 @@
       "type": "string"
      },
      "solid": {
-      "type": "integer"
+      "type": "integer",
+      "minimum": 1
      },
      "material": {
       "type": "string"
      },
      "mesh": {
-      "type": "number"
+      "type": "number",
+      "exclusiveMinimum": 0
      },
      "reset": {
       "type": "boolean"
@@ -31819,8 +31887,7 @@
     "inputNotes": {
      "count": {
       "means": "The lowest modes",
-      "default": 6,
-      "max": 30
+      "default": 6
      },
      "timeout": {
       "means": "Time limit",
@@ -31861,7 +31928,9 @@
     "type": "object",
     "properties": {
      "count": {
-      "type": "integer"
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 30
      },
      "timeout": {
       "type": "number"
@@ -32134,7 +32203,9 @@
     "type": "object",
     "properties": {
      "count": {
-      "type": "integer"
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 10
      },
      "timeout": {
       "type": "number"
@@ -33162,7 +33233,9 @@
       "type": "string"
      },
      "limit": {
-      "type": "integer"
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 500
      }
     },
     "required": [],
@@ -33364,10 +33437,13 @@
       "type": "number"
      },
      "tolerance": {
-      "type": "number"
+      "type": "number",
+      "exclusiveMinimum": 0
      },
      "maxPoints": {
-      "type": "integer"
+      "type": "integer",
+      "minimum": 3,
+      "maximum": 20000
      }
     },
     "required": [],
@@ -33660,7 +33736,7 @@
      },
      "cap": {
       "means": "the most points",
-      "max": 60000
+      "default": 60000
      },
      "name": {
       "means": "the inspection's label, made unique",
@@ -33700,7 +33776,8 @@
      "If it runs past about 60 s, the answer is a job id; job_status gives the result",
      "Thickness is stored on the feature, but FreeCAD 1.1's Inspection does not use it when measuring: the distances are the same with or without it",
      "It is timed against the body's B-spline poles: a large free-form body is given a longer deadline (a coarser deflection or larger spacing is quicker)",
-     "outOfReachPercent is the share of points with no surface within the search radius; those points are left out of the deviation figures, and a larger radius reads them."
+     "outOfReachPercent is the share of points with no surface within the search radius; those points are left out of the deviation figures, and a larger radius reads them.",
+     "With a body as the actual, cap is held to 1000 to 400000 points"
     ],
     "returns": {
      "points": {
@@ -33768,7 +33845,8 @@
       }
      },
      "search_radius": {
-      "type": "number"
+      "type": "number",
+      "exclusiveMinimum": 0
      },
      "thickness": {
       "type": "number"
@@ -33890,7 +33968,8 @@
       "type": "string"
      },
      "search_radius": {
-      "type": "number"
+      "type": "number",
+      "exclusiveMinimum": 0
      },
      "thickness": {
       "type": "number"
@@ -34652,10 +34731,14 @@
       "type": "string"
      },
      "width": {
-      "type": "integer"
+      "type": "integer",
+      "minimum": 120,
+      "maximum": 2000
      },
      "height": {
-      "type": "integer"
+      "type": "integer",
+      "minimum": 120,
+      "maximum": 2000
      },
      "path": {
       "type": "string"
@@ -35222,9 +35305,7 @@
      },
      "samples": {
       "means": "Points along it by time",
-      "default": 100,
-      "min": 2,
-      "max": 5000
+      "default": 100
      }
     },
     "effects": [
@@ -35270,7 +35351,9 @@
       "type": "string"
      },
      "samples": {
-      "type": "integer"
+      "type": "integer",
+      "minimum": 2,
+      "maximum": 5000
      }
     },
     "required": [
@@ -36422,10 +36505,14 @@
       ]
      },
      "width": {
-      "type": "integer"
+      "type": "integer",
+      "minimum": 10,
+      "maximum": 2000
      },
      "height": {
-      "type": "integer"
+      "type": "integer",
+      "minimum": 10,
+      "maximum": 1000
      },
      "merge": {
       "type": "boolean"
@@ -36529,7 +36616,9 @@
       "type": "string"
      },
      "count": {
-      "type": "integer"
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1000
      }
     },
     "required": [
@@ -37422,7 +37511,9 @@
       "type": "number"
      },
      "count": {
-      "type": "integer"
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 1000
      },
      "name": {
       "type": "string"
@@ -38029,9 +38120,7 @@
       "means": "true: random colour (instead of color)"
      },
      "transparency": {
-      "means": "0 (solid) to 100",
-      "min": 0,
-      "max": 100
+      "means": "0 (solid) to 100"
      },
      "faces": {
       "means": "a colour for each face, { \"Face3\": \"#ff0000\" }"
@@ -38077,7 +38166,9 @@
       "type": "boolean"
      },
      "transparency": {
-      "type": "integer"
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100
      },
      "faces": {
       "type": "object"
@@ -39174,7 +39265,8 @@
       ]
      },
      "teeth": {
-      "type": "integer"
+      "type": "integer",
+      "minimum": 3
      },
      "module": {
       "type": "number"
@@ -39201,7 +39293,8 @@
       "type": "number"
      },
      "thickness": {
-      "type": "number"
+      "type": "number",
+      "exclusiveMinimum": 0
      },
      "bore": {
       "type": "number"
@@ -39582,8 +39675,6 @@
      },
      "refs": {
       "means": "references in order",
-      "min": 1,
-      "max": 4,
       "forms": [
        "\"Binder.Vertex1\"",
        "\"Skeleton.Edge2\"",
@@ -39726,7 +39817,9 @@
       "type": "array",
       "items": {
        "type": "string"
-      }
+      },
+      "minItems": 1,
+      "maxItems": 4
      },
      "mode": {
       "type": "string"
@@ -40263,7 +40356,8 @@
       "type": "string"
      },
      "geometry": {
-      "type": "integer"
+      "type": "integer",
+      "minimum": 0
      },
      "end": {
       "type": "integer"
@@ -40691,7 +40785,8 @@
       "type": "string"
      },
      "geometry": {
-      "type": "integer"
+      "type": "integer",
+      "minimum": 0
      },
      "op": {
       "type": "string",
@@ -40787,7 +40882,8 @@
       "type": "array",
       "items": {
        "type": "string"
-      }
+      },
+      "minItems": 2
      },
      "remove": {
       "type": "boolean"
@@ -40979,9 +41075,7 @@
       "default": "NormalToEdge"
      },
      "at": {
-      "means": "on an edge: where, 0 (its start) to 1 (its end)",
-      "min": 0,
-      "max": 1
+      "means": "on an edge: where, 0 (its start) to 1 (its end)"
      },
      "repair": {
       "means": "true points each element of the sketch's support at the element of the same number on the same object"
@@ -41068,7 +41162,9 @@
       "type": "string"
      },
      "at": {
-      "type": "number"
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
      },
      "repair": {
       "type": "boolean"
@@ -41212,7 +41308,6 @@
      },
      "views": {
       "means": "a list of views, up to 6, or \"all\" (iso, top, front, right): one grid picture",
-      "max": 6,
       "forms": [
        "iso",
        "top",
@@ -41294,15 +41389,21 @@
      "view": {
       "type": "string"
      },
-     "views": {},
+     "views": {
+      "maxItems": 6
+     },
      "fit": {
       "type": "boolean"
      },
      "width": {
-      "type": "integer"
+      "type": "integer",
+      "minimum": 16,
+      "maximum": 4096
      },
      "height": {
-      "type": "integer"
+      "type": "integer",
+      "minimum": 16,
+      "maximum": 4096
      },
      "background": {
       "type": "string"
@@ -41408,8 +41509,7 @@
      "timeout": {
       "means": "seconds before the run stops",
       "unit": "s",
-      "default": 600,
-      "max": 1800
+      "default": 600
      }
     },
     "effects": [
@@ -41449,7 +41549,33 @@
      "Call it again while state is running"
     ]
    },
-   "inputSchema": {"type": "object", "properties": {"addon": {"type": "string"}, "job": {"type": "string"}, "folder": {"type": "string"}, "pattern": {"type": "string"}, "select": {"type": "string"}, "timeout": {"type": "number"}}, "required": [], "additionalProperties": false},
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "addon": {
+      "type": "string"
+     },
+     "job": {
+      "type": "string"
+     },
+     "folder": {
+      "type": "string"
+     },
+     "pattern": {
+      "type": "string"
+     },
+     "select": {
+      "type": "string"
+     },
+     "timeout": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "maximum": 1800
+     }
+    },
+    "required": [],
+    "additionalProperties": false
+   },
    "changes": false,
    "source": "Agent Link (was agentlink/families/dev.py)",
    "date": "2026-11-16",
@@ -42469,8 +42595,7 @@
       "means": "STEP, IGES, BREP: true makes a body for each solid"
      },
      "solid": {
-      "means": "true makes a body of the triangles (up to 200000; slow above some tens of thousands)",
-      "max": 200000
+      "means": "true makes a body of the triangles (up to 200000; slow above some tens of thousands)"
      },
      "units": {
       "means": "units of the file; overrides what the format says",
@@ -43367,7 +43492,27 @@
      }
     }
    },
-   "inputSchema": {"type": "object", "properties": {"part": {"type": "string"}, "path": {"type": "string"}, "width": {"type": "integer"}, "inline": {"type": "boolean"}}, "required": [], "additionalProperties": false},
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "part": {
+      "type": "string"
+     },
+     "path": {
+      "type": "string"
+     },
+     "width": {
+      "type": "integer",
+      "minimum": 16,
+      "maximum": 8192
+     },
+     "inline": {
+      "type": "boolean"
+     }
+    },
+    "required": [],
+    "additionalProperties": false
+   },
    "changes": false,
    "source": "Agent Link (was agentlink/families/app.py)",
    "date": "2026-11-22",
@@ -43408,7 +43553,20 @@
      }
     }
    },
-   "inputSchema": {"type": "object", "properties": {"index": {"type": "integer"}, "original": {"type": "boolean"}}, "required": [], "additionalProperties": false},
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "index": {
+      "type": "integer",
+      "minimum": 1
+     },
+     "original": {
+      "type": "boolean"
+     }
+    },
+    "required": [],
+    "additionalProperties": false
+   },
    "changes": false,
    "source": "Agent Link (was agentlink/families/app.py)",
    "date": "2026-11-16",

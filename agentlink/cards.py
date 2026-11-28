@@ -9,7 +9,14 @@ The kinds (an entry's "card" in agentlink/data/tools.json, or a hub
 tool's card in agentlink/data/hubcards.json):
   does          one line: what the tool does.
   inputNotes    { input: { means, unit, default, min, max, values, forms } }:
-                what one input means; only means is required.
+                what one input means; only means is required. min and max
+                are stored only for a limit that the input's schema cannot
+                hold (one that depends on another input); a limit of the
+                schema (minimum, maximum, exclusiveMinimum, exclusiveMaximum,
+                multipleOf, minItems, maxItems) lives there alone, the hub
+                checks it before the call (agentlink/protocol.py), and
+                serve() shows it in the note as min, max, over, under,
+                multipleOf, minItems, maxItems (owner, 28 Nov).
   links         [ { inputs: [a, b, ...], rel, when, line } ]: a fact between
                 inputs. rel: excludes | needs | with | overrides | order.
   effects       [ line ]: what the tool does to the model or the document
@@ -31,6 +38,10 @@ KINDS = ("does", "inputNotes", "links", "effects", "returns", "refusalNotes", "h
 MADE = ("inputs", "refusals", "examples")
 BY_EXCEPTION = ("hints", "refusals", "refusalNotes")
 NOTE_KEYS = ("means", "unit", "default", "min", "max", "values", "forms")
+# The schema keys of a limit, and the note key that serve() shows each as.
+SCHEMA_LIMITS = {"min": ("minimum", "exclusiveMinimum", "minItems"), "max": ("maximum", "exclusiveMaximum", "maxItems")}
+SHOWN_AS = (("minimum", "min"), ("maximum", "max"), ("exclusiveMinimum", "over"), ("exclusiveMaximum", "under"),
+            ("multipleOf", "multipleOf"), ("minItems", "minItems"), ("maxItems", "maxItems"))
 RELS = ("excludes", "needs", "with", "overrides", "order")
 # The order of the kinds in an answer.
 ORDER = ("tool", "group", "changes", "does", "inputs", "inputNotes", "links", "effects", "returns", "examples",
@@ -59,6 +70,10 @@ def check(name, c, schema=None):
             out.append(f"{name}.card.inputNotes.{k}: means, one line")
         elif set(n) - set(NOTE_KEYS):
             out.append(f"{name}.card.inputNotes.{k}: unknown keys {sorted(set(n) - set(NOTE_KEYS))}")
+        if props is not None and isinstance(n, dict) and isinstance(props.get(k), dict):
+            held = [x for x in ("min", "max") if x in n and any(y in props[k] for y in SCHEMA_LIMITS[x])]
+            if held:
+                out.append(f"{name}.card.inputNotes.{k}: {' and '.join(held)} also in the schema: the limit lives in the schema only")
     for i, L in enumerate(c.get("links", []) or []):
         ins = L.get("inputs") if isinstance(L, dict) else None
         if (not isinstance(L, dict) or L.get("rel") not in RELS or not isinstance(L.get("line"), str)
@@ -110,6 +125,31 @@ def hub_cards():
     p = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", HUB)
     with open(p, encoding="utf-8") as f:
         return json.load(f)["entries"]
+
+
+_UNITS = {}
+
+
+def input_unit(tool, key):
+    """The unit that the card of the tool gives for an input (inputNotes
+    unit), or None: the words of a limit refusal carry it."""
+    if not _UNITS:
+        import json
+        import os
+
+        base = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data")
+        for fn in ("tools.json", HUB):
+            try:
+                with open(os.path.join(base, fn), encoding="utf-8") as f:
+                    for name, e in json.load(f)["entries"].items():
+                        notes = ((e.get("card") if isinstance(e, dict) and isinstance(e.get("card"), dict) else e) or {}).get("inputNotes") or {}
+                        for k, n in notes.items():
+                            if isinstance(n, dict) and n.get("unit"):
+                                _UNITS[(name, k)] = n["unit"]
+            except (OSError, ValueError, KeyError):
+                pass
+        _UNITS[None] = None
+    return _UNITS.get((tool, key))
 
 
 def attach_hub(tools):
@@ -171,6 +211,18 @@ HEALTH_MEANS = ("the hub's health check after the call: { recompute, fault, shap
                 "or \"nothing new\"")
 
 
+def with_limits(notes, schema):
+    """The notes with each input's limits from its schema (the one place
+    they live): min, max, over, under, multipleOf, minItems, maxItems."""
+    props = (schema or {}).get("properties") or {}
+    out = {}
+    for k, n in notes.items():
+        p = props.get(k)
+        add = {to: p[frm] for frm, to in SHOWN_AS if isinstance(p, dict) and isinstance(p.get(frm), (int, float)) and not isinstance(p.get(frm), bool)}
+        out[k] = {**n, **add} if add else n
+    return out
+
+
 def serve(t, extra=None, want=None):
     """The card of tool t as tool_find answers it: every kind by default
     but hints and refusals; those when want names them (or hints at help
@@ -186,6 +238,8 @@ def serve(t, extra=None, want=None):
     for k in ("inputNotes", "links", "effects", "returns"):
         if c.get(k):
             out[k] = c[k]
+    if out.get("inputNotes"):
+        out["inputNotes"] = with_limits(out["inputNotes"], t.schema)
     if t.changes and "health" not in (out.get("returns") or {}):
         # The hub adds health to every changing call's answer
         # (protocol.Server._call), so the card says it once for every
