@@ -389,6 +389,7 @@ LOOKED_AT = {
     "bim_library": "a changing tool; its read (no insert) lists the library's files",
     "bim_trash": "a changing tool; its read (action list) reads the Trash group's labels",
     "param_list": "sheet() is called without make: it finds the Params sheet and makes none",
+    "port_scaffold": "the handlers it sets (p.StartElementHandler …) are on its own expat parser for .ui files; no document or window",
 }
 
 

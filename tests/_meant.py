@@ -283,6 +283,8 @@ def _flat():
 # The six of the first line (tests/test_flat_inputs_1127.py), and the five that
 # took a list of objects and now take one item for each call
 # (tests/test_flat_lists_1127.py).
+# Flat tools changed again after 27 Nov: their SCHEMAS entry applies to the flat snapshot.
+AFTER_FLAT = ("sketch_add",)
 FLAT_1127 = ("sketch_add", "sketch_constrain", "pd_fillet", "pd_chamfer", "sketch_project", "sketch_external",
              "td_cosmetic", "asm_fits", "cam_property_bag", "sheet_table", "pd_binder")
 
@@ -369,7 +371,9 @@ SCHEMAS = {
                       "after": [("flip", "edge", {"type": "string", "description": "An object's edge, \"Binder.Edge1\": the sketch hangs on it."}),
                                 ("edge", "mode", {"type": "string", "description": "On an edge: NormalToEdge (default), FrenetNB, FrenetTN, FrenetTB, Concentric, RevolutionSection."}),
                                 ("mode", "at", {"type": "number", "description": "On an edge: where, 0 (its start) to 1 (its end)."}),
-                                ("at", "repair", {"type": "boolean"})]},
+                                ("at", "repair", {"type": "boolean"}),
+                                # 28 Nov ranking item 7: up, as on sketch_new
+                                ("repair", "up", {"type": "string", "enum": ["x", "y", "z"]})]},
     # later bicycle runs, finding 1: a sweep of 25 parts checks only the pairs asked
     "asm_sweep": {"why": "bicycle runs finding 1: parts and skip",
                   "after": [("turn", "parts", {"type": "array", "items": {"type": "string"}}), ("parts", "skip", {"type": "array", "items": {"type": "string"}})]},
@@ -417,6 +421,8 @@ SCHEMAS = {
                                                       "value": {"type": "number", "description": "A size: mm, or deg for angle."},
                                                       "name": {"type": "string", "description": "A name for param_bind."}},
                                        "required": ["type"], "additionalProperties": False}}}},
+    # 28 Nov ranking item 3: world points into sketch_add
+    "sketch_add": {"why": "ranking item 3: frame world", "after": [("name", "frame", {"type": "string", "enum": ["sketch", "world"]})]},
     # 25 Nov orientation fixes (owner-approved peer idea 3): up, the world axis that sketch y runs along
     "sketch_new": {"why": "face selectors; orientation: up",
                    "after": [("flip", "up", {"type": "string", "enum": ["x", "y", "z"],
@@ -437,7 +443,9 @@ def schema(name, old):
     import copy
 
     if name in FLAT_1127:
-        return _flat()[name]["inputSchema"]
+        old = _flat()[name]["inputSchema"]
+        if name not in AFTER_FLAT:
+            return old
     m = SCHEMAS.get(name) or {}
     if not m and name not in RENAMES:
         return old
