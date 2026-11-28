@@ -375,6 +375,8 @@ def _child(case):
                                                                   {"tool": "probe_change", "n": 22, "expect": {"path": "n", "equals": 0}}]})
         out["labelsRolled"] = labels()
         out["batchBad"] = one("batch", {"calls": [{"tool": "probe_change", "n": 31, "expect": "n"}, {"tool": "probe_change", "n": 32}]})
+        out["preview"] = one("batch", {"preview": True, "calls": [{"tool": "probe_change", "n": 51}, {"tool": "probe_change", "n": 52}]})
+        out["labelsPreview"] = labels()
         out["fast"] = one("fast", {"calls": [{"tool": "probe_change", "n": 41, "what": ["n"]},
                                              {"tool": "probe_change", "n": 42, "expect": {"path": "n", "equals": 0}},
                                              {"tool": "probe_change", "n": 43}]})

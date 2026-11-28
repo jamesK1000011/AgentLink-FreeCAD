@@ -87,6 +87,14 @@ class Calls(unittest.TestCase):
         self.assertIn("P42", got()["labelsFast"])
         self.assertNotIn("P43", got()["labelsFast"])
 
+    def test_preview_runs_and_takes_all_of_it_back(self):
+        b = got()["preview"]["body"]
+        self.assertTrue(b["preview"])
+        self.assertEqual(b["result"], "rolled_back")
+        self.assertEqual(b["results"][0]["result"]["n"], 51)
+        self.assertEqual(b["takenBack"], [0, 1])
+        self.assertNotIn("P51", got()["labelsPreview"])
+
     def test_a_bad_form_in_a_batch_refuses_that_call(self):
         b = got()["batchBad"]["body"]
         self.assertEqual(b["refused"]["call"], 0)

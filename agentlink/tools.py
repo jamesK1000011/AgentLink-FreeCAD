@@ -2569,7 +2569,10 @@ def build_server(session, name="freecad-agentlink", version="1.0.0", lean=None):
         # What a batch does when a call is refused: by default the calls
         # before it stay and the rest do not run (owner, 23 Nov); rollback:
         # true takes the batch back whole, as before.
-        rollback = a.get("rollback", False) is True
+        # preview: true (ranking 36, 28 Nov): the batch runs, its answers are
+        # read, and then all of it is taken back, as rollback takes it back.
+        preview = a.get("preview", False) is True
+        rollback = a.get("rollback", False) is True or preview
         fixed = []
 
         def bad_call(i, tool, code, words):
@@ -2766,7 +2769,7 @@ def build_server(session, name="freecad-agentlink", version="1.0.0", lean=None):
 
         mine["finish"] = finish
         try:
-            got = _batch_run(calls, start, made, results, limit, rollback, stop, undo_count, mine)
+            got = _batch_run(calls, start, made, results, limit, rollback, stop, undo_count, mine, preview)
         finally:
             s.batch_now = prev
             h = mine.get("hold")
@@ -2831,7 +2834,7 @@ def build_server(session, name="freecad-agentlink", version="1.0.0", lean=None):
 
         return batchrec.to_reply(got, first, path, os.path.getsize(path), lines=lines)
 
-    def _batch_run(calls, start, made, results, limit, rollback, stop, undo_count, mine):
+    def _batch_run(calls, start, made, results, limit, rollback, stop, undo_count, mine, preview=False):
         import json as _json
 
         from . import chain as _chain
@@ -3237,6 +3240,10 @@ def build_server(session, name="freecad-agentlink", version="1.0.0", lean=None):
                 entry = hold.build("end")
                 if _hold.build_failed(entry) and stop:
                     return build_broke(entry)
+            if preview and start is not None and not mine.get("depth") and undo_count(start) is not None:
+                out = {"results": results, "ran": len(results), "preview": True}
+                out.update(roll_back(s, start, made, mine.get("own"), mine.get("names0"), results, label="preview"))
+                return ended(out)
             return ended({"results": results, "ran": len(results)})
 
         def cont(tool, body):
@@ -3496,7 +3503,7 @@ def build_server(session, name="freecad-agentlink", version="1.0.0", lean=None):
                       "(what those calls made is not in the document now). The files that calls wrote (written) stay. flattened: how many batches inside the calls ran as part of this one, in order. "
                       "They run with this batch's rollback and budget (theirs are not read). buildFailed: the one recompute left new objects failing (the last build's health names them). Run the calls "
                       "with build left out to see which one breaks it. buildOff: reason alreadyOff, noSwitch or notHeld (error).",
-             obj({"calls": {"type": "array", "items": {"type": "object", "properties": {"tool": {"type": "string"}}, "required": ["tool"], "additionalProperties": True}}, "path": {"type": "string"}, "rollback": {"type": "boolean"}, "stopOnError": {"type": "boolean"}, "budget": {"type": "number", "minimum": 1, "maximum": 100}, "start": {"type": "integer"}, "writeTo": {"type": "string"}, "lines": {"type": "string", "enum": ["all", "refused", "counts", "full"]}, "build": {"type": "string", "enum": ["end", "each"]}, "title": {"type": "string"}, "check": {"type": "boolean"}}), batch),
+             obj({"calls": {"type": "array", "items": {"type": "object", "properties": {"tool": {"type": "string"}}, "required": ["tool"], "additionalProperties": True}}, "path": {"type": "string"}, "rollback": {"type": "boolean"}, "stopOnError": {"type": "boolean"}, "budget": {"type": "number", "minimum": 1, "maximum": 100}, "start": {"type": "integer"}, "writeTo": {"type": "string"}, "lines": {"type": "string", "enum": ["all", "refused", "counts", "full"]}, "build": {"type": "string", "enum": ["end", "each"]}, "title": {"type": "string"}, "check": {"type": "boolean"}, "preview": {"type": "boolean"}}), batch),
         Tool("record_read", "Read back a part of a batch's record or of a writeTo file: an answer that a reply left out. path: the .json file (the batch answer's record, "
                             "or written). at: a dotted path in it, \"results.0.result\" (results count from 0). Changes nothing.",
              obj({"path": {"type": "string"}, "at": {"type": "string"}}, ["path"]), record_read),

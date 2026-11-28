@@ -370,6 +370,9 @@
     "stopOnError": {
      "means": "false: a refused call does not stop the others"
     },
+    "preview": {
+     "means": "true: the calls run and answer, and then all of it is taken back, as with rollback"
+    },
     "budget": {
      "means": "no call starts after this time",
      "unit": "s",
