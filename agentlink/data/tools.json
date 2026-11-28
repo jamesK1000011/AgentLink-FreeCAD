@@ -14946,6 +14946,9 @@
      },
      "normal": {
       "means": "Normal"
+     },
+     "axes": {
+      "means": "the world axis that the plane's x, y and normal run along: { x, y, normal }"
      }
     },
     "hints": [
@@ -15003,7 +15006,7 @@
     {"do": "=snapshot('pd_datum_plane')"},
     {"let": {"pl": "=f.Placement"}}
    ],
-   "answer": {"fields": {"plane": "=f.Label", "on": "=what", "origin": "=xyz(pl.Base)", "normal": "=xyz(pl.Rotation.multVec(V(0, 0, 1)))", "step": "=steps()"}}
+   "answer": {"fields": {"plane": "=f.Label", "on": "=what", "origin": "=xyz(pl.Base)", "normal": "=xyz(pl.Rotation.multVec(V(0, 0, 1)))", "axes": "=world_axes(f)", "step": "=steps()"}}
   },
   "feature_list": {
    "group": "feature",
@@ -16116,6 +16119,14 @@
      },
      "name": {
       "means": "with dims: the name of the sizes; they are named <name>_width, _height, _d, _r, _length; param_bind binds these"
+     },
+     "frame": {
+      "means": "the frame of the point inputs: sketch [u, v], or world [x, y, z]",
+      "values": [
+       "sketch",
+       "world"
+      ],
+      "default": "sketch"
      }
     },
     "links": [
@@ -16335,6 +16346,8 @@
     ],
     "effects": [
      "Its x and y are the sketch's own, in mm",
+     "With frame world, each point goes to the sketch's plane along its normal",
+     "offPlane is that distance; the sketch does not keep it",
      "Angles are deg, counter-clockwise from +x",
      "One call adds one shape: a rectangle or a circle is one call, not four lines",
      "Several shapes are several calls: in a batch, or with each",
@@ -16388,6 +16401,10 @@
      },
      "noDimsFor": {
       "means": "the kind that has no size to dimension"
+     },
+     "fromWorld": {
+      "means": "with frame world: each point input as { input, world, sketch, offPlane }",
+      "unit": "mm"
      }
     },
     "hints": [
@@ -16537,6 +16554,13 @@
      },
      "name": {
       "type": "string"
+     },
+     "frame": {
+      "type": "string",
+      "enum": [
+       "sketch",
+       "world"
+      ]
      }
     },
     "required": [
@@ -16551,12 +16575,13 @@
    "runner": "steps",
    "steps": [
     {"let": {"sk": "=sketch_of(a.sketch)", "it": "={k: v for k, v in a.items() if k != 'sketch'}", "items": "=[it]"}},
+    {"let": {"it, wsaid": "=world_in(sk, it) if it.get('frame') == 'world' else ({k: v for k, v in it.items() if k != 'frame'}, None)", "items": "=[it]"}},
     {"let": {"out": "=[]"}},
     {"each": "it", "in": "=items", "steps": [{"try": [{"let": {"G, C, D": "=build(it)", "cons": "=bool(it.get('construction'))", "ids": "=[]", "cids": "=[]", "dims": "={}"}}, {"each": "g", "in": "=G", "steps": [{"push": {"ids": "=sk.addGeometry(g[1], True) if is_tuple(g) else sk.addGeometry(g, cons)"}}]}, {"each": "t", "in": "=C", "steps": [{"push": {"cids": "=sk.addConstraint(constraint(remap(t, ids)))"}}]}, {"when": "=it.get('dims')", "then": [{"each": "name, t", "in": "=D", "steps": [{"let": {"ci": "=sk.addConstraint(constraint(remap(t, ids)))"}}, {"do": "=sk.renameConstraint(ci, str(it.name) + '_' + name)", "when": "=it.get('name')"}, {"do": "=dims.update({name: ci})"}]}]}, {"let": {"r": "={'kind': it.get('kind'), 'ids': ids}"}}, {"put": {"notGiven": "=by_default(it)"}, "into": "r", "when": "=by_default(it)"}, {"put": {"constraints": "=[cids[0], cids[-1]] if len(cids) > 2 else cids"}, "into": "r", "when": "=cids"}, {"put": {"constraintList": "=con_list(sk, cids)"}, "into": "r", "when": "=cids"}, {"put": {"dims": "={(str(it.name) + '_' + k if it.get('name') else k): v for k, v in dims.items()}"}, "into": "r", "when": "=dims"}, {"put": {"noDimsFor": "=str(it.get('kind'))"}, "into": "r", "when": "=it.get('dims') and not dims"}, {"push": {"out": "=r"}}], "on": "error", "except": [{"do": "=item_error(error)"}]}]},
     {"do": "=doc().recompute()"},
     {"let": {"st": "=state_of(sk)"}}
    ],
-   "answer": {"via": "finish", "with": ["=tool", "$fields", false], "late": true, "fields": {"result": "=add_result(sk, out, st)", "sketch": "=sk.Label", "added": "=out", "state": "=st"}}
+   "answer": {"via": "finish", "with": ["=tool", "$fields", false], "late": true, "fields": {"result": "=add_result(sk, out, st)", "sketch": "=sk.Label", "added": "=out", "state": "=st", "...wi": "=({'fromWorld': wsaid} if wsaid else {})"}}
   },
   "sketch_offset": {
    "group": "sketch",
@@ -17064,6 +17089,72 @@
     {"put": {"axes": "=axes(world_pl(sk))", "frame": "=frame(world_pl(sk))"}, "into": "st"},
     {"put": {"geometry": "=[describe_geo(sk, i) for i in range(len(sk.Geometry))]", "constraints": "=[describe_con(sk, i) for i in range(len(sk.Constraints))]"}, "into": "st", "when": "=a.get('detail', True)"},
     {"put": {"error": "=sk.getStatusString()"}, "into": "st", "when": "=not sk.isValid()"}
+   ],
+   "answer": {"fields": {"...": "=st"}}
+  },
+  "sketch_point": {
+   "group": "sketch",
+   "card": {
+    "does": "Read points in a sketch's frame: world [x, y, z] to the sketch's [u, v], and back",
+    "inputNotes": {
+     "sketch": {
+      "means": "the sketch; may be left out when there is one"
+     },
+     "world": {
+      "means": "a world point [x, y, z], or a list of them",
+      "unit": "mm"
+     },
+     "uv": {
+      "means": "a sketch point [u, v], or a list of them",
+      "unit": "mm"
+     }
+    },
+    "effects": [
+     "It reads only: nothing changes",
+     "The frame is the sketch's placement in the world, with its body's",
+     "An axis shows as +X or as mostly +Z (12° off)"
+    ],
+    "returns": {
+     "axes": {
+      "means": "the world axis that sketch x, sketch y and the normal run along: { x, y, normal }"
+     },
+     "fromWorld": {
+      "means": "each world point as { world, sketch, offPlane }; offPlane is its distance along the normal",
+      "unit": "mm"
+     },
+     "fromSketch": {
+      "means": "each sketch point as { sketch, world }",
+      "unit": "mm"
+     }
+    }
+   },
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "sketch": {
+      "type": "string"
+     },
+     "world": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 100
+     },
+     "uv": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 100
+     }
+    },
+    "required": [],
+    "additionalProperties": false
+   },
+   "changes": false,
+   "source": "Agent Link",
+   "date": "2026-11-28",
+   "runner": "steps",
+   "steps": [
+    {"let": {"sk": "=sketch_of(a.sketch)"}},
+    {"let": {"st": "=frame_points(sk, a.get('world'), a.get('uv'))"}}
    ],
    "answer": {"fields": {"...": "=st"}}
   },
@@ -22075,6 +22166,9 @@
     "returns": {
      "follows": {
       "means": "the support it follows from now on"
+     },
+     "axes": {
+      "means": "the world axis that the object's own x, y and z run along: { x, y, z }"
      }
     }
    },
@@ -22128,7 +22222,7 @@
     {"do": "=doc().recompute()"},
     {"refuse": {"fmt": "{o.Label} would not attach to {ref} as {mode}: {o.getStatusString()} — nothing was changed. With one reference: FlatFace takes a flat face; NormalToEdge or FrenetNB an edge; Concentric a circle or arc; Translate a vertex; ObjectXY a whole object."}, "code": "failed", "when": "=not o.isValid()"}
    ],
-   "answer": {"via": "settled", "with": ["=tool", "$fields"], "fields": {"body": "=o.Label", "attachedTo": "=ref", "mode": "=o.MapMode", "placement": "=placement_json(o.Placement)", "follows": "=tgt.Label"}}
+   "answer": {"via": "settled", "with": ["=tool", "$fields"], "fields": {"body": "=o.Label", "attachedTo": "=ref", "mode": "=o.MapMode", "placement": "=placement_json(o.Placement)", "axes": "=world_axes(o, 'z')", "follows": "=tgt.Label"}}
   },
   "part_face": {
    "group": "model",

@@ -364,6 +364,7 @@
   "sketch_mirror": {"workbench": "SketcherWorkbench", "commands": ["Sketcher_MirrorSketch"], "words": ["sketcher", "flip", "symmetric"], "source": "FreeCAD 1.1.0 source; Agent Link", "date": "2026-11-16"},
   "sketch_new": {"workbench": "SketcherWorkbench", "commands": ["Sketcher_NewSketch", "PartDesign_NewSketch"], "words": ["sketcher", "create", "plane", "face"], "source": "FreeCAD 1.1.0 source; Agent Link", "date": "2026-11-16"},
   "sketch_offset": {"workbench": "SketcherWorkbench", "commands": ["Sketcher_Offset"], "words": ["sketcher", "parallel", "inset", "outset"], "source": "FreeCAD 1.1.0 source; Agent Link", "date": "2026-11-16"},
+  "sketch_point": {"workbench": "SketcherWorkbench", "commands": [], "words": ["sketcher", "frame", "world", "convert", "coordinates", "plane", "local"], "source": "FreeCAD 1.1.0 source; Agent Link", "date": "2026-11-16"},
   "sketch_project": {"workbench": "SketcherWorkbench", "commands": ["Sketcher_Projection"], "words": ["sketcher", "external", "geometry", "binder"], "source": "FreeCAD 1.1.0 source; Agent Link", "date": "2026-11-16"},
   "sketch_state": {"workbench": "SketcherWorkbench", "commands": [], "words": ["sketcher", "dof", "solver", "degrees", "freedom", "constrained", "conflicts", "closed"], "source": "FreeCAD 1.1.0 source; Agent Link", "date": "2026-11-16"},
   "sketch_to_bspline": {"workbench": "SketcherWorkbench", "commands": ["Sketcher_BSplineConvertToNURBS"], "words": ["sketcher", "convert", "nurbs", "spline"], "source": "FreeCAD 1.1.0 source; Agent Link", "date": "2026-11-16"},

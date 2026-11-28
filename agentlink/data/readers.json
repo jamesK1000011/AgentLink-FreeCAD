@@ -224,7 +224,8 @@
     "step",
     "unique",
     "vec",
-    "vec3"
+    "vec3",
+    "world_axes"
    ],
    "changers": [
     "bop_feature",
@@ -667,6 +668,7 @@
     "vec3",
     "version",
     "volume",
+    "world_axes",
     "xyz"
    ],
    "changers": [
@@ -1120,6 +1122,7 @@
     "face_pick_said",
     "face_said",
     "frame",
+    "frame_points",
     "geo_kind",
     "geo_of_edge",
     "gid",
@@ -1147,6 +1150,7 @@
     "vec2",
     "version",
     "wire",
+    "world_in",
     "world_pl"
    ],
    "changers": [

@@ -2404,3 +2404,26 @@ def world_json(o):
     except Exception:
         p = o.Placement
     return picks.placement_json(p)
+
+
+def world_axes(o, third="normal"):
+    """The world axis that an object's x, y and z run along (its global
+    placement, with its body's; a placement as it is), as a record:
+    { x: "+X", y: "+Z", normal: "-Y" } (orient.axis_word of each; third
+    names the z key). None when it is not read."""
+    from .. import orient
+
+    try:
+        if hasattr(o, "Rotation"):
+            pl = o
+        else:
+            try:
+                pl = o.getGlobalPlacement()
+            except Exception:  # noqa: BLE001 - a stand-in: its own placement
+                pl = o.Placement
+        r = pl.Rotation
+        t = [r.multVec(V(*e)) for e in ((1, 0, 0), (0, 1, 0), (0, 0, 1))]
+        w = [orient.axis_word((v.x, v.y, v.z)) for v in t]
+        return {"x": w[0], "y": w[1], third: w[2]}
+    except Exception:  # noqa: BLE001 - a reading only
+        return None

@@ -163,7 +163,7 @@ class KindInputs(unittest.TestCase):
                 self.assertIn(f, props, (kind, f))
             self.assertEqual(set(fields), said[kind], kind)
         common = [p for p in props if not any(p in v for v in self.TABLE.values())]
-        self.assertEqual(common, ["sketch", "kind", "construction", "dims", "name"])
+        self.assertEqual(common, ["sketch", "kind", "construction", "dims", "name", "frame"])
 
     def test_an_input_of_another_kind_is_refused_with_the_kinds_inputs(self):
         got = refused("sketch_add", {"kind": "line", "start": [0, 20], "end": [170, 12.5]})

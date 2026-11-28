@@ -49,7 +49,7 @@ from agentlink.protocol import ToolError  # noqa: E402
 # 25 Nov orientation: + axes, on_words, face_pick_said (sketch readers), axes (sketch_more reader).
 # 27 Nov, facts only: optimalBoundingBox is a read (the exact box), so box_of, stats, body_reading and their users read; + thread_change (a changer).
 # 28 Nov, result records: + face_extent, body_has_solid, con_list (sketch readers); new_result and con_brief are gone.
-PIN = "22437aceaefe36dfa50d08cddf895d539bff665ed67d7dc2be7bfdb07462afc7"  # 28 Nov: + spans_rec, unmatched_words (readers of records)
+PIN = "480ee1f35e3c218f9ddaf55b9278c35dff5e4841bc470937fd9a32389d5cdd9a"  # 28 Nov: + world_axes, world_in, frame_points (frame readers)
 # Test drive of 20 Nov: holds, element_centre, joint_gap and short_id read; let_go and gap_set change; bom_row reads the material
 # cards (their cache is set on the first read), so it is no reader by the census any more.
 # Bicycle drive of 20 Nov: coupling_teeth, overlap_words, sweep_rest and split_static read; auto_flip changes (it solves).
@@ -61,7 +61,7 @@ PIN = "22437aceaefe36dfa50d08cddf895d539bff665ed67d7dc2be7bfdb07462afc7"  # 28 N
 # 21 Nov, bicycle L5 build: + driven_rows (a reader), attach_edge, held_back, pipe_options (changers).
 # 22 Nov, face selectors: + face_pick (a sketch reader).
 # 25 Nov orientation: + axes, on_words, face_pick_said (sketch), axes (sketch_more); up_frame is not a reader (it makes a placement).
-COUNTS = {"readers": 969, "changers": 164, "families": 37}
+COUNTS = {"readers": 973, "changers": 164, "families": 37}
 
 # The stand-in suites whose cases are run: name -> (stand-in, cases, family files).
 SUITES = {
@@ -404,7 +404,7 @@ class Census(unittest.TestCase):
 # 784: object_set's three property/value refusals went with { property, value } (rename set 10, 24 Nov).
 # 782: sketch_add and sketch_constrain take one shape and one constraint: the refusals for a list that is not a list, or an item that is not an object, are gone (27 Nov).
 # 784: pd_binder refuses a faces list of objects, and a reference that is no face of the object, before it makes the binder (27 Nov).
-TOTAL = {"tools": 391, "steps": 378, "leadingRefusals": 784, "noArgument": 38, "blocked": 108, "needsArguments": 196, "complete": 74, "noCheck": 64}
+TOTAL = {"tools": 392, "steps": 379, "leadingRefusals": 786, "noArgument": 38, "blocked": 108, "needsArguments": 197, "complete": 74, "noCheck": 64}
 
 
 class Agreement(unittest.TestCase):
@@ -569,11 +569,12 @@ class Filter(unittest.TestCase):
 # 28 Nov: oneCard 1700 -> 1800: cards are records (one fact per line, refusals and hints apart); the largest is sketch_add at ~1780 tokens, and a call reads only what its what selects.
 # 27 Nov: oneCard 900 -> 1700. sketch_add takes one shape with 26 typed inputs, and each input has its own description (its facts moved out of the
 # description into the schema); its card is the largest by far, and no fact of it was cut.
-BOUNDS = {"line": 45, "full": 800, "report": 260, "needsReply": 260, "nowReply": 1500, "oneCard": 1800, "toolGroupsCard": 740}
+# 28 Nov: oneCard 1800 -> 1900: sketch_add takes frame (world points, answered as fromWorld).
+BOUNDS = {"line": 45, "full": 800, "report": 260, "needsReply": 260, "nowReply": 1500, "oneCard": 1900, "toolGroupsCard": 740}
 # The three states, without arguments: every Part Design and Sketcher tool begins by finding the body or the sketch its
-# arguments name, so none of the 32 can be told before a call (they are told with arguments: Agreement). The filter
+# arguments name, so none of the 33 can be told before a call (they are told with arguments: Agreement). The filter
 # has something to say where a tool's first check is of the document alone: test_a_state_the_filter_tells.
-CLASSES = {"empty": {"chosen": 0}, "sketch": {"chosen": 32, "notChecked": 32}, "pad": {"chosen": 32, "notChecked": 32}}
+CLASSES = {"empty": {"chosen": 0}, "sketch": {"chosen": 33, "notChecked": 33}, "pad": {"chosen": 33, "notChecked": 33}}
 
 
 class Tokens(unittest.TestCase):

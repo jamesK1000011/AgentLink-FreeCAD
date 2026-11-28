@@ -73,6 +73,7 @@
   "sketch_offset": {"did": ["Offset geometry in {sketch} by {distance} mm", "Offset geometry in {sketch}", "Offset sketch geometry"], "source": "Agent Link's own wording", "date": "2026-11-17"},
   "sketch_external": {"did": ["Brought edges into {sketch}", "Brought edges into the sketch"], "source": "Agent Link's own wording", "date": "2026-11-15"},
   "sketch_constrain": {"did": ["Constrained {sketch}", "Constrained the sketch"], "source": "Agent Link's own wording", "date": "2026-11-15"},
+  "sketch_point": {"did": ["Read points in {sketch}'s frame", "Read points in the sketch's frame"], "source": "Agent Link's own wording", "date": "2026-11-28"},
   "sketch_state": {"did": ["Read {sketch}", "Read the sketch"], "result": ["Fully constrained if {dof=0}", "{dof} degrees of freedom left"], "source": "Agent Link's own wording", "date": "2026-11-17"},
   "sketch_edit": {"did": ["Rounded a corner in {sketch} if {fillet}", "Trimmed a curve in {sketch} if {trim}", "Split a curve in {sketch} if {split}", "Mirrored geometry in {sketch} if {mirror}", "Changed construction lines in {sketch} if {construction}", "Deleted constraints in {sketch} if {deleteConstraints}", "Deleted geometry in {sketch} if {delete}", "Moved geometry in {sketch} if {move}", "Edited {sketch}", "Edited the sketch"], "source": "Agent Link's own wording", "date": "2026-11-17"},
   "sketch_validate": {"did": ["Repaired {sketch} if {fix}", "Validated {sketch}", "Validated the sketch"], "source": "Agent Link's own wording", "date": "2026-11-17"},

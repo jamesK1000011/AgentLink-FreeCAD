@@ -179,7 +179,9 @@ def tools(session):
 
     # What the tools' entries (agentlink/data/tools.json, "family": "model_more") call by name.
     # FreeCAD's and Part's own are reached when called, not here: the module may be a trimmed one.
-    helpers = {"doc": doc, "unique": lambda label: s.unique(label), "snapshot": lambda tool: s.snapshot(tool), "step": lambda: len(s.steps),
+    from .pd_common import world_axes
+
+    helpers = {"world_axes": world_axes, "doc": doc, "unique": lambda label: s.unique(label), "snapshot": lambda tool: s.snapshot(tool), "step": lambda: len(s.steps),
                "added": added, "settled": settled, "new_obj": new_obj,
                "find": lambda ref, what="object": picks.find(doc(), ref, what), "shaped": lambda ref, what="body": picks.shaped(doc(), ref, what),
                "solid_body": lambda ref: picks.solid_body(s, ref), "resolve": lambda ref: picks.resolve(s, ref), "split_ref": picks.split_ref,

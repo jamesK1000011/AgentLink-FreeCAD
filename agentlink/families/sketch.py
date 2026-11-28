@@ -63,6 +63,76 @@ def world_pl(sk):
         return sk.Placement
 
 
+# The point inputs of sketch_add: [u, v] in the sketch, or [x, y, z] in the
+# world with frame: "world".
+POINT_KEYS = ("from", "to", "center", "corner", "at", "vertex")
+
+
+def world_in(sk, it):
+    """sketch_add's item with frame "world": each point input [x, y, z] in
+    the world taken to the sketch's [u, v] by the inverse of its world
+    placement (world_pl), and a record of each: { input, world, sketch,
+    offPlane } (offPlane: the point's distance along the normal, which
+    the sketch does not keep). Returns (item, records)."""
+    inv = world_pl(sk).inverse()
+
+    def conv(key, p):
+        if not (isinstance(p, (list, tuple)) and len(p) == 3
+                and all(isinstance(c, (int, float)) and not isinstance(c, bool) for c in p)):
+            raise ToolError("invalid_input", f"input.{key}: with frame world, a point is [x, y, z] in the world, not {p!r}.")
+        q = inv.multVec(V(*(float(c) for c in p)))
+        return {"input": key, "world": [float(c) for c in p], "sketch": [round(q.x, 4) + 0.0, round(q.y, 4) + 0.0],
+                "offPlane": round(q.z, 4) + 0.0, "uv": [q.x, q.y]}
+
+    given = [(k, it[k]) for k in POINT_KEYS if isinstance(it.get(k), (list, tuple))]
+    pts = it.get("points") if isinstance(it.get("points"), (list, tuple)) else []
+    one = {k: conv(k, v) for k, v in given}
+    many = [conv(f"points[{i}]", p) for i, p in enumerate(pts)]
+    out = {k: (one[k]["uv"] if k in one else v) for k, v in it.items() if k != "frame"}
+    if many:
+        out["points"] = [m["uv"] for m in many]
+    said = [{k: v for k, v in r.items() if k != "uv"} for r in list(one.values()) + many]
+    return out, said
+
+
+def frame_points(sk, world=None, uv=None):
+    """sketch_point's answer: each world point [x, y, z] as the sketch's
+    [u, v] and its offPlane (the distance along the normal), and each
+    sketch point [u, v] as its world [x, y, z], by the sketch's world
+    placement (world_pl). A read: nothing changes."""
+    pl = world_pl(sk)
+    inv = pl.inverse()
+
+    def pts(v, n, key):
+        if v is None:
+            return []
+        one = isinstance(v, (list, tuple)) and v and all(isinstance(c, (int, float)) and not isinstance(c, bool) for c in v)
+        got = [v] if one else v
+        if not isinstance(got, (list, tuple)) or not got:
+            raise ToolError("invalid_input", f"input.{key}: a point, or a list of points.")
+        for i, p in enumerate(got):
+            if not (isinstance(p, (list, tuple)) and len(p) == n
+                    and all(isinstance(c, (int, float)) and not isinstance(c, bool) for c in p)):
+                raise ToolError("invalid_input", f"input.{key}[{i}]: {n} numbers, not {p!r}.")
+        if len(got) > 100:
+            raise ToolError("invalid_input", f"input.{key}: 100 points at most, not {len(got)}.")
+        return got
+
+    r = lambda c: round(float(c), 4) + 0.0  # noqa: E731
+    w = pts(world, 3, "world")
+    u = pts(uv, 2, "uv")
+    if not w and not u:
+        raise ToolError("invalid_input", "Give world ([x, y, z] or a list of them), uv ([u, v] or a list of them), or both.")
+    qw = [(p, inv.multVec(V(*(float(c) for c in p)))) for p in w]
+    qu = [(p, pl.multVec(V(float(p[0]), float(p[1]), 0))) for p in u]
+    out = {"sketch": sk.Label, "axes": axes(pl)}
+    if qw:
+        out["fromWorld"] = [{"world": [float(c) for c in p], "sketch": [r(q.x), r(q.y)], "offPlane": r(q.z)} for p, q in qw]
+    if qu:
+        out["fromSketch"] = [{"sketch": [float(c) for c in p], "world": [r(q.x), r(q.y), r(q.z)]} for p, q in qu]
+    return out
+
+
 def frame_of(sk):
     """The sketch's frame in the world as four tuples (origin, x axis, y
     axis, normal), from its global placement (resultline.frame_ranges)."""
@@ -1715,7 +1785,7 @@ def tools(session):
                # the family's: the solver's reading, the builders, constraints by name
                "frame": frame, "state_of": state_of, "fresh": fresh, "join_points": join_points, "join_move_words": join_move_words, "dof_of": dof_of, "con_result": con_result, "add_result": add_result, "face_extent": face_extent, "body_has_solid": body_has_solid, "describe_geo": describe_geo, "describe_con": describe_con, "geo_kind": _geo_kind, "ext_count": ext_count,
                "con_words": con_words, "clashing": clashing, "build": build, "remap": _remap, "ref": _ref, "make_constraint": make_constraint, "con_index": con_index,
-               "gid": gid, "face_frame": face_frame, "up_frame": up_frame, "axes": axes, "on_words": on_words, "face_said": face_said, "geo_of_edge": geo_of_edge, "offset_out": offset_out, "edge_refs": edge_refs, "edges_form": pc.edges_form, "fillet": fillet, "fillet_made": fillet_made, "bounds": bounds,
+               "gid": gid, "face_frame": face_frame, "up_frame": up_frame, "world_in": world_in, "frame_points": frame_points, "axes": axes, "on_words": on_words, "face_said": face_said, "geo_of_edge": geo_of_edge, "offset_out": offset_out, "edge_refs": edge_refs, "edges_form": pc.edges_form, "fillet": fillet, "fillet_made": fillet_made, "bounds": bounds,
                "font_file": _font, "text_outlines": text_outlines, "item_error": item_error, "body_extent": body_extent, "by_default": by_default,
                "attachment": attachment, "con_list": con_list, "world_pl": world_pl, "holder_pl": holder_pl, "placement_json": picks.placement_json, "placement_fact": geo.placement_fact}
     return runners.tools(GROUP, s, helpers)
