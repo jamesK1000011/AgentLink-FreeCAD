@@ -417,6 +417,7 @@ TOOLS = {
     "sketch_offset": (["Sketcher_Offset"], "parallel inset outset"),
     "sketch_project": (["Sketcher_Projection"], "external geometry binder"),
     "sketch_point": ([], "frame world convert coordinates point plane local"),
+    "attach_modes": ([], "attach attachment mapmode modes suggest references support"),
     "sketch_state": ([], "dof solver degrees freedom constrained conflicts closed"),
     "sketch_to_bspline": (["Sketcher_BSplineConvertToNURBS"], "convert nurbs spline"),
     "sketch_validate": (["Sketcher_ValidateSketch"], "check repair missing coincidences fix"),

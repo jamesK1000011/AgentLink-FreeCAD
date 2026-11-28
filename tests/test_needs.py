@@ -49,7 +49,7 @@ from agentlink.protocol import ToolError  # noqa: E402
 # 25 Nov orientation: + axes, on_words, face_pick_said (sketch readers), axes (sketch_more reader).
 # 27 Nov, facts only: optimalBoundingBox is a read (the exact box), so box_of, stats, body_reading and their users read; + thread_change (a changer).
 # 28 Nov, result records: + face_extent, body_has_solid, con_list (sketch readers); new_result and con_brief are gone.
-PIN = "a12d4f106aafeb614cb576b8ffaedfd80bb15bebcd73d48374f1d3496a2e86d6"  # 28 Nov: + attachment in sketch_more (D16 supportType)
+PIN = "dfa3736dc4ecd487c32f9ff780e7f8cc2d7bd29b74ee8c1feb1d983d43788cc9"  # 28 Nov: + attachment, attach_modes (D16, B7), face_edges (A3)
 # Test drive of 20 Nov: holds, element_centre, joint_gap and short_id read; let_go and gap_set change; bom_row reads the material
 # cards (their cache is set on the first read), so it is no reader by the census any more.
 # Bicycle drive of 20 Nov: coupling_teeth, overlap_words, sweep_rest and split_static read; auto_flip changes (it solves).
@@ -61,7 +61,7 @@ PIN = "a12d4f106aafeb614cb576b8ffaedfd80bb15bebcd73d48374f1d3496a2e86d6"  # 28 N
 # 21 Nov, bicycle L5 build: + driven_rows (a reader), attach_edge, held_back, pipe_options (changers).
 # 22 Nov, face selectors: + face_pick (a sketch reader).
 # 25 Nov orientation: + axes, on_words, face_pick_said (sketch), axes (sketch_more); up_frame is not a reader (it makes a placement).
-COUNTS = {"readers": 974, "changers": 164, "families": 37}
+COUNTS = {"readers": 975, "changers": 165, "families": 37}
 
 # The stand-in suites whose cases are run: name -> (stand-in, cases, family files).
 SUITES = {
@@ -404,7 +404,7 @@ class Census(unittest.TestCase):
 # 784: object_set's three property/value refusals went with { property, value } (rename set 10, 24 Nov).
 # 782: sketch_add and sketch_constrain take one shape and one constraint: the refusals for a list that is not a list, or an item that is not an object, are gone (27 Nov).
 # 784: pd_binder refuses a faces list of objects, and a reference that is no face of the object, before it makes the binder (27 Nov).
-TOTAL = {"tools": 392, "steps": 379, "leadingRefusals": 786, "noArgument": 38, "blocked": 108, "needsArguments": 197, "complete": 74, "noCheck": 64}
+TOTAL = {"tools": 393, "steps": 380, "leadingRefusals": 788, "noArgument": 38, "blocked": 108, "needsArguments": 197, "complete": 75, "noCheck": 65}
 
 
 class Agreement(unittest.TestCase):

@@ -31,6 +31,7 @@
   "asm_rigid_group": {"workbench": "AssemblyWorkbench", "commands": [], "words": ["assembly", "lock", "together", "weld"], "source": "FreeCAD 1.1.0 source; Agent Link", "date": "2026-11-16"},
   "asm_sub": {"workbench": "AssemblyWorkbench", "commands": ["Assembly_InsertLink"], "words": ["assembly", "subassembly", "nested"], "source": "FreeCAD 1.1.0 source; Agent Link", "date": "2026-11-16"},
   "asm_sweep": {"workbench": "AssemblyWorkbench", "commands": [], "words": ["assembly", "motion", "range", "move", "interference", "animate"], "source": "FreeCAD 1.1.0 source; Agent Link", "date": "2026-11-16"},
+  "attach_modes": {"workbench": null, "commands": [], "words": ["attachment", "mapmode", "suggest", "references", "support"], "source": "FreeCAD 1.1.0 source; Agent Link", "date": "2026-11-16"},
   "batch": {"workbench": null, "commands": [], "words": ["several", "many", "calls", "sequence", "script"], "source": "FreeCAD 1.1.0 source; Agent Link", "date": "2026-11-16"},
   "bim_building": {"workbench": "BIMWorkbench", "commands": ["Arch_Building", "Arch_Site"], "words": ["arch", "site", "project"], "source": "FreeCAD 1.1.0 source; Agent Link", "date": "2026-11-16"},
   "bim_component": {"workbench": "BIMWorkbench", "commands": ["Arch_Component", "BIM_Clone", "BIM_Unclone"], "words": ["building", "arch", "generic", "clone"], "source": "FreeCAD 1.1.0 source; Agent Link", "date": "2026-11-16"},

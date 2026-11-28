@@ -386,12 +386,47 @@ def _put_support(sk, prop, was):
         pass
 
 
+ENGINES = {"plane": "Attacher::AttachEnginePlane", "3D": "Attacher::AttachEngine3D", "line": "Attacher::AttachEngineLine",
+           "point": "Attacher::AttachEnginePoint"}
+
+
+def attach_modes(doc, refs, kind="plane"):
+    """FreeCAD's own answer on a set of references (ranking B7, 28 Nov):
+    Part.AttachEngine(...).suggestModes(), read only. refs: "Pad.Face3",
+    "XY_Plane", "Sketch.Edge2". kind: the attacher a sketch or datum plane
+    uses (plane), an LCS (3D), a datum line (line) or point (point).
+    FreeCAD checks the references' types, not where they lie."""
+    import Part
+
+    if not isinstance(refs, list) or not refs or len(refs) > 4 or not all(isinstance(r, str) and r.strip() for r in refs):
+        raise ToolError("invalid_input", "refs: 1 to 4 references as text: \"Pad.Face3\", \"XY_Plane\", \"Sketch.Edge2\".")
+    if kind not in ENGINES:
+        raise ToolError("invalid_input", f"kind: one of {', '.join(ENGINES)} — not {kind!r}.")
+    pairs = []
+    for r in refs:
+        name, _, sub = r.strip().partition(".")
+        o = doc.getObject(name) or next(iter(doc.getObjectsByLabel(name)), None)
+        if o is None:
+            raise ToolError("not_found", f"refs {r!r}: no object {name!r} in {doc.Label}.")
+        pairs.append((o, sub))
+    ae = Part.AttachEngine(ENGINES[kind])
+    ae.References = pairs
+    got = ae.suggestModes()
+    out = {"refs": refs, "kind": kind, "engine": ENGINES[kind]}
+    for k_in, k_out in (("message", "message"), ("bestFitMode", "bestFitMode"), ("allApplicableModes", "modes"),
+                        ("references_Types", "referenceTypes")):
+        if k_in in got:
+            v = got[k_in]
+            out[k_out] = list(v) if isinstance(v, (list, tuple)) else (str(v) if v is not None else None)
+    return out
+
+
 def tools(session):
     s = session
     doc = lambda: s.doc  # noqa: E731
 
     # What the tools' entries (agentlink/data/tools.json) call by name.
-    helpers = {"attachment": attachment, "world_pl": sk_world_pl, "up_off": lambda sk, up: sk.AttachmentOffset.multiply(up_frame(sk.Placement, up, holder_pl(sk))), "doc": doc, "finish": lambda tool, read: picks.finish(s, tool, read, recompute=False), "unique": lambda label, *own: s.unique(label, *own),
+    helpers = {"attach_modes": lambda refs, kind="plane": attach_modes(doc(), refs, kind), "attachment": attachment, "world_pl": sk_world_pl, "up_off": lambda sk, up: sk.AttachmentOffset.multiply(up_frame(sk.Placement, up, holder_pl(sk))), "doc": doc, "finish": lambda tool, read: picks.finish(s, tool, read, recompute=False), "unique": lambda label, *own: s.unique(label, *own),
                "sketch_of": lambda ref: pc.sketch_of(doc(), ref, None, s), "broken": pc.newly_broken, "plane_ref": lambda *x: pc.plane_ref(*x),
                "find_edges": lambda *x: pc.find_edges(*x), "edges_form": pc.edges_form, "support_prop": pc.support_prop, "version": lambda: ".".join(FreeCAD.Version()[:3]),
                # FreeCAD's own

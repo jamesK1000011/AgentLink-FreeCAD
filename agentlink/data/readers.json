@@ -297,6 +297,7 @@
    ],
    "changers": [
     "attach_edge",
+    "attach_modes",
     "copy_frame",
     "mirrored",
     "new_beside",
@@ -1119,6 +1120,7 @@
     "dof_of",
     "edges_form",
     "ext_count",
+    "face_edges",
     "face_pick",
     "face_pick_said",
     "face_said",

@@ -95,6 +95,27 @@ def world_in(sk, it):
     return out, said
 
 
+def face_edges(tip, q, body):
+    """The edge names of a face's outline on the tip's shape (ranking A3,
+    28 Nov): the face picked as sketch_new picks one (pd_common.find_face;
+    "Face3" by its name too), its OuterWire's edges, each by its index in
+    the shape: (face name, ["Edge4", ...])."""
+    shape = tip.Shape
+    if isinstance(q, str) and re.match(r"^(?:[A-Za-z_]\w*\.)?Face[1-9]\d*$", q.strip()):
+        k = int(q.strip().split("Face")[-1]) - 1
+        if k >= len(shape.Faces):
+            raise ToolError("not_found", f"face {q!r}: {tip.Label} has {len(shape.Faces)} faces.")
+        i, f = k, shape.Faces[k]
+    else:
+        i, f = pc.find_face(shape, q, body=body)
+    names = []
+    for e in f.OuterWire.Edges:
+        j = next((j for j, x in enumerate(shape.Edges) if x.isSame(e)), None)
+        if j is not None:
+            names.append(f"Edge{j + 1}")
+    return f"Face{i + 1}", names
+
+
 def frame_points(sk, world=None, uv=None):
     """sketch_point's answer: each world point [x, y, z] as the sketch's
     [u, v] and its offPlane (the distance along the normal), and each
@@ -1791,7 +1812,7 @@ def tools(session):
                # the family's: the solver's reading, the builders, constraints by name
                "frame": frame, "state_of": state_of, "fresh": fresh, "join_points": join_points, "join_move_words": join_move_words, "dof_of": dof_of, "con_result": con_result, "add_result": add_result, "face_extent": face_extent, "body_has_solid": body_has_solid, "describe_geo": describe_geo, "describe_con": describe_con, "geo_kind": _geo_kind, "ext_count": ext_count,
                "con_words": con_words, "clashing": clashing, "build": build, "remap": _remap, "ref": _ref, "make_constraint": make_constraint, "con_index": con_index,
-               "gid": gid, "face_frame": face_frame, "up_frame": up_frame, "world_in": world_in, "frame_points": frame_points, "axes": axes, "on_words": on_words, "face_said": face_said, "geo_of_edge": geo_of_edge, "offset_out": offset_out, "edge_refs": edge_refs, "edges_form": pc.edges_form, "fillet": fillet, "fillet_made": fillet_made, "bounds": bounds,
+               "gid": gid, "face_frame": face_frame, "up_frame": up_frame, "world_in": world_in, "frame_points": frame_points, "face_edges": face_edges, "axes": axes, "on_words": on_words, "face_said": face_said, "geo_of_edge": geo_of_edge, "offset_out": offset_out, "edge_refs": edge_refs, "edges_form": pc.edges_form, "fillet": fillet, "fillet_made": fillet_made, "bounds": bounds,
                "font_file": _font, "text_outlines": text_outlines, "item_error": item_error, "body_extent": body_extent, "by_default": by_default,
                "attachment": attachment, "con_list": con_list, "world_pl": world_pl, "holder_pl": holder_pl, "placement_json": picks.placement_json, "placement_fact": geo.placement_fact}
     return runners.tools(GROUP, s, helpers)

@@ -119,6 +119,8 @@ IN_PLACE = {
     "sketch_state": "solves the sketch on the way",
     # sketch_of reads the sketch open in edit through FreeCADGui when none is named.
     "sketch_point": "reads the sketch open in edit in the window",
+    # Part.AttachEngine on the GUI thread, as the attach dialog runs it.
+    "attach_modes": "FreeCAD's AttachEngine, as its attach dialog runs it",
     # views recomputed and Qt's events pumped while TechDraw's threads land
     # (techdraw.py recompute, settle, warm).
     "td_list": "recomputes views that have no lines yet",

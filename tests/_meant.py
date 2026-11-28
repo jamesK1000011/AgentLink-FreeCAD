@@ -284,7 +284,7 @@ def _flat():
 # took a list of objects and now take one item for each call
 # (tests/test_flat_lists_1127.py).
 # Flat tools changed again after 27 Nov: their SCHEMAS entry applies to the flat snapshot.
-AFTER_FLAT = ("sketch_add",)
+AFTER_FLAT = ("sketch_add", "sketch_external")
 FLAT_1127 = ("sketch_add", "sketch_constrain", "pd_fillet", "pd_chamfer", "sketch_project", "sketch_external",
              "td_cosmetic", "asm_fits", "cam_property_bag", "sheet_table", "pd_binder")
 
@@ -422,6 +422,8 @@ SCHEMAS = {
                                                       "name": {"type": "string", "description": "A name for param_bind."}},
                                        "required": ["type"], "additionalProperties": False}}}},
     # 28 Nov ranking item 3: world points into sketch_add
+    "sketch_external": {"why": "ranking A3: a face's outline", "after": [("edges", "face", {"anyOf": [{"type": "string"}, {"type": "object"}]})],
+                        "required": []},
     "sketch_add": {"why": "ranking item 3: frame world", "after": [("name", "frame", {"type": "string", "enum": ["sketch", "world"]})]},
     # 25 Nov orientation fixes (owner-approved peer idea 3): up, the world axis that sketch y runs along
     "sketch_new": {"why": "face selectors; orientation: up",

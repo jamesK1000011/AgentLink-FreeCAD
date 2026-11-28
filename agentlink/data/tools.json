@@ -15898,7 +15898,8 @@
      "up left out, on a standing face: z",
      "Sketch x is y × normal",
      "An axis shows as +X or as mostly +Z (12° off)",
-     "A sketch_add rectangle { corner: [-25, -20], size: [10, 10] } there is a block on one corner of the plate"
+     "A sketch_add rectangle { corner: [-25, -20], size: [10, 10] } there is a block on one corner of the plate",
+     "attachment.supportType is FreeCAD's TypeId of what the sketch hangs on"
     ],
     "returns": {
      "sketch": {
@@ -15931,7 +15932,7 @@
       "means": "a face: { face: \"+z at z 5\" (its outward side), of (the feature whose face it is), sketchOrigin: [x, y, z] }; isCentre: the face was named by its centre"
      },
      "attachment": {
-      "means": "setBy { AttachmentOffset: why } when Agent Link wrote the offset; FreeCAD's own value is the identity; supportType: FreeCAD's TypeId of what it hangs on"
+      "means": "setBy { AttachmentOffset: why } when Agent Link wrote the offset; FreeCAD's own value is the identity"
      }
     },
     "refusalNotes": [
@@ -16795,6 +16796,14 @@
        "one query { type: circle|line, radius, axis, near, inside } as shape_query takes",
        "a list of references [\"Edge7\", \"Edge9\"]"
       ]
+     },
+     "face": {
+      "means": "a face of the tip whose outline comes in, edge by edge (its outer wire)",
+      "forms": [
+       "\"Face6\"",
+       "{ side: \"+z\", of, largest }",
+       "{ at: [x,y,z], normal: [x,y,z] }"
+      ]
      }
     },
     "effects": [
@@ -16806,10 +16815,23 @@
     "returns": {
      "ids": {
       "means": "negative, -3 down, in order; the refs for sketch_constrain"
+     },
+     "face": {
+      "means": "with face: the face's name on the tip's shape"
      }
     },
     "hints": [
      "From a datum, binder or other sketch: use sketch_project"
+    ],
+    "links": [
+     {
+      "inputs": [
+       "edges",
+       "face"
+      ],
+      "rel": "excludes",
+      "line": "edges, or face"
+     }
     ]
    },
    "inputSchema": {
@@ -16833,11 +16855,19 @@
         }
        }
       ]
+     },
+     "face": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "object"
+       }
+      ]
      }
     },
-    "required": [
-     "edges"
-    ],
+    "required": [],
     "additionalProperties": false
    },
    "changes": true,
@@ -16851,9 +16881,12 @@
     {"let": {"tip": "=body.Tip"}},
     {"refuse": {"fmt": "{body.Label} has no solid yet to take edges from."}, "code": "invalid_state", "when": "=tip is None or tip.Shape.isNull()"},
     {"refuse": {"fmt": "{tip.Label}, the body's tip, is built from {sk.Label}: a sketch cannot take edges from a solid made after it. Make a new sketch for what follows the solid (sketch_new {{ face: {{ at, normal }} }}), and bring the edges into that."}, "code": "invalid_state", "when": "=sk in tip.OutListRecursive"},
-    {"let": {"qs": "=edges_form(a.edges)"}},
-    {"refuse": "edges: \"Edge7\", one query { type, radius, axis, near, inside } on the body, or a list of references: the edges to bring in.", "when": "=not qs"},
+    {"refuse": "edges, or face — not both.", "when": "=a.get('edges') is not None and a.get('face') is not None"},
+    {"refuse": "edges (\"Edge7\", a query, or a list) or face (\"Face6\", a selector, or { at, normal }): what comes into the sketch.", "when": "=a.get('edges') is None and a.get('face') is None"},
+    {"let": {"qs": "=edges_form(a.edges) if a.get('edges') is not None else None"}},
+    {"refuse": "edges: \"Edge7\", one query { type, radius, axis, near, inside } on the body, or a list of references: the edges to bring in.", "when": "=a.get('face') is None and not qs"},
     {"let": {"names": "=[]"}},
+    {"when": "=a.get('face') is not None", "then": [{"let": {"fname, names": "=face_edges(tip, a.face, body)"}}, {"let": {"qs": "=[]"}}]},
     {"each": "q", "in": "=qs", "steps": [{"when": "=is_str(q)", "then": [{"push": {"names": "=q.split('.')[-1]"}}], "else": [{"let": {"hits": "=edge_refs(body, q)"}}, {"refuse": {"fmt": "edges: nothing on {body.Label} matches {q} — shape_query lists them."}, "code": "not_found", "when": "=not hits"}, {"do": "=names.extend(hits)"}]}]},
     {"let": {"before": "=ext_count(sk)"}},
     {"each": "n", "in": "=names", "steps": [{"try": [{"do": "=sk.addExternal(tip.Name, n)"}], "except": [{"refuse": {"fmt": "{tip.Label}.{n} could not be brought in: {error} — nothing was added. An edge already in the sketch is refused (sketch_state shows the ids in use); shape_query lists {body.Label}'s edges."}, "code": "failed"}]}]},
@@ -16861,16 +16894,7 @@
     {"let": {"ext_ids": "=[-3 - k for k in range(before, ext_count(sk))]"}},
     {"do": "=snapshot('sketch_external')"}
    ],
-   "answer": {
-    "fields": {
-     "sketch": "=sk.Label",
-     "from": "=str(tip.Label)",
-     "edges": "=names",
-     "ids": "=ext_ids",
-     "state": "=state_of(sk)",
-     "step": "=steps()"
-    }
-   }
+   "answer": {"fields": {"sketch": "=sk.Label", "from": "=str(tip.Label)", "edges": "=names", "ids": "=ext_ids", "state": "=state_of(sk)", "face": {"when": "=a.get('face') is not None", "value": "=fname"}, "step": "=steps()"}}
   },
   "sketch_constrain": {
    "group": "sketch",
@@ -41575,6 +41599,80 @@
      "axes": "=axes(world_pl(sk))"
     }
    }
+  },
+  "attach_modes": {
+   "group": "sketch",
+   "card": {
+    "does": "Read FreeCAD's attach modes for a set of references (AttachEngine suggestModes)",
+    "inputNotes": {
+     "refs": {
+      "means": "1 to 4 references: \"Pad.Face3\", \"XY_Plane\", \"Sketch.Edge2\""
+     },
+     "kind": {
+      "means": "the attacher: plane (a sketch or a datum plane), 3D (an LCS), line, or point",
+      "values": [
+       "plane",
+       "3D",
+       "line",
+       "point"
+      ],
+      "default": "plane"
+     }
+    },
+    "effects": [
+     "It reads only: nothing changes",
+     "FreeCAD checks the references' types, not where they lie"
+    ],
+    "returns": {
+     "modes": {
+      "means": "FreeCAD's allApplicableModes for these references"
+     },
+     "bestFitMode": {
+      "means": "FreeCAD's bestFitMode"
+     },
+     "referenceTypes": {
+      "means": "FreeCAD's type of each reference"
+     },
+     "message": {
+      "means": "FreeCAD's message: Result_OK or why not"
+     }
+    }
+   },
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "refs": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "minItems": 1,
+      "maxItems": 4
+     },
+     "kind": {
+      "type": "string",
+      "enum": [
+       "plane",
+       "3D",
+       "line",
+       "point"
+      ]
+     }
+    },
+    "required": [
+     "refs"
+    ],
+    "additionalProperties": false
+   },
+   "changes": false,
+   "source": "Agent Link",
+   "date": "2026-11-28",
+   "family": "sketch_more",
+   "runner": "steps",
+   "steps": [
+    {"let": {"st": "=attach_modes(a.refs, a.get('kind') or 'plane')"}}
+   ],
+   "answer": {"fields": {"...": "=st"}}
   },
   "sketch_attach": {
    "group": "sketch",
