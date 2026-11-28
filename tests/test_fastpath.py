@@ -360,6 +360,21 @@ def _child(case):
         out["batch"] = one("batch", {"calls": [{"tool": "probe_result", "n": 2}, {"tool": "probe_change", "n": 3}, {"tool": "probe_result", "n": 4}]})
         out["fast"] = fast({"calls": [{"tool": "probe_result", "n": 5}, {"tool": "probe_change", "n": 6}, {"tool": "probe_result", "n": 7}]})
         out["fastNone"] = fast({"calls": [{"tool": "probe_change", "n": 8}]})
+    elif case == "expect":
+        # 28 Nov ranking item 8: expect on a direct call, a run and a batch.
+        out["holds"] = one("probe_change", {"n": 5, "expect": {"path": "n", "equals": 5}})
+        out["misses"] = one("probe_change", {"n": 6, "expect": [{"path": "n", "atLeast": 7}, {"path": "n", "exists": True}]})
+        out["badForm"] = one("probe_change", {"n": 7, "expect": {"path": "n"}})
+        out["labelsDirect"] = labels()
+        out["run"] = run1({"tool": "probe_change", "n": 8, "expect": {"path": "n", "equals": 8}})
+        out["batch"] = one("batch", {"calls": [{"tool": "probe_change", "n": 11, "expect": {"path": "n", "equals": 11}},
+                                               {"tool": "probe_change", "n": 12, "expect": {"path": "n", "atMost": 3}},
+                                               {"tool": "probe_change", "n": 13}]})
+        out["labelsBatch"] = labels()
+        out["rolled"] = one("batch", {"rollback": True, "calls": [{"tool": "probe_change", "n": 21},
+                                                                  {"tool": "probe_change", "n": 22, "expect": {"path": "n", "equals": 0}}]})
+        out["labelsRolled"] = labels()
+        out["batchBad"] = one("batch", {"calls": [{"tool": "probe_change", "n": 31, "expect": "n"}, {"tool": "probe_change", "n": 32}]})
     elif case == "flat":
         # One flat step everywhere (26 Nov): run, batch and fast take the same steps.
         calls = [{"tool": "probe_change", "n": 1}, {"tool": "probe_change", "n": 2}]

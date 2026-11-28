@@ -408,6 +408,9 @@
     "each: { \"x\": [15, 45] } on a step runs it once for each value; \"$x\" in the inputs is the value. Each pass is one call.",
     "{ \"$from\": 2, \"$at\": \"bodies.0.name\" } in an input is a value from the answer of call 2 of this batch (counted from 0).",
     "Every batch writes its record, batches/<date>-<time>.json in the session folder, as each call ends; the newest 20 are kept.",
+    "A step can have expect: { path, equals | contains | atLeast | atMost | exists }, or a list of up to 10",
+    "The hub reads each path in the call's whole answer and gives expected: [{ path, holds, wanted, got }].",
+    "A call whose expect does not hold stops the batch there; its change stays (refused code expectNotHeld, status done), and rollback undoes the batch (status rolled_back).",
     "A batch cannot hold a batch.",
     "A gui_input that opens a menu or dialog does not end the batch",
     "The calls after it run inside it, in order.",
@@ -460,7 +463,7 @@
      "means": "the calls that ran, counted from 0"
     },
     "refused": {
-     "means": "the refused call: call, tool, code, kind, error; status when it has one"
+     "means": "the refused call: call, tool, code, kind, error; status when it has one; expected when a check did not hold"
     },
     "notRun": {
      "means": "the calls not run"

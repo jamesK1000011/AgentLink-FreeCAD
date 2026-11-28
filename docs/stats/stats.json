@@ -773,7 +773,7 @@
   ]
  },
  "hubTools": {
-  "total": 421,
+  "total": 422,
   "groups": [
    {
     "group": "core",
@@ -807,7 +807,7 @@
    },
    {
     "group": "sketch",
-    "tools": 20,
+    "tools": 21,
     "lean": false
    },
    {
@@ -958,8 +958,8 @@
     "style": "full",
     "default": false,
     "tools": 6,
-    "chars": 20546,
-    "tokens": 5870,
+    "chars": 20613,
+    "tokens": 5889,
     "estimatedCards": 6
    },
    {
@@ -976,16 +976,16 @@
     "style": "full",
     "default": false,
     "tools": 24,
-    "chars": 42199,
-    "tokens": 12057,
+    "chars": 42266,
+    "tokens": 12076,
     "estimatedCards": 18
    }
   ],
   "allHubListed": {
-   "tools": 421,
-   "chars": 504304,
+   "tools": 422,
+   "chars": 506299,
    "estimatedCards": 28,
-   "tokens": 144087
+   "tokens": 144657
   },
   "base": [
    "session_state",
@@ -1119,7 +1119,7 @@
    }
   ],
   "addonToolsLoaded": 212,
-  "totalAllInstalled": 633
+  "totalAllInstalled": 634
  },
  "timings": {
   "note": "no timing data in the repo yet"

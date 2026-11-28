@@ -2878,6 +2878,9 @@ def build_server(session, name="freecad-agentlink", version="1.0.0", lean=None):
                 ref = {"call": first + k, "tool": r.get("tool") or (calls[k]["tool"] if k < n else None)}
                 if out.get("buildFailed"):
                     ref["buildFailed"] = True
+                elif out.get("expectStop") is not None:
+                    # It ran, and its change stays (unless rollback): a check of its answer did not hold.
+                    ref.update({"code": "expectNotHeld", "expected": out.pop("expectStop"), "status": "rolled_back" if r.get("takenBack") else "done"})
                 else:
                     ref.update({"code": err.get("code"), "kind": err.get("kind"), "error": strip_kind(err.get("message"))})
                 out["refused"] = ref
@@ -3102,7 +3105,7 @@ def build_server(session, name="freecad-agentlink", version="1.0.0", lean=None):
 
                 t_call = time.time()
                 _around.start()
-                want_row = None
+                want_row = checks_row = None
                 if miss is None:
                     _t_sc = time.time()
                     _prof = None
@@ -3123,6 +3126,17 @@ def build_server(session, name="freecad-agentlink", version="1.0.0", lean=None):
                     want_row = _selw.take(_tw, args) if _tw is not None and isinstance(args, dict) else None
                     if want_row is not None:
                         server._want_row = want_row
+                    # expect: checked here against the whole answer; a check that does not hold stops the batch.
+                    from . import expectkey as _expk
+
+                    try:
+                        checks_row = _expk.take(_tw, args) if _tw is not None and isinstance(args, dict) else None
+                    except ToolError as _ee:
+                        if _prof is not None:
+                            _prof.disable()
+                            _prof = None
+                        checks_row, miss = None, kinded({"code": _ee.code, "message": f"calls.{first + i} ({c['tool']}): {_ee.message} The call was not run."})
+                if miss is None:
                     r = server.call({"name": c["tool"], "arguments": args})
                     if _prof is not None:
                         _prof.disable()
@@ -3164,6 +3178,12 @@ def build_server(session, name="freecad-agentlink", version="1.0.0", lean=None):
                         shown = _selw2.apply(c["tool"], body, want_row)
                     except ToolError as _we:
                         shown = {**body, "whatError": _we.message}
+                exp_recs = None
+                if ok and miss is None and checks_row is not None:
+                    from . import expectkey as _expk2
+
+                    exp_recs = _expk2.check(body, checks_row)
+                    shown = _expk2.put(shown, exp_recs)
                 row = {"tool": c.get("tool"), "ok": ok, **({"result": shown} if ok else {"error": kinded(body.get("error"))})}
                 if ok and c.get("to"):
                     # The answer to its own file; the reply keeps where and its shape.
@@ -3202,6 +3222,11 @@ def build_server(session, name="freecad-agentlink", version="1.0.0", lean=None):
                         return build_broke(entry)
                 if not ok and stop:
                     return stopped({"results": results, "stopped": i})
+                if exp_recs is not None and stop:
+                    from . import expectkey as _expk3
+
+                    if not _expk3.held(exp_recs):
+                        return stopped({"results": results, "stopped": i, "expectStop": [r for r in exp_recs if not r["holds"]]})
             if hold is not None and hold.active:
                 entry = hold.build("end")
                 if _hold.build_failed(entry) and stop:

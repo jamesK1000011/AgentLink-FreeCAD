@@ -211,7 +211,7 @@ proven on a test model    ░░░░░░░░░░░░░░░░░░
 
 ## 2. Tools
 
-Agent Link (core) declares 421 tools in 33 groups. The source is `scripts/tool_summary.py`. A lean group is in the classic list from the start.
+Agent Link (core) declares 422 tools in 33 groups. The source is `scripts/tool_summary.py`. A lean group is in the classic list from the start.
 
 | Group | Tools | Lean |
 |---|---:|---|
@@ -221,7 +221,7 @@ Agent Link (core) declares 421 tools in 33 groups. The source is `scripts/tool_s
 | `doc` | 12 | – |
 | `model` | 27 | – |
 | `measure` | 6 | – |
-| `sketch` | 20 | – |
+| `sketch` | 21 | – |
 | `feature` | 27 | – |
 | `param` | 6 | – |
 | `sheet` | 12 | – |
@@ -261,7 +261,7 @@ The source is `docs/stats/addons.json`: each add-on's own tool data (its `data/t
 | Tutor-FreeCAD | `dbf53e1` | 3 | 3 | 1 | – |
 | Workshop-FreeCAD | `5fc0102` | 60 | 60 | 17 | – |
 
-With all these add-ons installed, Agent Link has 633 tools: 421 of the hub and 212 of the add-ons.
+With all these add-ons installed, Agent Link has 634 tools: 422 of the hub and 212 of the add-ons.
 `library_pack` is in this count. Workshop's library_pack is an alias of ScanRuler-FreeCAD's pack_write when ScanRuler-FreeCAD is installed (the V1 bundle): callable by name, never listed (docs/hardening/addons4-findings.md, item 6).
 
 ## 3. Token cost of the tool list
@@ -271,11 +271,11 @@ Each token number is the estimated size of the `tools/list` answer: the tool nam
 | Mode | Style | Tools listed | Characters | Tokens (est.) of the `tools/list` answer |
 |---|---|---:|---:|---:|
 | static (default) | ste | 6 | 8,190 | 2,340 |
-| static | full | 6 | 20,546 | 5,870 |
+| static | full | 6 | 20,613 | 5,889 |
 | classic | ste | 24 | 30,091 | 8,597 |
-| classic | full | 24 | 42,199 | 12,057 |
+| classic | full | 24 | 42,266 | 12,076 |
 
-So with the default (static, ste), the tool list costs about 2,340 tokens for 6 tools. With every hub group turned on, the list has 421 tools, 504,304 characters and about 144,087 tokens (style full).
+So with the default (static, ste), the tool list costs about 2,340 tokens for 6 tools. With every hub group turned on, the list has 422 tools, 506,299 characters and about 144,657 tokens (style full).
 
 - static: only the base is listed (`session_state`, `batch`, `guide_read`, `tool_find`, `approve_file`, `approve_code`). The agent finds the other tools with `tool_find`.
 - classic: the lean groups are listed (`core`, `view`).

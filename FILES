@@ -62,6 +62,7 @@ agentlink/dxfread.py
 agentlink/echo.py
 agentlink/emptywhy.py
 agentlink/examples.py
+agentlink/expectkey.py
 agentlink/expr.py
 agentlink/exprs.py
 agentlink/ext.py
@@ -404,6 +405,7 @@ tests/test_edges_by_direction_1124.py
 tests/test_eff_a.py
 tests/test_eff_rel.py
 tests/test_examples_1122.py
+tests/test_expect_1128.py
 tests/test_exploded_view.py
 tests/test_export_mesh_1118.py
 tests/test_ext.py
@@ -432,6 +434,7 @@ tests/test_flat2d.py
 tests/test_flat_call_1126.py
 tests/test_flat_inputs_1127.py
 tests/test_flat_lists_1127.py
+tests/test_frame_in_1128.py
 tests/test_gaps_redteam.py
 tests/test_grab_stacked.py
 tests/test_gui_input.py
@@ -524,6 +527,7 @@ tests/test_qa_sketch_1126.py
 tests/test_qa_workflow_1126.py
 tests/test_qafix_1126e.py
 tests/test_qafix_1127a.py
+tests/test_quickwins_1128.py
 tests/test_quiet_reads.py
 tests/test_quit_guard.py
 tests/test_red_team.py

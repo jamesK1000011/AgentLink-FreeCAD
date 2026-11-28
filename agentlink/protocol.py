@@ -943,7 +943,7 @@ def check_input(schema, args, tool=None):
             args[alt] = args.pop(k)
             read_as.append({"given": k, "as": alt})  # said each time (27 Nov: an input name read as another)
     # what is the hub-level selection key (agentlink/selectwhat.py), not a tool's input.
-    unknown = [k for k in args if k not in props and k != "what"]
+    unknown = [k for k in args if k not in props and k not in ("what", "expect")]
     if unknown and schema.get("additionalProperties") is False and tool in FORGIVING_READS:
         # A pure read: a field it does not have is ignored and named, not
         # refused. Nothing can go wrong in a read, and a refusal costs the
@@ -1683,14 +1683,27 @@ class Server:
                 want = _sel.take(t_w, params["arguments"])
             except ToolError as e:
                 return self.refusal(e.code, e.message)
+        # expect: the hub-level checks of the answer (agentlink/expectkey.py), off the arguments too.
+        from . import expectkey as _exp
+
+        checks = None
+        if t_w is not None and isinstance(params.get("arguments"), dict) and _exp.KEY in params["arguments"]:
+            try:
+                params = {**params, "arguments": dict(params["arguments"])}
+                checks = _exp.take(t_w, params["arguments"])
+            except ToolError as e:
+                return self.refusal(e.code, e.message)
         # A batch row's what (agentlink/tools.py batch) stays for the call it names.
         self.want_now = want if want is not None else self.__dict__.pop("_want_row", None)
         try:
             result = self._call_core(params)
-            if want is not None and isinstance(result, dict) and not result.get("isError"):
+            if (want is not None or checks is not None) and isinstance(result, dict) and not result.get("isError"):
                 try:
                     body = json.loads(result["content"][0]["text"])
-                    result = {**result, "content": [{"type": "text", "text": compact(_sel.apply(t_w.name, body, want))}] + result["content"][1:]}
+                    recs = _exp.check(body, checks) if checks is not None else None
+                    shown = _sel.apply(t_w.name, body, want) if want is not None else body
+                    shown = _exp.put(shown, recs)
+                    result = {**result, "content": [{"type": "text", "text": compact(shown)}] + result["content"][1:]}
                 except ToolError as e:
                     result = self.refusal(e.code, e.message)
                 except (ValueError, KeyError, IndexError, TypeError):
