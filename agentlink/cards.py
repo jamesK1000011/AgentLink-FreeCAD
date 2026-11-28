@@ -167,6 +167,10 @@ def lines(c):
     return [x for x in out if x]
 
 
+HEALTH_MEANS = ("the hub's health check after the call: { recompute, fault, shapes, sketches, measured, window, addons }, "
+                "or \"nothing new\"")
+
+
 def serve(t, extra=None, want=None):
     """The card of tool t as tool_find answers it: every kind by default
     but hints and refusals; those when want names them (or hints at help
@@ -182,6 +186,11 @@ def serve(t, extra=None, want=None):
     for k in ("inputNotes", "links", "effects", "returns"):
         if c.get(k):
             out[k] = c[k]
+    if t.changes and "health" not in (out.get("returns") or {}):
+        # The hub adds health to every changing call's answer
+        # (protocol.Server._call), so the card says it once for every
+        # tool, an add-on's too.
+        out["returns"] = {**(out.get("returns") or {}), "health": {"means": HEALTH_MEANS}}
     if extra:
         ex = {k: extra[k] for k in ("plain", "ready", "fill") if k in extra}
         if ex:
