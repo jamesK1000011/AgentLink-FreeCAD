@@ -207,8 +207,10 @@ def close(w):
 def mark_outcome(exc, ev, removed, doc, names0):
     """Put on exc what a refused changing call left (read by
     protocol.refusal; Session.execute calls it after the take-back): "not_started" (no change was made), "rolled_back"
-    (all of it was taken back) or "cleanup_incomplete" with the objects that
-    stay. Never raises."""
+    (all of it was taken back), "cleanup_incomplete" with the objects that
+    stay, or "unknown" when the document could not be read after the
+    take-back (not measured, so not said as not_started: 28 Nov QA). Never
+    raises."""
     try:
         if getattr(exc, "outcome", None):
             return
@@ -217,13 +219,19 @@ def mark_outcome(exc, ev, removed, doc, names0):
             try:
                 left = [o.Label for o in doc.Objects if o.Name not in names0]
             except Exception:
-                left = []
+                left = None
+        if left is None:
+            exc.outcome = "unknown"
+            return
         touched = bool(removed) or any(e and e[0] not in (RECOMPUTED, VIEW) for e in (ev or []))
         exc.outcome = "cleanup_incomplete" if left else ("rolled_back" if touched else "not_started")
         if left:
             exc.outcome_left = left[:8]
     except Exception:
-        pass
+        try:
+            exc.outcome = "unknown"
+        except Exception:
+            pass
 
 
 # ---- readings ---------------------------------------------------------------------------

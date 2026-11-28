@@ -57,7 +57,7 @@ EXPECT = {
     ("object_list", "everything"): {"document": "Model", "count": 4},
     ("object_get", "a filter that matches nothing"): ["refused", "not_found", "filter 'zzz': no property of Block matches — object_get { object } without filter lists them all."],
     ("object_set", "a length and a placement"): {"object": "Block", "step": 1},
-    ("object_set", "no such property"): ["refused", "not_found", "values.Lenght: Block has no such property — did you mean Length. object_get lists them."],
+    ("object_set", "no such property"): ["refused", "not_found", "values.Lenght: Block has no such property — the close names are Length. object_get lists them."],
     ("object_set", "read-only visibility"): ["refused", "invalid_input", "values.Visibility: read-only on Block (FreeCAD computes it). show { objects, visible } shows or hides it."],
     ("object_set", "the recompute fails"): ["refused", "failed", "The recompute failed after setting it: Block: Valid — nothing was kept."],
     ("object_delete", "used by another"): ["refused", "invalid_state", "Block (in Cut) is used by Cut: name those in objects too, or force: true deletes it and leaves them broken "

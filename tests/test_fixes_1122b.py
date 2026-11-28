@@ -2,6 +2,7 @@
 """22 Nov fixes (owner's items 2 and 3): doc_new first when the document in
 front is the person's; a pocket that cut nothing names the side."""
 import os
+from unittest import mock
 import sys
 import types
 import unittest
@@ -26,13 +27,16 @@ class SortFind(unittest.TestCase):
         self.assertEqual((names, qs), (["pd_pad"], ["hole"]))
 
     def test_loose_names(self):
-        for w in ("agentlink_pd_pad", "PD_PAD", "pd-pad", "pd_poket"):
+        for w in ("agentlink_pd_pad", "PD_PAD", "pd-pad"):
             self.assertIsNotNone(loose_name(Srv, w), w)
-        self.assertEqual(loose_name(Srv, "pd_poket"), "pd_pocket")
         self.assertIsNone(loose_name(Srv, "pad sketch"))
         self.assertIsNone(loose_name(Srv, "fillet"))  # a word, not a name
-        _, _, read_as = sort_find(Srv, {"queries": ["pd_poket", "x y"]})
-        self.assertIn({"given": "pd_poket", "as": "pd_pocket"}, read_as)
+        # A name read as another by spelling is a pick: the hint level only (owner, 28 Nov).
+        self.assertIsNone(loose_name(Srv, "pd_poket"))
+        with mock.patch.dict(os.environ, {"AGENTLINK_HELP_LEVEL": "1"}):
+            self.assertEqual(loose_name(Srv, "pd_poket"), "pd_pocket")
+            _, _, read_as = sort_find(Srv, {"queries": ["pd_poket", "x y"]})
+            self.assertIn({"given": "pd_poket", "as": "pd_pocket"}, read_as)
 
     def test_word_in_tool_is_searched(self):
         names, qs, read_as = sort_find(Srv, {"card": "round edges"})

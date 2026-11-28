@@ -627,7 +627,8 @@ def loose_name(server, n):
         if got in server.tools:
             return got
     w = plain_name(server, w.lower().replace("-", "_"))
-    if "_" not in w or len(w) < 5:
+    if "_" not in w or len(w) < 5 or not hinting():
+        # A name read as another by spelling is a pick: the hint level only (owner, 28 Nov).
         return None
     import difflib
 
@@ -776,6 +777,28 @@ def kind_hint(server, n):
     if ex is None:
         return words + ". Its inputs are in sketch_add's card: tool_find { card: \"sketch_add\" }"
     return words + ". Example: " + json.dumps({"tool": "sketch_add", **ex}, separators=(", ", ": "))
+
+
+def hinting():
+    """Whether the help level shows hints: a single "did you mean" pick
+    is a hint, the list of close names is a fact (owner, 28 Nov)."""
+    from .helplevel import shown
+
+    return shown("hint")
+
+
+def meant_words(n, names):
+    """At the hint level only: "Did you mean X?" for the one name that is
+    clearly closest to n by spelling, else ""."""
+    if not hinting() or not isinstance(n, str) or not n:
+        return ""
+    import difflib
+
+    best = difflib.get_close_matches(n, list(names), n=2, cutoff=0.75)
+    if len(best) == 1 or (len(best) == 2 and difflib.SequenceMatcher(None, n, best[0]).ratio()
+                          - difflib.SequenceMatcher(None, n, best[1]).ratio() > 0.04):
+        return f" Did you mean {best[0]}?"
+    return ""
 
 
 def close_names(server, n, k=4):
@@ -934,7 +957,8 @@ def check_input(schema, args, tool=None):
         # object2 were sent, and only kind was named).
         more = wrong_field_words(tool, unknown)
         what = "not a known field" if len(unknown) == 1 else "not known fields"
-        raise ToolError("invalid_input", f"input.{', '.join(unknown)}: {what} — the fields here: {', '.join(props) or 'none'}" + (f". {more}" if more else ""))
+        meant = meant_words(unknown[0], props) if len(unknown) == 1 else ""
+        raise ToolError("invalid_input", f"input.{', '.join(unknown)}: {what} — the fields here: {', '.join(props) or 'none'}" + (f". {more}" if more else "") + (f".{meant}" if meant and not more else meant))
     missing = [k for k in schema.get("required", []) if k not in args]
     if missing:
         # What is required and what arrived (27 Nov QA: a model believed
@@ -1793,11 +1817,11 @@ class Server:
                 hint = f"near: {', '.join(near)}" if near else (f"its family: {', '.join(same)}" if same else "tool_groups lists them all")
             does = does_hits(self, name)
             if does:
-                hint += f". By what it does, did you mean: {'; '.join(does)}? tool_find {{ card: name }} gives its card"
+                hint += f". The tools that do what its words say: {'; '.join(does)}. tool_find {{ card: name }} gives a card"
             kh = kind_hint(self, name)
             if kh:
                 hint = kh + ". Also " + hint
-            return self.refusal("not_found", f"{name}: no such tool — {hint}.")
+            return self.refusal("not_found", f"{name}: no such tool — {hint}.{meant_words(str(name), self.tools)}")
         t0 = time.time()
         tool = tool.for_call(args)
         read_as = []
@@ -1933,7 +1957,8 @@ class Server:
             if out_of is None:
                 kept = "it is a read, so nothing changed"
             else:
-                kept = "nothing was kept" if out_of in ("rolled_back", "not_started") else "some objects stay (left)"
+                kept = ("nothing was kept" if out_of in ("rolled_back", "not_started") else
+                        "what stays could not be read" if out_of == "unknown" else "some objects stay (left)")
             what = "called exit" if isinstance(e, SystemExit) else "was interrupted (KeyboardInterrupt)"
             return self.refusal("failed", f"{name}: the add-on's code {what}; {kept}. FreeCAD and Agent Link go on.",
                                 outcome=out_of, left=getattr(e, "outcome_left", None))
@@ -2016,7 +2041,8 @@ class Server:
         if outcome:
             # What the refused call left in the document: not_started (no
             # change was made: safe to call again), rolled_back (taken back
-            # whole), cleanup_incomplete (left: the objects that stay).
+            # whole), cleanup_incomplete (left: the objects that stay),
+            # unknown (the document could not be read after the take-back).
             err["status"] = outcome
         if left:
             err["left"] = list(left)

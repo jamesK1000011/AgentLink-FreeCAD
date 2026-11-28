@@ -12384,7 +12384,8 @@
     },
     "effects": [
      "The profile must not cross the axis",
-     "In normalSpan, 0 is the sketch plane, and + is the way the normal points"
+     "In normalSpan, 0 is the sketch plane, and + is the way the normal points",
+     "The profile turns right-handed about axisWorld along; reversed turns it the other way"
     ],
     "returns": {
      "result": {
@@ -12470,6 +12471,10 @@
      },
      "health": {
       "means": "health of the shape"
+     },
+     "axisWorld": {
+      "means": "the axis in the world: along (FreeCAD's Axis) and at (a point on it)",
+      "unit": "mm"
      }
     },
     "refusalNotes": [
@@ -12526,14 +12531,7 @@
     {"set": {"f.Midplane": true}, "when": "=side == 'symmetric'"},
     {"set": {"f.Reversed": true}, "when": "=a.reversed"}
    ],
-   "answer": {
-    "via": "settle",
-    "with": ["=b", "=f", "=tool", "=before"],
-    "then": [
-     {"put": {"sketchDof": "=sk.DoF"}, "when": "=get(sk, 'DoF')"},
-     {"do": "=not_given(out, a, {'axis': 'V_Axis', 'angle': 360, 'sides': 'one', 'reversed': False})"}
-    ]
-   }
+   "answer": {"via": "settle", "with": ["=b", "=f", "=tool", "=before"], "then": [{"put": {"axisWorld": "=rev_axis(f)"}}, {"put": {"sketchDof": "=sk.DoF"}, "when": "=get(sk, 'DoF')"}, {"do": "=not_given(out, a, {'axis': 'V_Axis', 'angle': 360, 'sides': 'one', 'reversed': False})"}]}
   },
   "pd_groove": {
    "group": "feature",
@@ -12657,13 +12655,18 @@
      },
      "health": {
       "means": "Health of the shape"
+     },
+     "axisWorld": {
+      "means": "the axis in the world: along (FreeCAD's Axis) and at (a point on it)",
+      "unit": "mm"
      }
     },
     "refusalNotes": [
      "On a failure, it refuses with FreeCAD's error; nothing is kept"
     ],
     "effects": [
-     "In normalSpan, 0 is the sketch plane, and + is the way the normal points"
+     "In normalSpan, 0 is the sketch plane, and + is the way the normal points",
+     "The profile turns right-handed about axisWorld along; reversed turns it the other way"
     ]
    },
    "inputSchema": {
@@ -12714,26 +12717,7 @@
     {"set": {"f.Midplane": true}, "when": "=side == 'symmetric'"},
     {"set": {"f.Reversed": true}, "when": "=a.reversed"}
    ],
-   "answer": {
-    "via": "settle",
-    "with": [
-     "=b",
-     "=f",
-     "=tool",
-     "=before"
-    ],
-    "then": [
-     {
-      "put": {
-       "sketchDof": "=sk.DoF"
-      },
-      "when": "=get(sk, 'DoF')"
-     },
-     {
-      "do": "=not_given(out, a, {'axis': 'V_Axis', 'angle': 360, 'sides': 'one', 'reversed': False})"
-     }
-    ]
-   }
+   "answer": {"via": "settle", "with": ["=b", "=f", "=tool", "=before"], "then": [{"put": {"axisWorld": "=rev_axis(f)"}}, {"put": {"sketchDof": "=sk.DoF"}, "when": "=get(sk, 'DoF')"}, {"do": "=not_given(out, a, {'axis': 'V_Axis', 'angle': 360, 'sides': 'one', 'reversed': False})"}]}
   },
   "pd_hole": {
    "group": "feature",
@@ -39381,13 +39365,13 @@
       "means": "sizes by kind",
       "unit": "mm",
       "forms": [
-       "box: length, width, height",
-       "cylinder: radius, height, angle",
+       "box: length (X), width (Y), height (Z)",
+       "cylinder: radius, height (Z), angle",
        "sphere: radius",
-       "cone: radius1, radius2, height",
+       "cone: radius1 (at z 0), radius2 (at height), height (Z)",
        "ellipsoid: radius1 (z), radius2 (x), radius3 (y; 0: as radius2)",
-       "torus: radius1, radius2",
-       "prism: sides, circumradius, height",
+       "torus: radius1 (the ring, in XY), radius2 (the tube)",
+       "prism: sides, circumradius, height (Z)",
        "wedge: xmin ... zmax, x2min ... z2max (its face at ymax)"
       ]
      },
@@ -39407,6 +39391,7 @@
     },
     "effects": [
      "It is parametric, attached to the XY plane of the body",
+     "X, Y and Z are the body's axes; rotate turns them",
      "A primitive has no constraints to the rest",
      "The answer is the same as pd_pad"
     ]
@@ -41415,6 +41400,14 @@
       "means": "a turn in it",
       "unit": "deg"
      },
+     "up": {
+      "means": "the world axis that sketch y runs along",
+      "values": [
+       "x",
+       "y",
+       "z"
+      ]
+     },
      "reversed": {
       "means": "true reverses the normal"
      },
@@ -41461,6 +41454,14 @@
       "rel": "with",
       "line": "edge: with mode and at",
       "when": "edge"
+     },
+     {
+      "inputs": [
+       "up",
+       "rotate"
+      ],
+      "rel": "excludes",
+      "line": "up, or rotate"
      }
     ],
     "effects": [
@@ -41531,6 +41532,14 @@
      },
      "repair": {
       "type": "boolean"
+     },
+     "up": {
+      "type": "string",
+      "enum": [
+       "x",
+       "y",
+       "z"
+      ]
      }
     },
     "required": [],
@@ -41545,6 +41554,8 @@
     {"let": {"sk": "=sketch_of(a.sketch)"}},
     {"let": {"b": "=first([p for p in sk.InList if p.TypeId == 'PartDesign::Body'])"}},
     {"refuse": {"fmt": "{sk.Label} is in no body: this tool attaches a sketch of a body."}, "code": "invalid_state", "when": "=b is None"},
+    {"refuse": "up: with plane or face, not with edge or repair.", "when": "=a.get('up') and (a.get('edge') is not None or a.get('repair'))"},
+    {"refuse": "up, or rotate: both turn the sketch about its normal.", "when": "=a.get('up') and 'rotate' in a"},
     {"when": "=a.get('edge') is not None or a.get('repair')", "then": [{"refuse": "edge or repair: not with plane or face.", "when": "='plane' in a or 'face' in a"}, {"let": {"extra": "=attach_edge(sk, b, a)"}}, {"answer": {"via": "finish", "with": ["sketch_attach", "$fields"], "late": true, "fields": {"axes": "=axes(world_pl(sk))", "...state": "=state(sk)", "...extra": "=extra"}}}]},
     {"refuse": {"fmt": "Give plane (XY, XZ, YZ, a datum plane's name or \"Pad.Face3\") or face {{ at: [x,y,z], normal: [x,y,z] }}, one of them, not both."}, "when": "=('plane' in a) == ('face' in a)"},
     {"let": {"link, what": "=plane_ref(b, a['plane'] if 'plane' in a else a['face'], 'plane')"}},
@@ -41554,9 +41565,11 @@
     {"set": {"sk.MapMode": "FlatFace", "sk.MapReversed": "=bool(a.get('reversed', False))"}},
     {"let": {"off": "=float(a.get('offset', 0))", "rot": "=float(a.get('rotate', 0))"}},
     {"set": {"sk.AttachmentOffset": "=placement(V(0, 0, off), rotation(V(0, 0, 1), rot))"}},
+    {"when": "=a.get('up')", "then": [{"do": "=doc().recompute()"}, {"set": {"sk.AttachmentOffset": "=up_off(sk, a.up)"}}]},
     {"do": "=doc().recompute()"},
     {"refuse": {"fmt": "{sk.Label} would not attach to {what}: {sk.getStatusString()} — it stays where it was. A sketch needs a flat face or a plane."}, "code": "failed", "when": "=not sk.isValid()"},
     {"let": {"extra": "={'sketch': sk.Label, 'on': what, 'support': (link[0].Label + '.' + link[1][0]) if link[1][0] else link[0].Label, 'offset': off, 'rotate': rot}"}},
+    {"put": {"up": "=a.up"}, "into": "extra", "when": "=a.get('up')"},
     {"put": {"moved": "=link[0].Label"}, "into": "extra", "when": "=moved"},
     {"do": "=doc().recompute()"},
     {"let": {"bad": "=broken(doc())"}},
@@ -42645,7 +42658,7 @@
     {"refuse": "values: { Property: value, … } — object_get gives the names and types.", "when": "=not is_dict(vals) or not vals"},
     {"let": {"vals, redirected": "=attach_redirect(o, vals)"}},
     {"let": {"props": "=set(o.PropertiesList)"}},
-    {"each": "p", "in": "=list(vals)", "steps": [{"when": "=p not in props", "then": [{"let": {"close": "=near(p, list(props))"}}, {"refuse": {"fmt": "values.{p}: {o.Label} has no such property{' — did you mean ' + ', '.join(close) if close else ''}. object_get lists them."}, "code": "not_found"}]}, {"let": {"more": "=' show { objects, visible } shows or hides it.' if p == 'Visibility' else ''"}}, {"refuse": {"fmt": "values.{p}: read-only on {o.Label} (FreeCAD computes it).{more}"}, "when": "=readonly(o, p)"}]},
+    {"each": "p", "in": "=list(vals)", "steps": [{"when": "=p not in props", "then": [{"let": {"close": "=near(p, list(props))"}}, {"refuse": {"fmt": "values.{p}: {o.Label} has no such property{' — the close names are ' + ', '.join(close) if close else ''}. object_get lists them."}, "code": "not_found"}]}, {"let": {"more": "=' show { objects, visible } shows or hides it.' if p == 'Visibility' else ''"}}, {"refuse": {"fmt": "values.{p}: read-only on {o.Label} (FreeCAD computes it).{more}"}, "when": "=readonly(o, p)"}]},
     {"let": {"before": "={p: json_safe(read(o, p)) for p in vals}", "was_broken": "={e['object'] for e in errors(current())}"}},
     {"each": "p, v", "in": "=list(vals.items())", "steps": [{"try": [{"do": "=set_value(o, p, v)"}], "on": "failure", "except": [{"refuse": {"fmt": "values.{p}: FreeCAD refused {v!r} — {error}"}}]}]},
     {"do": "=recompute_scoped([o])"},
@@ -43626,7 +43639,7 @@
     {"let": {"gui": "=window()"}},
     {"let": {"name": "=a.get('name', '')"}},
     {"refuse": {"fmt": "{name} is not run from here: {refused(name)}."}, "code": "refused", "when": "=refused(name)"},
-    {"when": "=name not in gui.listCommands()", "then": [{"let": {"near": "=[n for n in gui.listCommands() if name and name.lower() in n.lower()][:8]"}}, {"let": {"meant": "=(' — did you mean ' + ', '.join(near) + '?') if near else ''"}}, {"refuse": {"fmt": "No command '{name}' in this FreeCAD{meant} cmd_list {{ query }} finds them; a workbench's commands exist only once it has been activated (workbench {{ activate }})."}, "code": "not_found"}]},
+    {"when": "=name not in gui.listCommands()", "then": [{"let": {"near": "=[n for n in gui.listCommands() if name and name.lower() in n.lower()][:8]"}}, {"let": {"meant": "=(' — the close names: ' + ', '.join(near) + '.') if near else '.'"}}, {"refuse": {"fmt": "No command '{name}' in this FreeCAD{meant} cmd_list {{ query }} finds them; a workbench's commands exist only once it has been activated (workbench {{ activate }})."}, "code": "not_found"}]},
     {"let": {"held": "=hold_selection(a.select) if a.get('select') is not None else None"}},
     {"let": {"body": "=body_for(gui, name)"}},
     {"let": {"active": "=is_active(gui, name)"}},

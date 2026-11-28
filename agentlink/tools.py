@@ -21,7 +21,7 @@ import Part
 
 from . import geometry as geo
 from . import changes, docstates, keep, store
-from .protocol import FIND_FORMS, Tool, ToolError, close_names, describe, does_hits, find_queries, kinded, plain_name, sort_find, strip_kind
+from .protocol import FIND_FORMS, Tool, ToolError, close_names, describe, hinting as _hinting, does_hits, find_queries, kinded, plain_name, sort_find, strip_kind
 
 
 
@@ -1948,7 +1948,7 @@ def _unknown_words(server, u):
     does = does_hits(server, u)
     kh = kind_hint(server, u)
     return (f"{u}" + (f" ({kh})" if kh else "") + (f" (near: {', '.join(near)})" if near else "")
-            + (f" — by what it does, did you mean: {'; '.join(does)}?" if does else ""))
+            + (f" — the tools that do what its words say: {'; '.join(does)}" if does else ""))
 
 
 def build_server(session, name="freecad-agentlink", version="1.0.0", lean=None):
@@ -2194,12 +2194,13 @@ def build_server(session, name="freecad-agentlink", version="1.0.0", lean=None):
                     # Not here: the close names, and the card of the closest one
                     # (a card only; nothing runs on a guess).
                     near = close_names(server, n)
-                    missed.append({"tool": n, "didYouMean": near})
-                    if near and all(c.get("tool") != near[0] for c in cards):
+                    missed.append({"tool": n, "near": near})
+                    # The card of the closest name is a pick: the hint level only (owner, 28 Nov).
+                    if near and _hinting() and all(c.get("tool") != near[0] for c in cards):
                         cards.append(card(server.tools[near[0]]))
                     continue
                 cards.append(card(t))
-            if missed and not cards:
+            if missed and not cards and not any(m["near"] for m in missed):
                 raise ToolError("not_found", f"tool {missed[0]['tool']!r}: not here, and no name is close. tool_find {{ words: \"what it does\" }} searches every tool.")
             out = {"tools": cards}
             if missed:
@@ -2216,7 +2217,7 @@ def build_server(session, name="freecad-agentlink", version="1.0.0", lean=None):
                 import difflib
 
                 near = difflib.get_close_matches(asked, list(server.tools), 4)
-                raise ToolError("not_found", f"needs {asked!r}: not here{' — did you mean ' + ', '.join(near) if near else ''}. tool_groups {{ find: \"words\" }} searches every tool by what it does.")
+                raise ToolError("not_found", f"needs {asked!r}: not here{' — the close names: ' + ', '.join(near) if near else ''}. tool_groups {{ find: \"words\" }} searches every tool by what it does.")
             given = a.get("arguments")
             if given is not None and not isinstance(given, dict):
                 raise ToolError("invalid_input", "arguments: the call's arguments as an object, or left out for what can be told without them.")
@@ -2331,7 +2332,7 @@ def build_server(session, name="freecad-agentlink", version="1.0.0", lean=None):
                 import difflib
 
                 near = difflib.get_close_matches(str(want), groups, 3)
-                raise ToolError("not_found", f"group {want!r}: not here{' — did you mean ' + ', '.join(near) if near else ''}. The groups: {', '.join(groups)}.")
+                raise ToolError("not_found", f"group {want!r}: not here{' — the close names: ' + ', '.join(near) if near else ''}. The groups: {', '.join(groups)}.")
             ts = [{"tool": n, "does": first_sentence(server.tools[n].description, 120)} for n in tools_of(want)]
             return {"group": want, "on": want in on, "count": len(ts), "about": info.get(want, ""), "tools": ts}
         rows = []
@@ -3404,7 +3405,7 @@ def build_server(session, name="freecad-agentlink", version="1.0.0", lean=None):
                       "}. The file is read on this side: a long run of calls stays out of the conversation. A relative path is in the session's folder; files are read where "
                       "other tools can read. The first refused call stops the others (stopOnError: false runs them all). The calls before it stay: each is its own undo step. "
                       "The answer has done (the calls that ran), refused (that call, its code, kind and error) and notRun. They count from 0. "
-                      "A refused call that has a status left says so in refused. The status is not_started: it changed nothing; rolled_back; or cleanup_incomplete: parts of its change stay. "
+                      "A refused call that has a status left says so in refused. The status is not_started: it changed nothing; rolled_back; or cleanup_incomplete: parts of its change stay. The status unknown: the document was not read after the take-back. "
                       "A call with a wrong form is refused by itself, in its order. Examples: no tool, an unknown tool, an old form. "
                       "rollback: true makes the batch stand or fall as a whole. At a refusal it undoes the batch's earlier changes and removes every object it made. "
                       "removed lists any that undo did not reach. With rollback, a call with a wrong form refuses the batch before anything runs. "

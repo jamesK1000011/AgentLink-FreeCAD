@@ -48,7 +48,7 @@ EXPECT = {
     ("cmd_run", "one that adds two"): {"ran": "PartDesign_Pad", "wasActive": True, "workbench": "PartDesignWorkbench", "document": "Model", "objectsAdded": 2},
     ("cmd_run", "another document in front"): {"document": "Other", "objectsAdded": 0, "note": "The command ran on the document in front (Other), not the one the session works in (Model): "
                                                                                                 "doc_switch { document, front: true } brings that one to the front first."},
-    ("cmd_run", "none of that name, some near"): ["refused", "not_found", "No command 'pad' in this FreeCAD — did you mean PartDesign_Pad? cmd_list { query } finds them; a workbench's "
+    ("cmd_run", "none of that name, some near"): ["refused", "not_found", "No command 'pad' in this FreeCAD — the close names: PartDesign_Pad. cmd_list { query } finds them; a workbench's "
                                                   "commands exist only once it has been activated (workbench { activate })."],
     ("menu_list", "one menu"): {"count": 4},
     ("menu_run", "a toggle"): {"pressed": ["View", "Axis cross"], "command": "Std_AxisCross", "checked": True},
