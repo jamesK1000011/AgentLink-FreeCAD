@@ -126,7 +126,8 @@ class SketchAdd(unittest.TestCase):
         self.assertIs(sch["additionalProperties"], False)
         for k in ("center", "size", "radius", "diameter", "from", "to", "points", "closed", "construction", "dims", "name"):
             self.assertIn(k, sch["properties"], k)
-            self.assertIn("description", sch["properties"][k], k)
+            self.assertNotIn("description", sch["properties"][k], k)  # the schema is bare (28 Nov)
+            self.assertTrue(runners.entries()["sketch_add"]["card"]["inputNotes"][k]["means"], k)  # the input's meaning is its note
 
     def test_one_rectangle_is_one_call(self):
         self.assertIsNone(refused("sketch_add", {"sketch": "S", "kind": "rectangle", "center": [0, 0], "size": [40, 20]}))
@@ -265,13 +266,13 @@ class Cards(unittest.TestCase):
         g = hub()
         card = g["findRun"]["body"]["tools"][0]
         self.assertEqual(card["tool"], "sketch_add")
-        ex = card["example"] if "example" in card else card
-        self.assertIn("plain", json.dumps(ex))
-        self.assertIn("ready", json.dumps(ex))
+        ex = card["examples"]
+        self.assertEqual(sorted(ex), ["fill", "plain", "ready"])
         self.assertNotIn('"arguments"', json.dumps(card))
-        note = g["findRun"]["body"].get("note", "")
-        self.assertIn("plain", note)
-        self.assertIn("ready", note)
+        self.assertNotIn("note", g["findRun"]["body"])  # what plain and ready are is a fact of tool_find's card, not of each answer
+        hub_card = json.load(open(os.path.join(ROOT, "agentlink", "data", "hubcards.json"), encoding="utf-8"))["entries"]["tool_find"]
+        self.assertIn("plain has every input", hub_card["returns"]["examples"]["means"])
+        self.assertIn("ready is the same call filled from the open document", hub_card["returns"]["examples"]["means"])
 
 
 # ---- pick and the options ------------------------------------------------------------------
@@ -287,9 +288,8 @@ class Options(unittest.TestCase):
 
     def test_the_pick_how_to_is_a_run_step(self):
         opts = {"step": 3, "list": [{"n": 1, "tool": "pd_pad", "arguments": {}, "ask": [{"arg": "length", "unit": "mm", "sample": 4}]}]}
-        self.assertEqual(options.pick_how(opts, static=True),
-                         'run { "calls": [ { "tool": "pick", "option": 1, "fill": { "length": 4 } } ] } runs option 1; option: "1, 4mm" also works')
-        self.assertTrue(options.pick_how(None, static=True).startswith('run { "calls": [ { "tool": "pick", "option": 1'))
+        self.assertEqual(options.pick_how(opts, static=True), {"tool": "run", "calls": [{"tool": "pick", "option": 1, "fill": {"length": 4}}]})
+        self.assertEqual(options.pick_how(None, static=True)["calls"][0]["option"], 1)
 
     def test_pick_runs_through_run(self):
         import test_options as t

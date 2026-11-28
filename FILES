@@ -327,9 +327,11 @@ tests/_flat_1127.py
 tests/_flat_1127b.py
 tests/_meant.py
 tests/_pd_base.py
+tests/_records_help_1.py
 tests/data/freecad-1.1.0-commands.txt
 tests/test_activity_words.py
 tests/test_addon_test.py
+tests/test_answer_records_1128.py
 tests/test_answers_where_1126.py
 tests/test_app_install.py
 tests/test_app_open_1118.py
@@ -354,6 +356,7 @@ tests/test_cam.py
 tests/test_cam_more.py
 tests/test_cam_paths_drawn.py
 tests/test_cam_probe.py
+tests/test_cards_1128.py
 tests/test_ccx.py
 tests/test_cells.py
 tests/test_chain.py
@@ -442,6 +445,7 @@ tests/test_guides.py
 tests/test_health.py
 tests/test_health_fc.py
 tests/test_health_news_1125.py
+tests/test_health_records_1128.py
 tests/test_heavy_findings_1118.py
 tests/test_heavy_memory.py
 tests/test_hidden_parts.py
@@ -468,6 +472,7 @@ tests/test_keep.py
 tests/test_layout.py
 tests/test_layout_placer.py
 tests/test_licence_boundary.py
+tests/test_limits_1128.py
 tests/test_link_token.py
 tests/test_live_dialog_1118.py
 tests/test_live_findings.py
@@ -534,6 +539,7 @@ tests/test_render_sizing.py
 tests/test_report_watch.py
 tests/test_restart_temp_copy.py
 tests/test_result_line_1127.py
+tests/test_result_records_1128.py
 tests/test_rider_calldone.py
 tests/test_round7_misc.py
 tests/test_run_calls_1127.py

@@ -54,7 +54,8 @@ SCRIPT = textwrap.dedent("""
     st = {"holds": [{"faces": {"normal": [0, 0, -1], "z": 0}, "kind": "fixed"}],
           "loads": [{"kind": "force", "faces": {"normal": [0, 0, 1], "z": 20}, "force": [0, 0, -100]}, {"kind": "gravity", "gravity": [0, 0, -1]}]}
     lost = S.unmatched(st, None, pick)
-    assert lost == ["Load 1: no face at z = 20 facing +Z now"], lost
+    assert lost == [{"kind": "load", "n": 1, "faces": {"normal": [0, 0, 1], "z": 20}}], lost  # records; the words are for a refusal
+    assert S.unmatched_words(lost) == "Load 1: no face at z = 20 facing +Z now."
     assert S.unmatched(dict(st, loads=st["loads"][1:]), None, pick) == []
     assert S._query_words({"faces": ["Face6"]}) == "Face6"
     assert S._query_words({"near": [1, 2, 3], "normal": [0.3, 0, 1]}) == "facing [0.3, 0, 1] near [1, 2, 3]"

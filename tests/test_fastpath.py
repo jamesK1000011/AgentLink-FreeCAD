@@ -347,7 +347,7 @@ def _child(case):
         out["seenSketch"] = [[t, a] for t, a in seen if t == "sketch_add"]
         from agentlink import staticbase as _sb, tools as _tools
         out["props"] = {n: sorted(srv.tools[n].schema["properties"]) for n in ("tool_find", "tool_groups", "job_start")}
-        out["texts"] = {"STATIC_NOTE": _tools.STATIC_NOTE, "WORKING": _tools.WORKING, "TG_CARDS_NOTE": _tools.TG_CARDS_NOTE, "BASIC_FORM": _sb.BASIC_FORM}
+        out["texts"] = {"STATIC_NOTE": _tools.STATIC_NOTE, "WORKING": _tools.WORKING, "BASIC_FORM": _sb.BASIC_FORM}
     elif case == "result1127":
         # 27 Nov: each call's answer starts with result, in run, in batch and in fast (the stand-in tools answer as the real ones: result first).
         def probe_result(a):

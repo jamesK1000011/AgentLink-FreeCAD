@@ -93,8 +93,9 @@ class SweepCheap(unittest.TestCase):
             e = json.load(f)["entries"]["asm_sweep"]
         for k in ("parts", "skip"):
             self.assertIn(k, e["inputSchema"]["properties"])
-        for words in ("Only pairs with motion between them are checked.", "pairsChecked, pairsSkipped"):
-            self.assertIn(words, _cw(e))
+        self.assertIn("Only pairs with motion between them are checked", _cw(e))
+        for k in ("pairsChecked", "pairsSkipped"):
+            self.assertIn(k, e["card"]["returns"])  # the answer's keys are records of the card
 
 
 class SideCheck(unittest.TestCase):
@@ -111,19 +112,22 @@ class SideCheck(unittest.TestCase):
         r = self.run_case([0, 0, -30])
         self.assertEqual(r[0], "ok", r)
         self.assertEqual(r[1]["sideCheck"], [{"part": "Lid", "before": 11.0, "after": -19.0, "crossed": True}])
-        w = r[1]["sideWarning"]
-        self.assertIn("Lid on the other side of the joint's plane", w)
-        self.assertIn("reversed: true", w)
+        self.assertEqual(r[1]["sideCrossed"], ["Lid"])  # the record: the part on the other side of the joint's plane
+        self.assertNotIn("sideWarning", r[1])
+        from agentlink import runners
+        self.assertIn("reversed: true turns it over to the other side", " ".join(runners.entries()["asm_joint"]["card"]["effects"]))
 
     def test_the_same_side_gives_no_warning(self):
         r = self.run_case([0, 0, 2])
         self.assertEqual(r[1]["sideCheck"][0]["crossed"], False)
-        self.assertNotIn("sideWarning", r[1])
+        self.assertNotIn("sideCrossed", r[1])
 
     def test_with_reverse_the_warning_names_reverse_false(self):
         r = self.run_case([0, 0, -30], {"reversed": True})
-        if "sideWarning" in r[1]:
-            self.assertIn("reversed: false", r[1]["sideWarning"])
+        self.assertEqual(r[1]["flipped"], "reversed")
+        self.assertEqual(r[1]["sideCrossed"], ["Lid"])
+        from agentlink import runners
+        self.assertIn("reversed: false keeps it as FreeCAD put it", " ".join(runners.entries()["asm_joint"]["card"]["effects"]))
 
     def test_no_side_check_with_auto_flip(self):
         r = self.run_case([0, 0, -30], {"autoFlip": True})
@@ -239,10 +243,11 @@ class FeaSolveBounded(unittest.TestCase):
     def test_the_card_and_the_steps(self):
         with open(os.path.join(os.path.dirname(TESTS), "agentlink", "data", "tools.json"), encoding="utf-8") as f:
             e = json.load(f)["entries"]["fea_solve"]
-        self.assertIn("one limit for Gmsh and CalculiX together", _cw(e))
+        self.assertEqual(e["card"]["inputNotes"]["timeout"]["means"], "One limit for Gmsh and CalculiX together, on both routes")
         self.assertIn("refuses before meshing", _cw(e))
-        self.assertIn("2 elements through the wall", _cw(e))
-        self.assertIn("elements through the wall", json.dumps(e["steps"]))
+        self.assertIn("2 elements or more through the wall", _cw(e))
+        self.assertIn("wallUnderTwoElements", json.dumps(e["steps"]))  # the warning is a record now: elementsThrough, wallMm, ruleMm
+        self.assertIn("elementsThrough", json.dumps(e["steps"]))
         with open(os.path.join(os.path.dirname(TESTS), "agentlink", "families", "strength.py"), encoding="utf-8") as f:
             src = f.read()
         self.assertNotIn("fea.ccx_run()", src)

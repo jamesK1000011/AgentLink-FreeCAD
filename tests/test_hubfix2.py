@@ -495,7 +495,8 @@ class Health(unittest.TestCase):
             health.check = was
             health.drop(m)
         self.assertNotIn("ok", out["health"])
-        self.assertIn("the health check did not run (ZeroDivisionError", out["health"]["notRead"])
+        self.assertEqual(out["health"]["notRead"], "checkFailed")  # a code; the fault is the error
+        self.assertTrue(out["health"]["error"].startswith("ZeroDivisionError"), out["health"])
         self.assertIs(out["health"]["fault"], True)
 
     def test_what_the_call_left_waiting_is_said_by_that_call(self):
@@ -639,9 +640,7 @@ class LongChecks(unittest.TestCase):
         sh = Shape([face("BSplineSurface", 80, 9), face("Plane"), face("Plane")])
         r = health.shape_reading(Part_("Spring", sh), deadline=1e18, doc_name="D")
         self.assertEqual((r["line"], r["red"], sh.checked), ("Spring: valid, closed, 1 solid", False, 0))
-        self.assertEqual(len(r["unchecked"]), 1)
-        self.assertIn("free-form", r["unchecked"][0])
-        self.assertIn('body_check { body: "Spring" }', r["unchecked"][0])
+        self.assertEqual(r["unchecked"], [{"check": "geometry", "reason": "freeform", "limit": health.FREEFORM_MAX}])
 
     def test_a_failing_check_is_still_red(self):
         sh = Shape([face("Plane")] * 6, check="BOPAlgo_SelfIntersect Face3")
@@ -653,7 +652,7 @@ class LongChecks(unittest.TestCase):
         sh = Shape([face("Plane")] * 6)
         r = health.shape_reading(Part_("Box", sh), deadline=0, doc_name="D")
         self.assertEqual(sh.checked, 0)
-        self.assertIn("out of time", r["unchecked"][0])
+        self.assertEqual(r["unchecked"], [{"check": "geometry", "reason": "time"}])
 
     def test_a_check_that_ran_long_is_not_run_on_that_shape_again(self):
         sh = Shape([face("Plane")] * 6)
@@ -672,7 +671,7 @@ class LongChecks(unittest.TestCase):
         self.assertEqual(sh.checked, 1)
         r = health.shape_reading(p, deadline=1e18, doc_name="D")
         self.assertEqual(sh.checked, 1)
-        self.assertTrue(any("on this shape before" in u for u in r["unchecked"]))
+        self.assertTrue(any(u["reason"] == "slowBefore" for u in r["unchecked"]), r["unchecked"])  # { check, reason, seconds }
         sh.Faces = [face("Plane")] * 8  # the shape changed: checked again
         r = health.shape_reading(p, deadline=1e18, doc_name="D")
         self.assertEqual(sh.checked, 2)

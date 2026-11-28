@@ -215,7 +215,9 @@ class Entries(unittest.TestCase):
 
     def test_import_over_the_model_says_so(self):
         e = entries()["bim_import"]
-        self.assertEqual(e["answer"]["fields"]["note"]["when"], "=lies_over(made, before)")
+        self.assertEqual(e["answer"]["fields"]["lyingOver"], {"when": "=lies_over(made, before)", "value": True})  # a record now, not a note
+        self.assertNotIn("note", e["answer"]["fields"])
+        self.assertIn("lyingOver", e["card"]["returns"])
 
 
 if __name__ == "__main__":

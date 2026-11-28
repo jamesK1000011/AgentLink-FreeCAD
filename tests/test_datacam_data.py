@@ -25,6 +25,7 @@ sys.path.insert(0, ROOT)
 BASE = "b408a91"  # the commit whose handlers were converted
 sys.path.insert(0, HERE)
 import _meant  # noqa: E402
+import _records_help_1  # noqa: E402
 from _datacam_cases import CONVERTED, FILES, KEPT, WHOLE  # noqa: E402
 
 try:
@@ -74,9 +75,9 @@ class CamData(unittest.TestCase):
             t = runners.tool(name, e, {})
             b = self.before[name]
             self.assertEqual(t.name, b["name"], name)
-            self.assertEqual(_meant.word_gap(t.description, t.schema, _meant.expected_words(name, b["description"], _meant.schema(name, b["inputSchema"])), _meant.schema(name, b["inputSchema"])), ([], []), name)  # words: the card and the inputs' meanings (tests/_meant.py)  # meant changes: tests/_meant.py
-            self.assertEqual(_meant.bare(t.schema), _meant.bare(_meant.schema(name, b["inputSchema"])), name)
-            self.assertEqual(json.dumps(_meant.bare(t.schema)), json.dumps(_meant.bare(_meant.schema(name, b["inputSchema"]))), name)  # the order of every key too
+            _records_help_1.card_is_the_tool(self, name, t, e, _meant.schema(name, b["inputSchema"]))  # the card is the tool's words (tests/_records_help_1.py)
+            self.assertEqual(_records_help_1.bare(t.schema), _records_help_1.bare(_meant.schema(name, b["inputSchema"])), name)
+            self.assertEqual(json.dumps(_records_help_1.bare(t.schema)), json.dumps(_records_help_1.bare(_meant.schema(name, b["inputSchema"]))), name)  # the order of every key too
             self.assertIs(t.changes, b["changes"], name)
             self.assertEqual(t.reads, b["reads"], name)
             self.assertEqual(t.group, b["group"], name)

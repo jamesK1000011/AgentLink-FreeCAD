@@ -240,13 +240,14 @@ class Scan(unittest.TestCase):
     def test_the_snapshot_file_is_the_data(self):
         import _flat_1127b
         import _meant
+        import _records_help_1
 
         self.assertEqual(sorted(_flat_1127b.FLAT), sorted(FLAT))
         for name in FLAT:
             e = runners.entries()[name]
             snap = _flat_1127b.FLAT[name]
-            self.assertEqual(_meant.word_gap(_cw_text(e), e["inputSchema"], _meant.words(snap["description"], snap["inputSchema"]), snap["inputSchema"]), ([], []), name)  # the words, as the card and the inputs hold them since 28 Nov
-            self.assertEqual(_meant.bare(snap["inputSchema"]), _meant.bare(e["inputSchema"]), name)
+            _records_help_1.card_has_every_input(self, name, e, snap["inputSchema"])  # the words are the card's records since 28 Nov
+            self.assertEqual(_records_help_1.bare(snap["inputSchema"]), _records_help_1.bare(e["inputSchema"]), name)
             self.assertIn(name, _meant.FLAT_1127)
 
     def test_each_entry_calls_only_what_its_family_has(self):
@@ -316,7 +317,8 @@ class TdCosmetic(unittest.TestCase):
         self.assertEqual(sch["properties"]["kind"]["enum"], ["line", "circle", "centerline", "thread"])
         self.assertEqual(sch["required"], ["view"])
         for k in ("style", "from", "to", "center", "radius", "edges", "extend", "circle", "internal", "pitch", "length", "clear"):
-            self.assertIn("description", sch["properties"][k], k)
+            self.assertNotIn("description", sch["properties"][k], k)  # the schema is bare (28 Nov)
+            self.assertTrue(runners.entries()["td_cosmetic"]["card"]["inputNotes"][k]["means"], k)  # the input's meaning is its note
         self.assertIsNone(refused("td_cosmetic", {"view": "Front", "kind": "line", "from": [0, 0, 0], "to": [40, 0, 20]}))
         self.assertEqual(runners.entries()["td_cosmetic"]["kindInputs"], {"line": ["from", "to"], "circle": ["center", "radius"], "centerline": ["edges", "extend"],
                                                                             "thread": ["edges", "circle", "internal", "pitch", "length"]})
@@ -407,7 +409,9 @@ class CamPropertyBag(unittest.TestCase):
         self.assertEqual([x[1]["properties"] for x in r], [["Depth"], ["Passes"], ["Spare"]])
         self.assertEqual([x[1]["bag"] for x in r], ["Shop values"] * 3)
         self.assertEqual([x[1].get("existing") for x in r], [None, True, True])
-        self.assertEqual(r[0][1]["use"], "In an operation's expression it is Shop_values.<property>.")
+        self.assertEqual(r[0][1]["name"], "Shop_values")  # the name an expression calls: <name>.<property> (the card's effect)
+        self.assertNotIn("use", r[0][1])
+        self.assertIn("Expressions call a value <name>.<property>", runners.entries()["cam_property_bag"]["card"]["effects"])
         self.assertEqual(run["objects"].count("Shop values"), 1)  # one bag, not three
         trace = " ".join(run["trace"])
         self.assertEqual(trace.count("PropertyBag.Create("), 1)
@@ -469,7 +473,8 @@ class SheetTable(unittest.TestCase):
         self.assertEqual(said(got["noValues"]), "config 'small': values, one per param (2), as a list or { param: value }.")
         self.assertEqual(said(got["short"]), "config 'small': no value for width.")
         self.assertEqual(said(got["tooMany"]), "config 'small': values, one per param (2), as a list or { param: value }.")
-        self.assertEqual(got["none"]["results"][0][1]["note"], 'None yet: sheet_table { action: "make", params, config, values }.')
+        self.assertEqual(got["none"]["results"][0][1], {"designTables": []})  # none yet: the card's hint says how to make the first table
+        self.assertIn('sheet_table { action: "make", params, config, values } makes the first table', runners.entries()["sheet_table"]["card"]["hints"])
 
 
 # ---- pd_binder -----------------------------------------------------------------------------

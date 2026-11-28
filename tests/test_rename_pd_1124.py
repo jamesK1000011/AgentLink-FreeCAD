@@ -132,6 +132,8 @@ class PadPocketExtent(unittest.TestCase):
 
 class PlaneOrFace(unittest.TestCase):
     def test_on_is_gone_and_plane_and_face_are_there(self):
+        with open(os.path.join(ROOT, "agentlink", "data", "tools.json"), encoding="utf-8") as f:
+            entries = json.load(f)["entries"]
         props = schema("pd_datum_plane")["properties"]
         self.assertNotIn("on", props)
         msg = refused_field("pd_datum_plane", {"on": "XY"})
@@ -140,7 +142,9 @@ class PlaneOrFace(unittest.TestCase):
             props = schema(tool)["properties"]
             self.assertEqual(props["plane"]["type"], "string", tool)
             self.assertIn("face", props, tool)
-            self.assertNotIn("face", props["plane"]["description"].replace("datum plane", ""), tool)
+            # the schema is bare (28 Nov): what plane takes is in the card's inputNotes, and it does not say face
+            note = json.dumps(entries[tool]["card"]["inputNotes"]["plane"]).replace("datum plane", "")
+            self.assertNotIn("face", note, tool)
 
     def test_each_field_takes_its_own_kind_and_one_of_them(self):
         both = "Give plane or face, not both: plane is XY, XZ, YZ or a datum plane; face is a face."

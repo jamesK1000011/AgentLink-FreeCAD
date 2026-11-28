@@ -19,6 +19,11 @@ sys.path.insert(0, ROOT)
 
 from agentlink import expr, nexthint, options, staticbase  # noqa: E402
 from agentlink.protocol import Server, Tool  # noqa: E402
+from agentlink import runners  # noqa: E402
+
+# The hub reads and checks its tool data once at its start; check_input asks it for the inputs' limits. Here the
+# first check of a build would pay that (0.8 s) inside options.BUDGET_MS (0.12 s) and drop the later options.
+runners.entries()
 
 DATA = os.path.join(ROOT, "agentlink", "data")
 
@@ -263,12 +268,21 @@ class Words(Base):
         s, server = make(doc_of(body_with("Body", used, pad, old, new), used, pad, old, new))
         o = options.build(s, facts=nexthint.facts(s.doc, {}), state={})
         ln = options.line(o)
-        self.assertTrue(ln.startswith("step 0: 1 pd_pad sketch=Sketch002 or Sketch001 body=Body ask length mm; 2 pd_pocket"), ln)
-        self.assertIn("ask length mm|through_all", ln)
-        self.assertLessEqual(len(ln), options.MAX_LINE)
-        print(f"\n  options line, closed sketch: {len(ln)} chars: {ln}")
+        self.assertEqual(ln["step"], 0)
+        self.assertEqual([r["tool"] for r in ln["list"]][:2], ["pd_pad", "pd_pocket"])
+        # a record: each option's tool, its settled arguments (the first sketch of several is the one given) and the names it asks for
+        self.assertEqual(ln["list"][0], {"n": 1, "tool": "pd_pad", "args": {"sketch": "Sketch002", "body": "Body"}, "ask": ["length"]})
+        self.assertEqual(ln["list"][1]["ask"], ["length"])
+        self.assertLessEqual(len(json.dumps(ln)), options.MAX_LINE)
+        print(f"\n  options line, closed sketch: {len(json.dumps(ln))} chars: {ln}")
+
+    def test_long_values_are_kept_whole_and_the_rows_are_few(self):
+        # Records (28 Nov): an option's arguments are the call pick runs, so
+        # they are never cut; build() gives a few rows at most (MAX_OPTIONS).
         many = {"step": 7, "list": [{"n": i, "tool": "x" * 30, "arguments": {"a": "y" * 30, "b": "z" * 30}} for i in range(1, 5)]}
-        self.assertLessEqual(len(options.line(many)), options.MAX_LINE)
+        got = options.line(many)
+        self.assertEqual(len(got["list"]), 4)
+        self.assertEqual(got["list"][0]["args"], {"a": "y" * 30, "b": "z" * 30})
 
     def test_public_form(self):
         sk = sketch("Sketch")
@@ -299,7 +313,8 @@ class Pick(Base):
         self.assertEqual(got["picked"], "1 pd_pad sketch=Sketch body=Body length=4")
         self.assertEqual(got["made"], "pd_pad")
         # A changing answer carries the options of the new step in one short line, beside the health's next.
-        self.assertTrue(got["health"]["options"].startswith("step 1: 1 "), got["health"])
+        self.assertEqual(got["health"]["options"]["step"], 1)
+        self.assertEqual(got["health"]["options"]["list"][0]["n"], 1, got["health"])
 
     def test_plain_text(self):
         call(self.server, "pick", {"option": "1, 4mm"})

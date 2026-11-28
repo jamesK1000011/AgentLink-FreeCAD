@@ -940,9 +940,9 @@ def tools(session):
             "no solid shape (notDrawn names them when others were drawn). The zoom or section puts the parts out of frame, or below 0.2% of the picture (with the "
             "parts' box). The map has no data (no solve in this session, no wall read). fitted: false marks a picture framed by zoom, not fitted to the parts. "
             "Answer keys: info { of, from (lastSolve | lastHeat), blend, yield, spans (tolerance | searchRadius), curvature, clippedPercent }; unreadPercent: the share of "
-            "points the map read no value on (grey); expected { low, mid, high, from }; thinned { layers, targetSeconds, rate (pastRenders | firstRender), work }; "
+            "points the map read no value on (grey); expected { low, mid, high, from }. thinned { layers, targetSeconds, rate (pastRenders | firstRender), work }; "
             "detailCapped { asked, used, reason (mapSample | blendTooSlow), nodes, estimateSeconds, budgetSeconds, trianglesFrom, trianglesTo }; cut { views, stoppedAtSeconds }; "
-            "hidden and notDrawn: the part names. The wall map reads a closed solid (body_check) and reaches as far as reach: a wall thicker than reach is grey. "
+            "hidden and notDrawn: the part names. The wall map reads a closed solid (body_check) and reaches as far as reach. A wall thicker than reach is grey. "
             "A larger zoom or fewer views draws finer.",
             obj({
                 "view": vschema, "views": vschema,

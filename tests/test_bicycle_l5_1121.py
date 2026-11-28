@@ -100,7 +100,12 @@ class SweepCarriesDriven(unittest.TestCase):
         ''')
         self.assertEqual(got[0], "ok", got)
         self.assertEqual(got[1]["heldBack"], ["Pin"])
-        self.assertIn("Pin is grounded and fixed to a part that moves", got[1]["heldBackNote"])
+        self.assertNotIn("heldBackNote", got[1])  # the record is heldBack; what it means and what to do is in the card
+        from agentlink.tooldata import card_words
+        from agentlink import runners
+        w = card_words(runners.entries()["asm_sweep"])
+        self.assertIn("heldBack: a part grounded and fixed to a part that moves; a grounded part never moves", w)
+        self.assertIn("remove the ground of that part", w)
         self.assertNotIn("Pin", got[1]["moves"])
 
 

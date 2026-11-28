@@ -32,7 +32,7 @@ SCRIPT = textwrap.dedent("""
     seen = []
     hooks.provide("mass_properties", lambda sess, a: (seen.append(a), {"bodies": [{"body": a["body"], "mass": 12.5}]})[1])
     got = measure._deferred(s, "mass_properties", {"body": "Lid"})
-    assert got["bodies"][0]["mass"] == 12.5 and "add-on" in got["from"] and seen == [{"body": "Lid"}], got
+    assert got["bodies"][0]["mass"] == 12.5 and got["from"] == {"addonService": "mass_properties"} and seen == [{"body": "Lid"}], got
 
     class Refused(Exception):
         code, message = "not_found", "No body named Lid."
@@ -49,7 +49,7 @@ SCRIPT = textwrap.dedent("""
 
     hooks.provide("material_set", lambda doc, bodies, m: {"materials": {b: m for b in bodies}, "freecadMaterial": {}})
     got = material._owner("doc", ["Lid"], "petg")
-    assert got["materials"] == {"Lid": "petg"} and "material_set" in got["from"], got
+    assert got["materials"] == {"Lid": "petg"} and got["from"] == {"addonService": "material_set"}, got
     def unknown(doc, bodies, m):
         raise ValueError("material: one of pla, petg")
     hooks.provide("material_set", unknown)

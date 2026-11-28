@@ -84,7 +84,7 @@ class Probe(unittest.TestCase):
             got = self.cam.path_seen(op)
             v = got["view"]
             self.assertIsNone(v["vp"])
-            self.assertIn("no view provider", v["vpWhy"])
+            self.assertEqual(v["vpWhy"], "noViewProvider")  # a code, not a sentence
             self.assertEqual(v["job"]["Operations"], False)
             self.assertTrue(v["job"]["inOperations"])
             self.assertEqual(v["job"]["clones"], [{"name": "Clone", "Visibility": True, "Transparency": 80}])

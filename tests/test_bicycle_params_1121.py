@@ -123,7 +123,7 @@ class AttachedPlacement(unittest.TestCase):
         z = got["z"]
         self.assertEqual(z[0], "ok", z)
         self.assertEqual(z[1]["redirected"]["to"], "AttachmentOffset.Base.z")
-        self.assertIn("MapMode FlatFace", z[1]["redirected"]["why"])
+        self.assertEqual(z[1]["redirected"], {"from": "Placement.Base.z", "to": "AttachmentOffset.Base.z", "mapMode": "FlatFace"})
         self.assertEqual(got["engine"], [["AttachmentOffset.Base.z", "<<Dims>>.offset"]])
         a = got["axis"]
         self.assertEqual(a[:2], ["refused", "invalid_input"], a)
@@ -148,7 +148,10 @@ class Clear(unittest.TestCase):
         self.assertEqual(got["engine"], [])
         self.assertEqual(got["again"][0], "ok")
         self.assertFalse(got["again"][1]["cleared"])
-        self.assertIn("Nothing was bound", got["again"][1]["note"])
+        self.assertNotIn("note", got["again"][1])  # cleared false is the record: nothing was bound
+        from agentlink import runners
+        from agentlink.tooldata import card_words
+        self.assertIn("cleared false: nothing was bound to it, so there was nothing to clear", card_words(runners.entries()["param_bind"]))
 
 
 class BodyByName(unittest.TestCase):
@@ -199,7 +202,9 @@ class BinderRelative(unittest.TestCase):
         d = got["doc"]
         self.assertEqual(d[0], "ok", d)
         self.assertIs(d[1]["relative"], False)
-        self.assertIn("at document level", d[1]["relativeNote"])
+        self.assertNotIn("relativeNote", d[1])  # the fact is in the card: a source at document level gets Relative false
+        from agentlink import runners
+        self.assertIn("A source at document level gets Relative false", runners.entries()["pd_binder"]["card"]["effects"])
         k = got["kept"]
         self.assertEqual(k[0], "ok", k)
         self.assertIs(k[1]["relative"], True)

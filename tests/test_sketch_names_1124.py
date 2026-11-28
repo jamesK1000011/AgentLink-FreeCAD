@@ -136,14 +136,15 @@ class TheRule(unittest.TestCase):
         self.assertEqual(got["made"], "Sketch 2")
         self.assertEqual(got["edit"], "Sketch 3")
         self.assertEqual(got["editOther"], "Sketch 2")
-        self.assertEqual(got["filled"], ["sketch=Sketch 2 (you made it last)", "sketch=Sketch 3 (open in edit in the window)",
-                                         "sketch=Sketch 2 (you made it last)"])
+        self.assertEqual(got["filled"], [{"input": "sketch", "value": "Sketch 2", "from": "madeLast"},
+                                         {"input": "sketch", "value": "Sketch 3", "from": "openInEdit"},
+                                         {"input": "sketch", "value": "Sketch 2", "from": "madeLast"}])
         self.assertIsNone(got["person"])
         self.assertEqual((got["named"], got["namedFilled"]), ("Sketch 4", []))
         self.assertEqual(got["noSession"][1], "sketch: say which. The sketches in Body, unused first and newest first: Sketch 4 (not used), "
                                               "Sketch 3 (not used), Sketch 2 (used by Pad 2), Sketch (used by Pad).")
         self.assertEqual(got["only"], "Sketch 5")
-        self.assertEqual(got["onlyFilled"], ["sketch=Sketch 5 (the only sketch in Body 2)"])
+        self.assertEqual(got["onlyFilled"], [{"input": "sketch", "value": "Sketch 5", "from": "onlySketch", "in": "Body 2"}])  # the body is not in the record (the old words named it)
         self.assertEqual(got["none"], ["invalid_input", "sketch: there is no sketch in Body 3 yet."])
         self.assertEqual((got["dry"], got["dryNoted"]), ("Sketch 5", [[], None]))
 
@@ -181,10 +182,10 @@ class FilledInTheAnswer(unittest.TestCase):
         self.assertIn("unused first and newest first: Sketch 4 (not used)", r["error"]["message"])
         err, r = got["made"]
         self.assertFalse(err)
-        self.assertEqual((r["sketch"], r["filled"]), ("Sketch 3", ["probe_take.sketch=Sketch 3 (you made it last)"]))
+        self.assertEqual((r["sketch"], r["filled"]), ("Sketch 3", [{"tool": "probe_take", "input": "sketch", "value": "Sketch 3", "from": "madeLast"}]))
         self.assertNotIn("filled", got["named"][1])
         row = got["batch"][1]["results"][0]
-        self.assertEqual(row["result"]["filled"], ["probe_take.sketch=Sketch 3 (you made it last)"])
+        self.assertEqual(row["result"]["filled"], [{"tool": "probe_take", "input": "sketch", "value": "Sketch 3", "from": "madeLast"}])
 
 
 class UsedSketchNote(unittest.TestCase):

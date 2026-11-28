@@ -77,6 +77,10 @@ KNOWN = {
     # A batch that rolls back refuses a restore inside it: to become a
     # family declaration.
     "tools.py": {"history_restore"},
+    # The same sentence, now in the served card text and the batch's fast
+    # path (it moved out of tools.py with the records work): to go with it.
+    "fastpath.py": {"history_restore"},
+    "data/hubcards.json": {"history_restore"},
     # The Activity tab's "Save as macro": moves to SafetyNet's own panel
     # (GUI design, build step 7).
     "panel.py": {"macro_save"},

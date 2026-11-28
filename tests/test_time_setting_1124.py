@@ -27,7 +27,8 @@ BODY = '''
         timelimit._first[0] = first - 125      # two minutes and a bit since the first call
     early = tools._time_state()
     # A health the same as the last one given is "nothing new" (once.quiet_health).
-    verdict = lambda h: h.get("time") if isinstance(h, dict) else h
+    # (a string health, "nothing new", has no time in it: the time shows only in a health record)
+    verdict = lambda h: h.get("time") if isinstance(h, dict) else None
     early_verdict = verdict(call("probe_make", {"name": "E"})[1]["health"])
     if first is not None:
         timelimit._first[0] = first - 965      # sixteen minutes and a bit: past half of 30

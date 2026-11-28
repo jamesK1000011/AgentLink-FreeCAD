@@ -40,17 +40,21 @@ class ResultAndStatus(unittest.TestCase):
 ''')
         self.assertEqual((b["result"], b["done"], b["notRun"]), ("ran_none", [], [1]))
         self.assertEqual(b["refused"]["status"], "not_started")
-        self.assertIn("Call 0 (probe_make) was refused; it changed nothing.", b["note"])
-        self.assertTrue(b["note"].endswith("Call 1 (probe_make) was not run."), b["note"])  # no start sent: no start words (26 Nov); s1127e: no "Next:"
+        # the record: call 0 was refused with nothing changed (status not_started), call 1 was not run; no sentence
+        self.assertEqual((b["refused"]["call"], b["refused"]["tool"], b["refused"]["status"]), (0, "probe_make", "not_started"))
+        self.assertEqual(b["notRun"], [1])
+        self.assertNotIn("startSent", b)  # no start sent: no start record (26 Nov)
+        self.assertNotIn("note", b)
 
     def test_rollback_result_and_resend_list(self):
         _, b, _ = run('''
     print(json.dumps(call("batch", {"rollback": True, "calls": [mk("A"), mk("B", fail=True), mk("C")]})))
 ''')
         self.assertEqual(b["result"], "rolled_back")
-        self.assertIn("Calls 0 (probe_make) were taken back (rollback: true).", b["note"])
-        self.assertIn("Call 2 (probe_make) was not run.", b["note"])
-        self.assertNotIn("Next:", b["note"])
+        self.assertEqual((b["takenBack"], b["takenBackCalls"]), ([0], ["probe_make"]))  # call 0 was taken back (rollback: true)
+        self.assertEqual(b["notRun"], [2])  # call 2 was not run
+        self.assertEqual(b["refused"]["call"], 1)
+        self.assertNotIn("note", b)
 
     def test_a_refused_row_has_status_not_outcome(self):
         _, b, _ = run('''
@@ -64,7 +68,9 @@ class ResultAndStatus(unittest.TestCase):
         _, b, _ = run('''
     print(json.dumps(call("batch", {"start": 1, "calls": [mk("A"), mk("B"), mk("C", fail=True)]})))
 ''')
-        self.assertIn("start counts in the list that is sent: a list's first call is its call 1.", b["note"])
+        self.assertIs(b["startSent"], True)  # start counts in the list that is sent: a list's first call is its call 1
+        self.assertEqual(b["next"], 2)
+        self.assertNotIn("note", b)
 
     def test_direct_refusal_has_status(self):
         _, b, _ = run('''
@@ -253,10 +259,11 @@ class StartDocument(unittest.TestCase):
         got = run('''
     print(json.dumps(call("session_state", {"orient": True})))
 ''')
-        note = got[1]["note"]
-        self.assertNotIn("is the person's document", note)
-        self.assertIn("empty start document that Agent Link made", note)
+        self.assertNotIn("note", got[1])
+        self.assertEqual(got[1]["agentDocumentOwner"], "start")  # the empty start document is Agent Link's, not the person's
         self.assertTrue(got[1]["documents"][0].get("start"))
+        self.assertTrue(got[1]["documents"][0].get("agent"))
+        self.assertFalse(got[1]["documents"][0].get("byAgent"))
 
 
 class NoToolKey(unittest.TestCase):

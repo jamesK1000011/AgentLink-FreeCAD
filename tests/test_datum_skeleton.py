@@ -206,7 +206,7 @@ class SkeletonTools(unittest.TestCase):
         self.assertEqual(got["offset"], [0.0, 0.0, 5.0])
         self.assertEqual(a["refs"], ["Skeleton binder.Vertex1", "Skeleton binder.Edge1"])
         self.assertEqual(a["mode"], "OZX")
-        self.assertEqual(a["how"], "attached to Skeleton binder.Vertex1, Skeleton binder.Edge1 as OZX")
+        self.assertEqual(a["how"], {"attachedTo": ["Skeleton binder.Vertex1", "Skeleton binder.Edge1"], "mode": "OZX"})
         self.assertEqual(a["offset"]["at"], [0.0, 0.0, 5.0])
         self.assertIn("world", a)
         self.assertEqual(a["type"], "Part::LocalCoordinateSystem")

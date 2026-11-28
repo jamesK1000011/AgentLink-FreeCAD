@@ -91,11 +91,13 @@ class FrontDocument(unittest.TestCase):
         ok, r = got["switch"][0], got["switch"][1]
         self.assertEqual(ok, "ok", got["switch"])
         self.assertTrue(r["rebound"])
-        self.assertIn("Recovered was in front", r["note"])
-        self.assertNotIn("Already on it", r["note"])
+        self.assertEqual(r["wasInFront"], "Recovered")  # the record: which document was in front
+        self.assertNotIn("note", r)
+        self.assertNotIn("already", r)
         self.assertTrue(any("Model" in c for c in got["calls"]), got["calls"])   # FreeCAD's active document set
         self.assertEqual(got["after"], {})
-        self.assertEqual(got["again"][1]["note"], "Already on it.")              # both agree: nothing to do
+        self.assertIs(got["again"][1]["already"], True)                         # both agree: nothing to do
+        self.assertNotIn("rebound", got["again"][1])
 
     def test_a_document_object_closed_and_opened_again_rebinds(self):
         got = child("_datacore_standin", CALL + '''
@@ -272,7 +274,8 @@ class CopyKeepsMaterial(unittest.TestCase):
         self.assertEqual(json.dumps(e["object_duplicate"]["steps"]).count("carry_material("), 2)  # simple and full
         fs = json.dumps(e["fea_setup"])
         self.assertIn("of_body_said(", fs)
-        self.assertIn("materialNote", fs)
+        self.assertNotIn("materialNote", fs)  # the record is material: { source, on | from | of | material }
+        self.assertIn("source (record | recordCopied | shapeMaterial | shapeMaterialCopied | assumed)", e["fea_setup"]["card"]["returns"]["material"]["means"])
 
 
 if __name__ == "__main__":

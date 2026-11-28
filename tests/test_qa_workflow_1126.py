@@ -47,19 +47,20 @@ class AResentBatch(unittest.TestCase):
         _, b, _ = run('''
     print(json.dumps(call("batch", {"calls": [mk("A"), mk("B", fail=True), mk("C")]})))
 ''')
-        self.assertNotIn("last batch", b["note"])
-        self.assertIn("Call 2 (probe_make) was not run.", b["note"])
+        self.assertNotIn("note", b)  # records, 28 Nov: no sentence; notRun and refused say it
+        self.assertEqual(b["notRun"], [2])
+        self.assertEqual(b["refused"]["call"], 1)
 
 
 class StartWords(unittest.TestCase):
     def test_only_when_start_was_sent(self):
         got = run('''
-    out = {"no": call("batch", {"calls": [mk("A"), mk("B", fail=True)]})[1]["note"],
-           "yes": call("batch", {"start": 0, "calls": [mk("C"), mk("D", fail=True)]})[1]["note"]}
+    out = {"no": call("batch", {"calls": [mk("A"), mk("B", fail=True)]})[1].get("startSent"),
+           "yes": call("batch", {"start": 0, "calls": [mk("C"), mk("D", fail=True)]})[1].get("startSent")}
     print(json.dumps(out))
 ''')
-        self.assertNotIn("start", got["no"])
-        self.assertIn("start counts in the list that is sent", got["yes"])
+        self.assertIsNone(got["no"])  # no start sent: no start fact (26 Nov)
+        self.assertIs(got["yes"], True)  # startSent: the card says what it means
 
 
 class FixableSentence(unittest.TestCase):
@@ -138,7 +139,7 @@ class Noise(unittest.TestCase):
         # 27 Nov, facts only: an input that the hub drops is named each time
         a = {"words": "", "tool": "pd_pad"}
         said = protocol.check_input({"type": "object", "properties": {"words": {"type": "string"}, "tool": {"type": "string"}}}, a, "tool_find")
-        self.assertEqual((a, said), ({"tool": "pd_pad"}, ["words: an empty value, read as left out"]))
+        self.assertEqual((a, said), ({"tool": "pd_pad"}, [{"given": "words", "as": "leftOut"}]))
 
     def test_sketch_note_on_sketch_tools_only(self):
         got = in_a_process(QA_SERVER + '''
@@ -163,9 +164,9 @@ class Noise(unittest.TestCase):
     p = options.theirs_first(s, srv)
     print(json.dumps([o["why"], p["why"]]))
 ''')
-        self.assertIn("is an empty start document that Agent Link made", got[0])
-        self.assertNotIn("the person's", got[0])
-        self.assertTrue(got[1].endswith("is the person's"), got[1])
+        # why is a record now: the document in front and whose it is
+        self.assertEqual(got[0], {"front": "AgentLink", "owner": "start"})
+        self.assertEqual(got[1], {"front": "Theirs", "owner": "person"})
 
 if __name__ == "__main__":
     unittest.main()

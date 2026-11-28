@@ -191,7 +191,7 @@ class SketchOnLcs(unittest.TestCase):
     def test_the_card_says_it(self):
         with open(os.path.join(ROOT, "agentlink", "data", "tools.json"), encoding="utf-8") as f:
             d = _cw(json.load(f)["entries"]["sketch_new"])
-        self.assertIn('An LCS plane is "LCS.XZ_Plane"; a whole LCS gives its XY plane.', d)
+        self.assertIn('an LCS plane is "LCS.XZ_Plane"; a whole LCS gives its XY plane', d)
 
 
 class GearOnAPlane(unittest.TestCase):
@@ -244,7 +244,8 @@ class GearOnAPlane(unittest.TestCase):
     def test_the_card_says_it(self):
         with open(os.path.join(ROOT, "agentlink", "data", "tools.json"), encoding="utf-8") as f:
             e = json.load(f)["entries"]["pd_gear"]
-        self.assertIn("AgentLinkTeeth and AgentLinkPitch. asm_joint kind chain reads them.", _cw(e))
+        self.assertIn("a sprocket in AgentLinkTeeth and AgentLinkPitch", e["card"]["effects"][1])
+        self.assertIn("asm_joint kind chain reads them", e["card"]["effects"])
         self.assertIn("plane", e["inputSchema"]["properties"])
         self.assertIn("rotate", e["inputSchema"]["properties"])
 
@@ -268,12 +269,19 @@ class ChainReadsPdGear(unittest.TestCase):
         self.assertEqual(r[0], "ok", r)
         self.assertEqual(r[1]["ratio"], 3.0)
         self.assertEqual(r[1]["teeth"], [48, 16])
-        self.assertIn("Chainring profile (AgentLinkTeeth)", r[1]["ratioFrom"])
-        self.assertIn("pitch 9.525 mm read from the sprockets (AgentLinkPitch)", r[1]["ratioFrom"])
+        self.assertEqual(r[1]["ratioFrom"], {"teeth1": {"part": "Base", "object": "Chainring profile", "property": "AgentLinkTeeth"},
+                                             "teeth2": {"part": "Lid", "object": "Cog profile", "property": "AgentLinkTeeth"},
+                                             "pitch": {"mm": 9.525, "property": "AgentLinkPitch"}})
         self.assertAlmostEqual(r1, 48 * 9.525 / (2 * 3.141592653589793), places=6)
         # a pitch given wins
         self.assertEqual(given[0], "ok", given)
+        self.assertNotIn("pitch", given[1]["ratioFrom"])  # given, not read
         self.assertAlmostEqual(r1given, 48 * 12.7 / (2 * 3.141592653589793), places=6)
+
+
+def _sketch_add_card():
+    with open(os.path.join(ROOT, "agentlink", "data", "tools.json"), encoding="utf-8") as f:
+        return json.dumps(json.load(f)["entries"]["sketch_add"]["card"])
 
 
 class NamedLineDimension(unittest.TestCase):
@@ -298,8 +306,9 @@ class NamedLineDimension(unittest.TestCase):
         self.assertEqual(added[0]["dims"], {"seat_length": 0})
         self.assertEqual(added[1]["dims"], {"length": 1})
         self.assertNotIn("dims", added[2])  # no dims asked
-        self.assertNotIn("dimsNote", added[2])
-        self.assertEqual(added[3]["dimsNote"], "point: no size to dimension here; sketch_constrain adds one.")
+        self.assertNotIn("noDimsFor", added[2])
+        self.assertEqual(added[3]["noDimsFor"], "point")  # no size to dimension: sketch_constrain adds one (the card says so)
+        self.assertIn("A kind with no size to dimension answers noDimsFor; sketch_constrain adds a size", _sketch_add_card())
         self.assertEqual(cons[0], ["Distance", "seat_length", 500.0])
         self.assertEqual(cons[1][0], "Distance")
         self.assertEqual(cons[1][2], 50.0)

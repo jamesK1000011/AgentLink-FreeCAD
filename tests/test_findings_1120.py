@@ -491,7 +491,8 @@ class JointGap(unittest.TestCase):
         ok = got["plain"]
         self.assertEqual(ok[0], "ok", ok)
         self.assertIn("gap", ok[1])
-        self.assertEqual(ok[1]["gapIs"], "mm between the two joined elements across the joint: positive apart, negative overlapping.")
+        self.assertNotIn("gapIs", ok[1])  # what gap means is in the card's returns
+        self.assertEqual(entries()["asm_joint"]["card"]["returns"]["gap"], {"means": "mm between the two joined elements across the joint: positive apart, negative overlapping", "unit": "mm"})
         self.assertEqual(set(ok[1]["at"]), {"a", "b"})
         self.assertEqual(got["both"], ["refused", "invalid_input", "gap or offset, not both: gap is the mm between the two joined faces after the solve (positive apart, negative "
                                                                    "overlapping), and the tool finds the offset for it."])
@@ -514,12 +515,12 @@ class JointGap(unittest.TestCase):
     def test_the_entry_unreached_refusal_and_the_card(self):
         e = entries()["asm_joint"]
         self.assertIn("gap", e["inputSchema"]["properties"])
-        self.assertIn("nearLocal", e["inputSchema"]["properties"]["a"]["description"])
+        self.assertTrue(any("nearLocal" in f for f in e["card"]["inputNotes"]["a"]["forms"]))
         steps = json.dumps(e["steps"])
         self.assertIn("gap: the gap across this joint cannot be measured", steps)
         # the card said shorter since (bicycle drive, the 900-token bound): the same facts
-        for words in ("near: document coordinates", "nearLocal: the part's own frame", "its direction depends on which part moves",
-                      "gap: mm between the joined faces after the solve (negative: overlap)", "Not with offset", "at (picked centres)"):
+        for words in ("near: document coordinates", "the part's own frame", "its direction depends on which part moves",
+                      "the distance between the joined faces after the solve (negative: overlap)", "gap not with offset", "picked centres"):
             self.assertIn(words, _cw(e))
 
 
@@ -547,7 +548,7 @@ class ShortIds(unittest.TestCase):
 
     def test_the_entry_says_which(self):
         e = entries()["material_set"]
-        self.assertIn("The short ids of measure_mass also work", _cw(e))
+        self.assertIn("the short ids of measure_mass also work", e["card"]["inputNotes"]["id"]["means"])
         self.assertIn("mapped", e["answer"]["fields"])
         # measure_mass still takes material_set's ids (library ids and names) through card.
         self.assertIn("=card(raw)", json.dumps(entries()["measure_mass"]["steps"]))
@@ -594,7 +595,8 @@ class BomPrinted(unittest.TestCase):
     def test_the_card_says_which(self):
         e = entries()["asm_bom"]
         self.assertIn("massAs", _cw(e))
-        self.assertIn("massNote", e["answer"]["fields"])
+        self.assertNotIn("massNote", e["answer"]["fields"])  # the record is massAs (and solidMass) in a part's row
+        self.assertIn("solidMass", e["card"]["returns"])
 
 
 # ---- live, 20 Nov: a wall hosting openings is a part --------------------------------------------

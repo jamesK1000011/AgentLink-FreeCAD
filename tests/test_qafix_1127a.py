@@ -152,14 +152,16 @@ class KindInputs(unittest.TestCase):
         sch = schema("sketch_add")
         props, kinds = sch["properties"], sch["properties"]["kind"]["enum"]
         self.assertEqual(sorted(self.TABLE), sorted(kinds))
-        desc = _cw(runners.entries()["sketch_add"])
+        # 28 Nov: the card's links say it as data: { rel: "with", when: "kind arc", inputs: [kind, center, ...] }
+        said = {}
+        for link in runners.entries()["sketch_add"]["card"]["links"]:
+            if link.get("rel") == "with" and str(link.get("when", "")).startswith("kind "):
+                said.setdefault(link["when"].split()[1], set()).update(x for x in link["inputs"] if x != "kind")
+        self.assertEqual(sorted(said), sorted(kinds))
         for kind, fields in self.TABLE.items():
-            said = " ".join(re.findall(r"(?<![\w_])%s \{([^}]*)\}" % re.escape(kind), desc))
             for f in fields:
                 self.assertIn(f, props, (kind, f))
-                if kind == "rounded_rectangle" and f != "radius":
-                    continue  # the card says "…": a rectangle's inputs
-                self.assertRegex(said, r"\b%s\b" % f, (kind, f))
+            self.assertEqual(set(fields), said[kind], kind)
         common = [p for p in props if not any(p in v for v in self.TABLE.values())]
         self.assertEqual(common, ["sketch", "kind", "construction", "dims", "name"])
 
@@ -268,7 +270,7 @@ class OwnDocument(unittest.TestCase):
         print(json.dumps({"before": before and before["why"], "doc": out["document"], "mine": out["document"] in s.agent_docs,
                           "docNew": options.theirs_first(s, server), "isCurrent": s.doc.Name == out["document"]}))
         ''')
-        self.assertIn("is the person's", got["before"])  # the stand-in's first document is not an agent's
+        self.assertEqual(got["before"], {"front": "Doc", "owner": "person"})  # the stand-in's first document is not an agent's
         self.assertTrue(got["mine"] and got["isCurrent"], got)
         self.assertIsNone(got["docNew"])  # no "doc_new: … is the person's" option after the agent's own doc_new
 
@@ -278,7 +280,10 @@ class OwnDocument(unittest.TestCase):
             src = f.read()
         body = src[src.index("    def orientation(self):"):src.index("    def session_state(self, a):")]
         self.assertIn("mine = self.doc.Name in self.agent_docs", body)
-        self.assertIn("The agent's document is one an agent made.", body)
+        # the owner is a code now, and the served card says what each one means
+        self.assertIn('got["agentDocumentOwner"] = "agent" if mine else', body)
+        with open(os.path.join(ROOT, "agentlink", "data", "hubcards.json"), encoding="utf-8") as f:
+            self.assertIn("agent (an agent made it)", json.dumps(json.load(f)))
 
 
 # ---- F1: where a new shape lies --------------------------------------------------------------

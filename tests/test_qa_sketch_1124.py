@@ -271,12 +271,13 @@ class BodyExtent(unittest.TestCase):
         self.assertNotIn("note", new["answer"]["fields"])
         self.assertIn("bodyExtent", _cw(new))
         add = _cw(e["sketch_add"])
-        self.assertIn("rectangle {center|corner, size}. rounded_rectangle {…, radius}.", add)
-        # 27 Nov: the facts about each input are in the schema's own descriptions
+        self.assertIn("kind rectangle takes center or corner, and size", add)
+        self.assertIn("kind rounded_rectangle takes the rectangle inputs and radius", add)
+        # 28 Nov: the facts about each input are in the card's inputNotes (the schema is bare)
         props = e["sketch_add"]["inputSchema"]["properties"]
-        self.assertIn("[x, y]: the middle of the shape. A shape at [0, 0] goes to the two sides of the sketch origin.", props["center"]["description"])
-        self.assertIn("rectangle: [x, y] of its lower-left corner. Use it to start a shape at an edge of the body (sketch_new gives bodyExtent).",
-                      props["corner"]["description"])
+        self.assertNotIn("description", props["center"])
+        self.assertIn("center: [x, y]: the middle of the shape; a shape at [0, 0] goes to the two sides of the sketch origin", add)
+        self.assertIn("corner: rectangle: [x, y] of its lower-left corner; use it to start a shape at an edge of the body (sketch_new gives bodyExtent)", add)
 
 
 if __name__ == "__main__":

@@ -121,7 +121,7 @@ class Set5Geometry(Base):
         self.assertEqual(r[:2], ["refused", "invalid_input"])
         self.assertIn("mirror.geometry", r[2])
         d = _cw(runners.entries()["sketch_edit"])
-        self.assertNotRegex(d, r"\bgeos?\b")
+        self.assertNotRegex(d, r"(?<!\{)\bgeos?\b")  # the old input name; "{geos}" is a variable of a refusal's words
 
 
 
@@ -146,7 +146,7 @@ class Set6Reversed(Base):
         j = {"kind": "fixed", "a": {"part": "Base", "element": "Face1"}, "b": {"part": "Lid", "element": "Face2"}}
         r = run_case("dataasm", "asm_joint", "reversed", dict(j, reversed=True))
         self.assertEqual(r[0], "ok", r)
-        self.assertIs(r[1]["flipped"], True)
+        self.assertEqual(r[1]["flipped"], "reversed")  # reversed (the input turned it) or autoFlip: the card says
         r = run_case("dataasm", "asm_joint", "reversed", dict(j, keep=True, reversed=True))
         self.assertEqual(r[:2], ["refused", "invalid_input"])
         self.assertIn("not with reversed or autoFlip", r[2])
@@ -236,8 +236,9 @@ class ConstraintAndSketchWords(Base):
         props = e["inputSchema"]["properties"]
         self.assertEqual(list(props), ["sketch", "type", "refs", "value", "name"])
         self.assertEqual(e["inputSchema"]["required"], ["type"])
-        self.assertIn("tangent", props["refs"]["description"])
-        self.assertIn('Example: { "tool": "sketch_constrain", "type": "tangent", "refs": [0, 1] } makes line 0 tangent to circle 1.', _cw(e))
+        self.assertNotIn("description", props["refs"])  # the schema is bare: what refs takes is in the card
+        self.assertIn("refs: [0, 1] (line 0 tangent to circle 1)", _cw(e))
+        self.assertIn("Example: type tangent, refs [0, 1] makes line 0 tangent to circle 1", _cw(e))
         self.assertNotIn("a", protocol.FIELD_ALIASES.get("sketch_constrain", {}))
 
     def test_a_b_kind_refused_with_the_fields_and_one_constraint(self):

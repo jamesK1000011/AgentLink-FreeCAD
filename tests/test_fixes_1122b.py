@@ -57,7 +57,7 @@ class TheirsFirst(unittest.TestCase):
         s, server = self.sess(False)
         o = options.theirs_first(s, server)
         self.assertEqual((o["n"], o["tool"], o["ask"]), (1, "doc_new", [{"arg": "name"}]))
-        self.assertIn("Bracket", o["why"])
+        self.assertEqual(o["why"], {"front": "Bracket", "owner": "person"})  # a record: the document in front is the person's
 
     def test_agent_doc_gets_none(self):
         s, server = self.sess(True)
@@ -187,8 +187,8 @@ class WrongTypeForm(unittest.TestCase):
         m = e.exception.message
         self.assertIn("input.face: an object, not text.", m)
         # 22 Nov face selectors: the form names both, side first
-        self.assertIn('The form: { side: "+z"', m)
-        self.assertIn("{ at: [x,y,z]", m)
+        # the form is the input's own names now (the schema is bare): side first, then at and normal
+        self.assertIn("The form: { side, of, largest, at, normal, tol }.", m)
 
 
 class OutlineBesideBody(unittest.TestCase):

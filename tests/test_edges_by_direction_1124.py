@@ -57,28 +57,35 @@ class Cards(unittest.TestCase):
 
     def test_fillet_and_chamfer_show_the_vertical_edges(self):
         for n in ("pd_fillet", "pd_chamfer"):
-            d = _cw(self.e[n])
-            self.assertIn("each edge with its direction, length, mid-point and side.", d, n)
-        self.assertIn('{ type: "line", axis: "z" } is every straight edge along z: the vertical edges.', _cw(self.e["pd_chamfer"]))
+            on = self.e[n]["card"]["returns"]["on"]["means"]  # each edge with its direction, length, mid-point and side
+            for field in ("edge", "kind", "along (a line) or about", "length (mm)", "mid [x, y, z]", "side (outside | inside)"):
+                self.assertIn(field, on, n)
+        self.assertIn('{ type: "line", axis: "z" } every straight edge along z (the vertical edges)', self.e["pd_chamfer"]["card"]["inputNotes"]["edges"]["forms"])
         # pd_fillet leads with the outside-only form (26 Nov QA: the plain form also took a lid's inside corners)
-        self.assertIn('Without outside, { type: "line", axis: "z" } is every vertical edge, inside corners too.', _cw(self.e["pd_fillet"]))
-        self.assertIn("Add length or inside to keep fewer of them.", _cw(self.e["pd_fillet"]))
+        forms = self.e["pd_fillet"]["card"]["inputNotes"]["edges"]["forms"]
+        self.assertIn('{ type: "line", axis: "z", outside: true }: the outside vertical corners', forms)
+        self.assertLess(forms.index('{ type: "line", axis: "z", outside: true }: the outside vertical corners'),
+                        forms.index('{ type: "line", axis: "z" }: every vertical edge, inside corners too'))
+        self.assertIn("add length or inside to a selector to keep fewer edges", forms)
 
     def test_pocket_leads_with_where_the_cut_goes(self):
+        c = self.e["pd_pocket"]["card"]
         d = _cw(self.e["pd_pocket"])
-        fact = "The pocket starts on its sketch's plane and goes into the body, against the sketch's normal."
-        self.assertTrue(d.startswith("Pocket a closed sketch out of the body. " + fact), d)
-        for later in ("sides:", "taper:", "extent:"):
-            self.assertLess(d.index(fact), d.index(later), later)
+        fact = "The pocket starts on its sketch's plane and goes into the body, against the sketch's normal"
+        self.assertEqual(c["does"], "Pocket a closed sketch out of the body.")
+        self.assertEqual(c["effects"][0], fact)  # the first effect, before any input's note
+        self.assertEqual(d.count(fact), 1)  # said once; a card lists the kinds in order, so "first" is the first effect
         self.assertNotIn("It cuts against the normal of the sketch.", d)  # said once, first
 
     def test_hole_leads_with_where_it_drills(self):
+        c = self.e["pd_hole"]["card"]
         d = _cw(self.e["pd_hole"])
         fact = "Drill holes into the body from the plane of the sketch, against the sketch's normal."
+        self.assertEqual(c["does"], fact)
         self.assertTrue(d.startswith(fact), d)
         for later in ("thread:", "counterbore", "depth:", "diameter:"):
             self.assertLess(d.index(fact), d.index(later), later)
-        self.assertIn("reversed: true drills the other way.", d)
+        self.assertEqual(c["inputNotes"]["reversed"]["means"], "true drills the other way")
 
     def test_the_answer_puts_the_edge_lines(self):
         for n in ("pd_fillet", "pd_chamfer"):

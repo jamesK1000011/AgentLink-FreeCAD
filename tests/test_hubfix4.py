@@ -56,8 +56,8 @@ class WorkbenchAlreadyActive(unittest.TestCase):
         already = next(i for i, s in enumerate(then) if "answer" in s and s.get("when") == "=was == hit")
         asked = next(i for i, s in enumerate(then) if "let" in s and "ok" in s["let"])
         self.assertLess(already, asked, kinds)
-        self.assertEqual(then[already]["answer"]["fields"]["note"], "Already active.")
-        self.assertEqual(set(then[already]["answer"]["fields"]), {"active", "was", "note", "workbenches"})
+        self.assertIs(then[already]["answer"]["fields"]["already"], True)  # a record, not the note "Already active."
+        self.assertEqual(set(then[already]["answer"]["fields"]), {"active", "was", "already", "workbenches"})
         # FreeCAD's False is not read as a failure any more: only the workbench that is active after the call
         failed = next(s for s in then if "refuse" in s and s.get("code") == "failed")
         self.assertEqual(failed["when"], "=gui.activeWorkbench().name() != hit")
@@ -237,7 +237,10 @@ class NesterStops(unittest.TestCase):
         e = entries()["bim_nest"]
         f = e["answer"]["fields"]
         self.assertEqual(f["rotationsUsed"], {"when": "=nest_alone(n) is not None", "value": "=nest_alone(n)"})
-        self.assertIn("each was tried alone", f["rotationsNote"]["value"])
+        self.assertNotIn("rotationsNote", f)  # the fact is in the card: rotationsUsed, each tried alone
+        self.assertTrue(any("rotationsUsed shows when FreeCAD's nester stopped with the given rotations together" in x and "each was tried alone" in x
+                            for x in e["card"]["effects"]))
+        self.assertEqual(e["card"]["returns"]["rotationsUsed"]["means"], "the rotations used when each was tried alone")
         said = json.dumps(e["steps"], ensure_ascii=False)
         self.assertIn("The pieces would not nest: FreeCAD's nester stopped{nest_why(n)} Check each piece is a flat face", said)
 
@@ -260,7 +263,8 @@ class FemRouteFailure(unittest.TestCase):
 
     def test_the_route_says_it(self):
         with open(os.path.join(HERE, "agentlink", "families", "strength.py"), encoding="utf-8") as f:
-            self.assertIn('route_why = f"FreeCAD\'s FEM route failed here: {type(e).__name__}: {e}{failed_at(e)}"', f.read())
+            # a record now: the reason, the error, and where in the route it came up
+            self.assertIn('route_why = {"reason": "femRouteFailed", "error": f"{type(e).__name__}: {e}", **({"at": failed_at(e).strip(" ()")} if failed_at(e) else {})}', f.read())
 
 
 class StepKey(unittest.TestCase):

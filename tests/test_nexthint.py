@@ -94,7 +94,7 @@ class Ranking(unittest.TestCase):
         names = [p["tool"] for p in got]
         self.assertEqual(len(names), len(set(names)))
         self.assertTrue(all(p["why"] for p in got))
-        self.assertEqual(got[0]["why"], "an edge is selected")
+        self.assertEqual(got[0]["why"], {"selection": "edge"})  # a record: the facts that made the pick
 
     def test_nothing_fits_nothing_said(self):
         self.assertEqual(nexthint.rank({}), [])
@@ -140,7 +140,8 @@ class Line(unittest.TestCase):
         picks = nexthint.available(nexthint.rank({"body": "sketch-closed", "features": "some"}), {})
         self.assertEqual(len(picks), 3)
         line = nexthint.compose({"window": True, "workbench": "PartDesignWorkbench", "status": "s" * 300}, picks)
-        self.assertTrue(line.startswith("likely next: pd_pad, pd_pocket, pd_revolution (the newest sketch of the body has closed wires, and no feature uses it)"), line)
+        self.assertTrue(all(p["why"] == {"body": True, "state": "sketch-closed"} for p in picks), picks)
+        self.assertTrue(line.startswith("likely next: pd_pad, pd_pocket, pd_revolution (body True, state sketch-closed)"), line)
         self.assertLessEqual(len(line), nexthint.MAX)
         self.assertNotIn("active now", line)
 

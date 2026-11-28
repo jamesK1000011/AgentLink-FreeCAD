@@ -49,7 +49,7 @@ from agentlink.protocol import ToolError  # noqa: E402
 # 25 Nov orientation: + axes, on_words, face_pick_said (sketch readers), axes (sketch_more reader).
 # 27 Nov, facts only: optimalBoundingBox is a read (the exact box), so box_of, stats, body_reading and their users read; + thread_change (a changer).
 # 28 Nov, result records: + face_extent, body_has_solid, con_list (sketch readers); new_result and con_brief are gone.
-PIN = "14d1c395e56717d69588a9ddc13f1628b439e95184ea750ab7f42688a179b6df"
+PIN = "22437aceaefe36dfa50d08cddf895d539bff665ed67d7dc2be7bfdb07462afc7"  # 28 Nov: + spans_rec, unmatched_words (readers of records)
 # Test drive of 20 Nov: holds, element_centre, joint_gap and short_id read; let_go and gap_set change; bom_row reads the material
 # cards (their cache is set on the first read), so it is no reader by the census any more.
 # Bicycle drive of 20 Nov: coupling_teeth, overlap_words, sweep_rest and split_static read; auto_flip changes (it solves).
@@ -61,7 +61,7 @@ PIN = "14d1c395e56717d69588a9ddc13f1628b439e95184ea750ab7f42688a179b6df"
 # 21 Nov, bicycle L5 build: + driven_rows (a reader), attach_edge, held_back, pipe_options (changers).
 # 22 Nov, face selectors: + face_pick (a sketch reader).
 # 25 Nov orientation: + axes, on_words, face_pick_said (sketch), axes (sketch_more); up_frame is not a reader (it makes a placement).
-COUNTS = {"readers": 967, "changers": 164, "families": 37}
+COUNTS = {"readers": 969, "changers": 164, "families": 37}
 
 # The stand-in suites whose cases are run: name -> (stand-in, cases, family files).
 SUITES = {
@@ -493,8 +493,8 @@ class Filter(unittest.TestCase):
         objects: only the hub's own code is run)."""
         got = _child("--hub")
         self.assertEqual(got["needs"], {"tool": "fea_hold", "applies": False, "notChecked": [], "ms": got["needs"]["ms"],
-                                        "wouldRefuse": [{"code": "invalid_state", "words": "No strength study: fea_setup { body } first."}],
-                                        "note": "Read from the tool's own leading checks, not run: advice — the call itself is the authority."})
+                                        "wouldRefuse": [{"code": "invalid_state", "words": "No strength study: fea_setup { body } first."}]})
+        self.assertIn("advice only", got["groupsCard"])  # the answer has no note now: tool_groups' card says it is advice
         self.assertLessEqual(tokens(got["needs"]), BOUNDS["needsReply"])
         self.assertIsNone(got["needsBare"]["applies"])  # fea_setup finds what its argument names
         self.assertEqual(got["needsArgs"]["wouldRefuse"], [{"code": "not_found", "words": "B: not here."}])
@@ -566,9 +566,10 @@ class Filter(unittest.TestCase):
 
 # Upper bounds, in tokens at 3.5 characters each, on one piece each: a later change cannot bloat these without saying so here.
 # The totals (everything; the lean listing) have no bound (decided 18 Nov): Tokens.test_the_costs reports them and does not fail on them.
+# 28 Nov: oneCard 1700 -> 1800: cards are records (one fact per line, refusals and hints apart); the largest is sketch_add at ~1780 tokens, and a call reads only what its what selects.
 # 27 Nov: oneCard 900 -> 1700. sketch_add takes one shape with 26 typed inputs, and each input has its own description (its facts moved out of the
 # description into the schema); its card is the largest by far, and no fact of it was cut.
-BOUNDS = {"line": 45, "full": 800, "report": 260, "needsReply": 260, "nowReply": 1500, "oneCard": 1700, "toolGroupsCard": 740}
+BOUNDS = {"line": 45, "full": 800, "report": 260, "needsReply": 260, "nowReply": 1500, "oneCard": 1800, "toolGroupsCard": 740}
 # The three states, without arguments: every Part Design and Sketcher tool begins by finding the body or the sketch its
 # arguments name, so none of the 32 can be told before a call (they are told with arguments: Agreement). The filter
 # has something to say where a tool's first check is of the document alone: test_a_state_the_filter_tells.
@@ -1017,6 +1018,7 @@ def _hub():
 
     out = {"listedBefore": listed()}
     out["needs"] = call("tool_groups", {"needs": "fea_hold"})
+    out["groupsCard"] = srv.tools["tool_groups"].description
     out["needsBare"] = call("tool_groups", {"needs": "fea_setup"})
     out["needsArgs"] = call("tool_groups", {"needs": "fea_setup", "arguments": {"object": "B"}})
     out["needsOk"] = call("tool_groups", {"needs": "fea_setup", "arguments": {"object": "A"}})

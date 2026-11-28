@@ -119,8 +119,8 @@ def test_a_sketchs_dimension_and_an_expression_are_named():
 def test_too_many_or_too_slow_is_said_not_guessed():
     many = Doc(*[Feat(f"P{i}", "PartDesign::Pad") for i in range(diffing.MAX_FEATURES + 1)])
     got = diffing.fingerprint(many)
-    assert "over 600" in got["_unchecked"]
-    assert "unchecked" in diffing.features_diff({}, got)
+    assert got["_unchecked"] == {"reason": "limit", "objects": diffing.MAX_FEATURES + 1, "limit": diffing.MAX_FEATURES} and diffing.MAX_FEATURES == 600
+    assert diffing.features_diff({}, got)["unchecked"] == got["_unchecked"]
     ticks = iter([0.0, 1.0])
     slow = diffing.fingerprint(Doc(Feat("Pad", "PartDesign::Pad")), clock=lambda: next(ticks))
     assert slow["_slow"] and diffing.fingerprint(Doc(), slow) is slow  # not tried again each step
@@ -216,7 +216,11 @@ def test_a_changed_tool_list_is_said_once_in_full_then_counted():
     srv.set_groups({"core", "model"})
     srv.add(tool("d", "extra"))
     first = srv.list_stale()
-    assert first["added"] == ["b", "c"] and first["callable"] == ["d"] and "tools/list" in first["note"]
+    assert first["added"] == ["b", "c"] and first["callable"] == ["d"] and "note" not in first
+    # what to do about it is in the session_state card: the counts go on until the list is read again
+    import json, os
+    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "agentlink", "data", "hubcards.json"), encoding="utf-8") as f:
+        assert "until the list is read again" in json.dumps(json.load(f))
     again = srv.list_stale()
     assert again["added"] == 2 and again["callable"] == 1
     srv.handle({"jsonrpc": "2.0", "id": 2, "method": "tools/list"})

@@ -40,6 +40,13 @@ def _child(mode):
     return _ran[mode]
 
 
+def _card_words(name):
+    from agentlink.tooldata import card_words
+
+    with open(os.path.join(ROOT, "agentlink", "data", "tools.json"), encoding="utf-8") as f:
+        return card_words(json.load(f)["entries"][name])
+
+
 class TdList(unittest.TestCase):
     def test_dimensions_on_views_without_lines_are_listed_with_their_3d_value(self):
         got = _child("--td2")["cold"]
@@ -53,7 +60,8 @@ class TdList(unittest.TestCase):
         self.assertNotIn("model3d", dims["Bore"])  # no 3D references: nothing said
         self.assertEqual(dims["Overall"]["type"], "Distance")  # a DrawViewDimExtent is a dimension, not "other"
         self.assertNotIn("DrawViewDimExtent", json.dumps(got.get("other")))
-        self.assertIn("listed, each with notReady", got["notReady"])
+        self.assertEqual(got["notReady"], ["Front", "Front", "Top"])  # the views with no lines yet, a list of names
+        self.assertIn("model3d is the part's own value through its 3D references", _card_words("td_list"))
         # The dimensions come before the long tail (a reader cutting the answer short still has them).
         keys = list(got)
         self.assertLess(keys.index("dimensions"), keys.index("titleBlock"))
@@ -80,12 +88,17 @@ class ArcLength(unittest.TestCase):
         self.assertAlmostEqual(a["measured"], 14.1421, places=3)  # the length special_length reads, as the text shows it
         self.assertIn("chord", a)
         self.assertNotEqual(a["measured"], a["chord"])
-        self.assertIn("Arc Length tool", a["how"])
         listed = got["listed"][0]
         self.assertEqual(listed["measured"], a["measured"])
         self.assertEqual(listed["measures"], "arc length")
         # A plain dimension says nothing of the kind.
         self.assertNotIn("measures", got["plain"])
+
+
+    def test_the_card_says_freecad_has_no_arc_length_type(self):
+        # The old answer said it in a "how" sentence (FreeCAD 1.1.3 has no arc-length type; its own Arc Length tool
+        # makes the same Distance with the arc's length as text); the card must say it now.
+        self.assertIn("Arc Length tool", _card_words("td_dim_special"))
 
 
 class IfcAfterReopen(unittest.TestCase):

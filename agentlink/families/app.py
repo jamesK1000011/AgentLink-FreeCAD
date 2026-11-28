@@ -1202,12 +1202,12 @@ def tools(session):
                             "reads its state (downloading … installed | failed) and the path of the app. Then app_restart { app } switches the window over. With the window closed, "
                             "open: an .app carries settings over and opens it. On systems other than macOS, the tool refuses. Ask the person before you install. "
                             "An install and open need the person's approval: the first call answers pending with the approve_code arguments. Call approve_code with them, "
-                            "then call again. Answer: started, pid, version; with no arguments: state (none | downloading … | installed | failed | stopped), installed false when no install ran, restartApp (the app path once installed); with open: opening, settings (carried, detail, notifications). The download is FreeCAD's official disk image from its GitHub release, SHA-256 checked; it takes a few minutes. A release older than the running one is shown as older. open takes only a FreeCAD app in /Applications or ~/Applications.",
+                            "then call again. Answer: started, pid, version. With no arguments: state (none | downloading … | installed | failed | stopped), installed false when no install ran. restartApp (the app path once installed). With open: opening, settings (carried, detail, notifications). The download is FreeCAD's official disk image from its GitHub release, SHA-256 checked; it takes a few minutes. A release older than the running one is shown as older. open takes only a FreeCAD app in /Applications or ~/Applications.",
              obj({"version": {"type": "string"}, "open": {"type": "string"}}), app_install, changes=False),
         Tool("pref_import", "Bring settings over from another settings file. By default: the user.cfg of the release before this one (after a FreeCAD upgrade). Or path. The tool "
                             "merges them in, and the values of the file win. It first copies this FreeCAD's settings to a backup (answer: backup). The guarded settings stay as "
                             "they were. It also copies macros that the new release does not have (macros: false does not). Answer: from, groups, settings (how many values came in), backup, macros, guardedKept. Guarded settings (what an agent may do, extension repositories, the macro folder, "
-                            "program paths) stay as they were. Some (theme, toolbars) show after app_restart. To undo, the backup is a whole settings file: a merge of it puts back "
+                            "program paths) stay as they were. Some (theme, toolbars) show after app_restart. To undo, the backup is a whole settings file. A merge of it puts back "
                             "the values it held but leaves keys the import added.",
              obj({"path": {"type": "string"}, "macros": {"type": "boolean"}}), pref_import),
         Tool("app_restart", "Quit this FreeCAD window and open it again, with the same documents. Use it for new add-on code, a theme, or a setting that needs a restart. Window "
@@ -1222,7 +1222,7 @@ def tools(session):
                             "tells you to use doc_save on them first. discard: true drops the never-saved documents instead. A task panel or sketch left open is not carried over. "
                             "app: the path of another FreeCAD .app (one that app_install put there). It opens that release instead. It must first pass the smoke test with these "
                             "add-ons. Else the tool refuses, and the window stays as it is. The tool carries this release's settings and add-ons into its folders. Answer: "
-                            "restarting true, saved (documents written), reopens (what will open again), keptInPlace, fromCopies, discarded, app and settings (with app: carried, "
+                            "restarting true, saved (documents written), reopens (what will open again), keptInPlace, fromCopies, discarded. Also app and settings (with app: carried, "
                             "detail, notifications), waitLimitSeconds. The agent's calls never go to the hidden FreeCAD meanwhile. Use "
                             "it only when a restart is necessary. After it, every open task panel, the undo history and the selection are gone. For a window that no longer answers "
                             "at all, use app_force_restart, not this tool.",

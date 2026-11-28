@@ -72,7 +72,7 @@ class Build(unittest.TestCase):
             got = examples.for_tool(name, {}, how="angle")
             self.assertIsInstance(got["ready"]["length"], (int, float))
             self.assertIsInstance(got["plain"]["length"], (int, float))
-            self.assertTrue(tools_json()[name]["inputSchema"]["properties"]["length"].get("description"))
+            self.assertTrue(tools_json()[name]["card"]["inputNotes"]["length"].get("means"))  # the input's meaning is its note record
 
     def test_null_fails_cleanly_and_names_the_field(self):
         schema = tools_json()["pd_fillet"]["inputSchema"]
@@ -146,12 +146,12 @@ class Placed(unittest.TestCase):
         self.assertEqual([ext["x"][0], ext["y"][0]], [-25.0, -20.0])
         tj = tools_json()
         add, new = _cw(tj["sketch_add"]), _cw(tj["sketch_new"])
-        self.assertIn('a plate on XY is centred: { "tool": "sketch_add", "kind": "rectangle", "center": [0, 0], "size": [50, 40] }, padded 4.', add)
-        self.assertIn('sketch_new { face: { side: "+z" } } answers bodyExtent { x: [-25.0, 25.0], y: [-20.0, 20.0] }.', add)
+        self.assertIn('a plate on XY is centred: { "tool": "sketch_add", "kind": "rectangle", "center": [0, 0], "size": [50, 40] }, padded 4', add)
+        self.assertIn('sketch_new { face: { side: "+z" } } answers bodyExtent { x: [-25.0, 25.0], y: [-20.0, 20.0] }', add)
         self.assertIn("kind rectangle, corner [-25, -20], size [10, 10]", add)
-        self.assertIn("Then pd_pad { length: 6 } makes the block.", add)
-        self.assertIn("bodyExtent is { x: [-25.0, 25.0], y: [-20.0, 20.0] }.", new)
-        self.assertIn("sketch_add rectangle { corner: [-25, -20], size: [10, 10] } is a block on one corner of the plate.", new)
+        self.assertIn("Then pd_pad { length: 6 } makes the block", add)
+        self.assertIn("bodyExtent is { x: [-25.0, 25.0], y: [-20.0, 20.0] }", new)
+        self.assertIn("sketch_add rectangle { corner: [-25, -20], size: [10, 10] } there is a block on one corner of the plate", new)
         self.assertIn("+z", tj["sketch_new"]["inputSchema"]["properties"]["face"]["properties"]["side"]["enum"])
         with open(os.path.join(HERE, "..", "agentlink", "guides", "sketch.md"), encoding="utf-8") as f:
             g = f.read()

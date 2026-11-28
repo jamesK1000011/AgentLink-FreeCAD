@@ -112,8 +112,9 @@ class HolesCut(unittest.TestCase):
 
     def test_the_card(self):
         e = entries()["pd_hole"]
-        self.assertIn("holes is the number of holes that removed material", _cw(e))
-        self.assertIn("profiles names each circle that cut nothing", _cw(e))
+        self.assertIn("holes: number of holes that removed material", _cw(e))
+        # profiles is a record now: each profile with its result (offBody, cutNothing, ...)
+        self.assertIn("others: [{ profile, result (offBody | cutNothing | addsNothing", _cw(e))
         self.assertIn("holes_cut(spots, out)", json.dumps(e["answer"]))
 
 
@@ -149,7 +150,7 @@ class Vertices(unittest.TestCase):
 class Fillet(unittest.TestCase):
     def test_outside_corners_lead_and_the_plain_form_is_said_once(self):
         d = _cw(entries()["pd_fillet"])
-        self.assertIn('{ type: "line", axis: "z", outside: true } is the outside vertical corners.', d)
+        self.assertIn('{ type: "line", axis: "z", outside: true }: the outside vertical corners', d)
         self.assertEqual(d.count('{ type: "line", axis: "z" }'), 1)
         self.assertIn("inside corners too", d)
         self.assertEqual(entries("examples.json")["pd_fillet"]["forms"]["edges"], {"type": "line", "axis": "z", "outside": True})
@@ -230,7 +231,7 @@ class Wrapped(unittest.TestCase):
         a = {"tool": "agentlink_tool_find", "arguments": {"card": "pd_pad"}}
         said = check_input(SCHEMA, a, "tool_find")
         self.assertEqual(a, {"card": "pd_pad"})
-        self.assertEqual(said, ["inputs taken from inside arguments (a direct call takes them at the top level); ignored tool"])
+        self.assertEqual(said, [{"given": "arguments", "as": "topLevel"}, {"names": ["tool"], "reason": "wrapper"}])
         a = {"arguments": {"what": "Body.size"}, "rollback": False, "stopOnError": False}
         check_input(GET, a, "get")
         self.assertEqual(a, {"what": "Body.size"})

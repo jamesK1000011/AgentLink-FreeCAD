@@ -85,7 +85,7 @@ class OpenEndsNameNoConstraint(unittest.TestCase):
             from agentlink.tooldata import card_words
 
             card = card_words(json.load(f)["entries"]["sketch_add"])
-        self.assertIn("sketch_constrain tangent on two end points [[line, v], [arc, v]] makes them coincident and smooth.", card)
+        self.assertIn("sketch_constrain tangent on two end points [[line, v], [arc, v]] makes them coincident and smooth", card)
 
 
 class PartialProfiles(unittest.TestCase):

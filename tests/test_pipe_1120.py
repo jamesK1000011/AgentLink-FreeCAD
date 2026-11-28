@@ -81,7 +81,7 @@ class PdPipe(unittest.TestCase):
         self.assertEqual(ans["sketch"], "FrameSkel tube")
         self.assertEqual(ans["path"], "FrameSkel")
         self.assertEqual(ans["edges"], ["Edge3"])
-        self.assertIn("NormalToEdge", ans["sketchIs"])
+        self.assertEqual(ans["sketchIs"], {"attachedTo": "FrameSkel.Edge3", "mapMode": "NormalToEdge"})
         self.assertGreater(ans["volumeChange"], 0)
         self.assertEqual(got["spine"], ["FrameSkel", ["Edge3"]])
         self.assertEqual(got["transition"], "Round corner")
@@ -161,7 +161,7 @@ class ShapeQueryOfWires(unittest.TestCase):
         self.assertEqual(out[0], "ok", out)
         self.assertEqual(out[1]["kind"], "edge")
         self.assertEqual(out[1]["found"], 4)
-        self.assertIn("edges only", out[1]["shapeIs"])
+        self.assertIs(out[1]["edgesOnly"], True)
         e3 = out[1]["items"][2]
         self.assertEqual(e3["ref"], "Edge3")
         self.assertEqual(e3["from"], [0.0, 50.0, 0.0])

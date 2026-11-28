@@ -237,7 +237,7 @@ class Card(unittest.TestCase):
             e = json.load(f)["entries"]["asm_joint"]
         for words in ("Put joints on LCS markers, not on faces that a boolean makes", "queryKept", "re-picked Face12 -> Face15", "two equal faces"):
             self.assertIn(words, _cw(e))
-        self.assertIn("a datum (\"LCS\", { datum })", e["inputSchema"]["properties"]["a"]["description"])
+        self.assertIn("a datum (\"LCS\", { datum })", e["card"]["inputNotes"]["a"]["forms"])  # the input's note record
 
 
 if __name__ == "__main__":

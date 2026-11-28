@@ -117,8 +117,13 @@ class LinkToAnotherFile(unittest.TestCase):
         self.assertEqual(ok[1]["to"], "Tube")
         self.assertTrue(ok[1]["file"].endswith(os.path.join("parts", "Frame.FCStd")))
         self.assertIs(ok[1]["relative"], True)
-        self.assertIn("33468", ok[1]["check"])
-        self.assertIn("doc_open", ok[1]["check"])
+        self.assertNotIn("check", ok[1])  # the advice is in the card now, not in each answer
+        from agentlink.tooldata import card_words
+
+        with open(os.path.join(ROOT, "agentlink", "data", "tools.json"), encoding="utf-8") as f:
+            words = card_words(json.load(f)["entries"]["link_make"])
+        self.assertIn("33468", words)
+        self.assertIn("doc_open", words)
         self.assertTrue(got["target in far"])
         self.assertEqual(got["by label"][0], "ok", got["by label"])
         same = got["same doc"]

@@ -865,6 +865,7 @@
     "removed_of",
     "rotation",
     "solid_body",
+    "spans_rec",
     "spans_said",
     "split_ref",
     "status_said",
@@ -1256,6 +1257,7 @@
     "stats",
     "study",
     "unheld_words",
+    "unmatched_words",
     "vector",
     "where"
    ],

@@ -61,7 +61,7 @@ class Words(unittest.TestCase):
         self.assertEqual(got["top"], "+z at z 10")
         self.assertEqual(got["bottom"], "-z at z 0")
         self.assertTrue(got["slant"].startswith("normal [0.71, 0, 0.71]"))
-        self.assertEqual(got["pad"], {"added": "x 0..5, y -15..15, z -20..20", "beyond": ["-z", "+z"],
+        self.assertEqual(got["pad"], {"added": {"x": [0.0, 5.0], "y": [-15.0, 15.0], "z": [-20.0, 20.0]}, "beyond": ["-z", "+z"],
                                       "where": {"past": [{"side": "-z", "mm": 20.0, "at": 0.0}, {"side": "+z", "mm": 15.0, "at": 5.0}]}})
         self.assertEqual(got["first"], {})
 

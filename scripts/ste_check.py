@@ -57,21 +57,16 @@ WAIVERS = {
     ("pd_pad", "sketch_state"): "the advice to use sketch_state first is gone (27 Nov, facts only: no method advice in a card)",
     ("sketch_new", "never"): "the advice never to use a face index is gone (27 Nov, facts only); the card gives the fact that face and edge numbers can change",
     ("part_offset2d", "clearance"): "the English word in the advice sentence that is gone (27 Nov, facts only), not the clearance tool",
-    ("pd_datum_plane", "on"): "the English word in the advice sentence that is gone (27 Nov, facts only), not the input on",
-    ("recompute", "object_freeze"): "the advice on when to use recompute is gone (27 Nov, facts only)",
     ("surface_polynomial", "meshobj_segments"): "the advice to split a scan first is gone (27 Nov, facts only)",
     ("surface_polynomial", "meshobj_trim"): "the advice to split a scan first is gone (27 Nov, facts only)",
     ("window_snapshot", "never"): "the advice on what a snapshot proves is gone (27 Nov, facts only)",
     ("body_check", "0.01"): "the sliver check (faces under 0.01 mm wide) is gone (27 Nov, facts only: FreeCAD has no such check)",
-    ("body_check", "mm"): "the sliver check and its width in mm are gone (27 Nov, facts only); the volume's unit is mm³",
     ("body_check", "only"): "the words 'a BOP-only finding' are gone (27 Nov, facts only): Check Geometry's errors are given as FreeCAD words them",
-    ("part_from_mesh", "meshobj_decimate"): "the advice to decimate first is gone (27 Nov review, facts only)",
-    ("pd_boolean", "refuse"): "the hub does not refuse a boolean that changes nothing (27 Nov, facts only): the sentence was false",
     ("pd_primitive", "must"): "'it must overlap the body' is no rule (27 Nov, facts only): the call is kept with volume change 0",
     ("part_boolean", "shape_query"): "the advice to use shape_query again is gone (s1127e QA, facts only); the card says faces and edges get new numbers",
     ("part_transform", "shape_query"): "the advice to use shape_query again is gone (s1127e QA, facts only); the card says faces and edges are renumbered",
-    ("part_sweep", "must"): "'the profile must already be at the start of the path' is no rule (s1127e QA, facts only): the card says the tool does not move the profile",
     ("doc_close", "doc_save"): "the advice 'First use doc_save.' is gone (s1127f QA, facts only); the card says the tool refuses a document changed since its save",
+    ("usage_report", "must"): "the advice that notThenAnswered must stay near zero is gone (28 Nov, facts only: the hub gives the meter, not a verdict on it)",
     ("sheet_table", "configs"): "the input configs is gone (27 Nov): make takes one configuration (config, values), and add makes each next one; no alias, rule R5",
 }
 
@@ -159,12 +154,43 @@ def coded_files():
 
 def _entry_words(e):
     """The words of a tools.json entry: its description, or since 28 Nov its
-    card and its inputs' meanings (agentlink.tooldata.card_words)."""
+    card and its inputs' meanings (agentlink.tooldata.card_words), plus the
+    typed parts of the card and the schema's limits, as the served card
+    shows them."""
     if "card" not in e:
         return e["description"]
     sys.path.insert(0, ROOT)
     from agentlink.tooldata import card_words
-    return card_words(e)
+    extra = []
+    for n in (e["card"].get("inputNotes") or {}).values():
+        for k in ("unit", "default", "min", "max", "values"):
+            if k in n:
+                extra.append(" ".join(map(str, n[k])) if isinstance(n[k], list) else str(n[k]))
+    for r in (e["card"].get("returns") or {}).values():
+        if r.get("unit"):
+            extra.append(r["unit"])
+    for L in e["card"].get("links") or []:
+        if L.get("when"):
+            extra.append(L["when"])
+    for p in ((e.get("inputSchema") or {}).get("properties") or {}).values():
+        if isinstance(p, dict):
+            for k in ("minimum", "maximum", "exclusiveMinimum", "exclusiveMaximum", "multipleOf", "minItems", "maxItems"):
+                if isinstance(p.get(k), (int, float)) and not isinstance(p.get(k), bool):
+                    extra.append(f"{p[k]:g}")
+    from agentlink import cards
+    if cards.refusals(e) or e["card"].get("refusalNotes"):
+        extra.append("refuse refuses")  # the refusals are records in one place (owner, 28 Nov)
+    return (card_words(e) + " " + " ".join(extra)).strip()
+
+
+def _entry_lines(e):
+    """The text the lint reads: each card line as a sentence (the card is
+    records; card_words joins them with no ends)."""
+    if "card" not in e:
+        return e["description"]
+    sys.path.insert(0, ROOT)
+    from agentlink import cards
+    return " ".join(x if x[-1:] in ".!?" else x + "." for x in cards.lines(e["card"]) if x)
 
 
 def collect(root=ROOT):
@@ -174,7 +200,7 @@ def collect(root=ROOT):
     out = {}
     with open(os.path.join(PKG, "data", "tools.json"), encoding="utf-8") as f:
         for name, e in json.load(f)["entries"].items():
-            out[name] = {"description": _entry_words(e), "inputs": sorted(set(_json_names(e["inputSchema"]))), "kind": "data", "file": "agentlink/data/tools.json"}
+            out[name] = {"description": _entry_words(e), "lines": _entry_lines(e), "inputs": sorted(set(_json_names(e["inputSchema"]))), "kind": "data", "file": "agentlink/data/tools.json"}
     env = _env()
     for path in coded_files():
         with open(path, encoding="utf-8") as f:
@@ -349,7 +375,7 @@ def check(root=ROOT):
     for name in tools:
         e = now[name]
         names = set(e["inputs"]) | set(tools)
-        ls, p = lint(e["description"], names)
+        ls, p = lint(e.get("lines", e["description"]), names)
         long += [(name, s, n) for s, n in ls]
         passive += p
         if name in orig:

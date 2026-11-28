@@ -152,9 +152,9 @@ class Cards(unittest.TestCase):
         tj = tools_json()
         new = _cw(tj["sketch_new"])
         for name, (x, y, n) in PLANES.items():
-            self.assertIn(f"{name}: {orient.axis_word(x)}, {orient.axis_word(y)}, {orient.axis_word(n)}.", new)
-        for words in ("A pad grows along the normal, and a pocket or a hole cuts against it.", "XZ with offset 15 is at y -15.",
-                      "not the face centre", "On a standing face, y runs up +Z.", "up: x | y | z", "axes: the frame in words.", "picked:"):
+            self.assertIn(f"{name}: {orient.axis_word(x)}, {orient.axis_word(y)}, {orient.axis_word(n)}", new)
+        for words in ("A pad grows along the normal, and a pocket or a hole cuts against it", "XZ with offset 15 is at y -15",
+                      "not the face centre", "On a standing face, y runs up +Z", "up: the world axis that sketch y runs along", "axes: the world axis that sketch x, sketch y and the normal run along", "picked:"):
             self.assertIn(words, new)
         self.assertEqual(tj["sketch_new"]["inputSchema"]["properties"]["up"]["enum"], ["x", "y", "z"])
 

@@ -143,7 +143,7 @@ class Changed(unittest.TestCase):
         self.assertNotIn("changed", self.got["a"])
 
     def test_the_line_says_what_moved_right_after_where(self):
-        self.assertEqual(self.got["b"]["changed"], "volume +5250, box z 5→40, faces 6→14")
+        self.assertEqual(self.got["b"]["changed"], {"volume": [750.0, 6000.0], "box": {"z": [5, 40]}, "faces": [6, 14]})  # { key: [old, new] }
         self.assertEqual(self.got["bkeys"][:4], ["feature", "type", "where", "changed"])
         for k in ("volume", "faces", "solids", "box", "bounds", "volumeChange"):  # the full fields stay
             self.assertIn(k, self.got["b"])

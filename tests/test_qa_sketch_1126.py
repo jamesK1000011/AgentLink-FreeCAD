@@ -237,7 +237,7 @@ class Words(unittest.TestCase):
         with open(os.path.join(ROOT, "agentlink", "data", "tools.json"), encoding="utf-8") as f:
             e = json.load(f)["entries"]
         d = _cw(e["sketch_add"])
-        self.assertIn("A full circle is a closed wire of its own.", d)
+        self.assertIn("A full circle is a closed wire of its own", d)
         self.assertNotIn("draw arcs, not full circles", d)  # facts only (27 Nov)
         self.assertIn("sketch_constrain tangent on two end points [[line, v], [arc, v]]", d)
         self.assertNotIn("readyForFeature", _cw(e["sketch_state"]))

@@ -262,7 +262,8 @@ class Cards(unittest.TestCase):
         sq = self.e["shape_query"]
         # the input's own meaning moved into it on 28 Nov: the schema has type and description now
         self.assertEqual({k: v for k, v in sq["inputSchema"]["properties"]["outside"].items() if k != "description"}, {"type": "boolean"})
-        self.assertIn("outside: true", _cw(sq))
+        # the fact is in the input's note record: true is the outside (convex) edges
+        self.assertIn("true is the outside (convex) edges", sq["card"]["inputNotes"]["outside"]["means"])
 
 
 if __name__ == "__main__":

@@ -106,15 +106,14 @@ class GuideFuzzy(unittest.TestCase):
         self.assertEqual(body["notFound"][0]["matches"][:2], ["feature", "sketch"])
         self.assertEqual(sorted(g["topic"] for g in body["guides"]), GUIDES)
         self.assertNotIn("text", body)
-        self.assertIn('guide_read { topic: "feature" } reads one', body["note"])
-        self.assertIn("Nothing was read.", body["note"])
+        self.assertNotIn("note", body)  # nothing was read: no "text", the matches and the list of guides are the record
         err, body, _ = got["two"]
         self.assertFalse(err)
         self.assertEqual(body["notFound"], [{"topic": "sketches", "matches": ["sketch"]}])
         err, body, _ = got["none"]
         self.assertFalse(err)
         self.assertEqual(body["notFound"], [{"topic": "qqqq", "matches": []}])
-        self.assertIn("no name is close", body["note"])
+        self.assertNotIn("note", body)  # no name is close: matches is empty
         err, body, _ = got["ok"]
         self.assertFalse(err)
         self.assertTrue(body["text"].startswith("## traps"))
@@ -158,20 +157,21 @@ class PickAsBatch(unittest.TestCase):
 
     def test_static_shows_a_run_call(self):
         self.assertEqual(options.pick_how(self.DOC_NEW, static=True),
-                         'run { "calls": [ { "tool": "pick", "option": 1, "fill": { "name": "Part" } } ] } runs option 1; option: "1, Part" also works')
+                         {"tool": "run", "calls": [{"tool": "pick", "option": 1, "fill": {"name": "Part"}}]})
         self.assertEqual(options.pick_how({"step": 1, "list": [{"n": 2, "tool": "body_check", "arguments": {}}]}, static=True),
-                         'run { "calls": [ { "tool": "pick", "option": 2 } ] } runs option 2')
-        self.assertTrue(options.pick_how(None, static=True).startswith('run { "calls": [ { "tool": "pick", "option": 1, "fill": { "length": 4 } } ] }'))
+                         {"tool": "run", "calls": [{"tool": "pick", "option": 2}]})
+        self.assertEqual(options.pick_how(None, static=True), {"tool": "run", "calls": [{"tool": "pick", "option": 1, "fill": {"length": 4}}]})
 
     def test_classic_keeps_the_short_form(self):
-        self.assertEqual(options.pick_how(self.DOC_NEW, static=False), 'pick { option: 1, fill: { name: "Part" } } runs option 1; the text "1, Part" also works')
-        self.assertEqual(options.pick_how(None, static=False), options.PICK_HOW)
+        self.assertEqual(options.pick_how(self.DOC_NEW, static=False), {"tool": "pick", "option": 1, "fill": {"name": "Part"}})
+        self.assertEqual(options.pick_how(None, static=False), {"tool": "pick", "option": 1, "fill": {"length": 4}})
 
     def test_the_mode_decides(self):
         with mock.patch.dict(os.environ, {"AGENTLINK_TOOLLIST": "static"}):
-            self.assertTrue(options.public(self.DOC_NEW)["pick"].startswith('run { "calls": [ { "tool": "pick"'))
+            self.assertEqual(options.public(self.DOC_NEW)["pick"]["tool"], "run")
+            self.assertEqual(options.public(self.DOC_NEW)["pick"]["calls"][0]["tool"], "pick")
         with mock.patch.dict(os.environ, {"AGENTLINK_TOOLLIST": "classic"}):
-            self.assertTrue(options.public(self.DOC_NEW)["pick"].startswith("pick {"))
+            self.assertEqual(options.public(self.DOC_NEW)["pick"]["tool"], "pick")
 
 
 if __name__ == "__main__":

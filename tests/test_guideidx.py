@@ -91,7 +91,7 @@ class Read(unittest.TestCase):
         out = G.read_many(texts, ["a", "b", "c"], cap=700)
         self.assertEqual([r["topic"] for r in out["read"]], ["a", "b"])
         self.assertEqual(out["next"], ["c"])
-        self.assertIn("next", out["note"])
+        self.assertNotIn("note", out)  # next is the record: the guides not read yet
         self.assertLessEqual(len(json.dumps(out["read"])), 760)
         # The first is read whatever it costs; all fit: no next.
         self.assertEqual([r["topic"] for r in G.read_many(texts, ["a", "b"], cap=10)["read"]], ["a"])

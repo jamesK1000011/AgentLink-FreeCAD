@@ -217,13 +217,16 @@ def _dry():
         return False
 
 
-def took(session, sk, why):
+def took(session, sk, why, body=None):
     """Say in the answer's filled which sketch a left-out sketch took. Only
     the call's own answer notes; nothing in a dry reading (needs.py)."""
     got = getattr(session, "filled_now", None) if session is not None else None
     if isinstance(got, list) and not _dry():
         # A record (28 Nov: answers as records): the input, the value it took, and from where.
-        got.append({"input": "sketch", "value": sk.Label, "from": why})
+        rec = {"input": "sketch", "value": sk.Label, "from": why}
+        if body is not None:
+            rec["in"] = body.Label  # onlySketch: the only sketch in this body
+        got.append(rec)
 
 
 def note_named(session, sk):
@@ -254,7 +257,7 @@ def sketch_of(doc, ref, body=None, session=None):
                     return o
         if len(sk) == 1:
             if session is not None:
-                took(session, sk[0], "onlySketch")
+                took(session, sk[0], "onlySketch", body)
                 note_named(session, sk[0])
             return sk[0]
         where = f" in {body.Label}" if body is not None else ""

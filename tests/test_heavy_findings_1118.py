@@ -143,16 +143,15 @@ class FromMesh(Home):
         self.assertFalse(os.path.exists(self.keep.heavy_call_mark()))
         g.after(Tool("part_from_mesh"), {}, True)
     def test_note_follows_refine(self):
+        # Two notes (merged or not) became one record: refined, true when the flat triangles were merged (refine, default true).
         with open(os.path.join(os.path.dirname(HERE), "agentlink", "data", "tools.json"), encoding="utf-8") as f:
-            steps = json.load(f)["entries"]["part_from_mesh"]["steps"]
-        notes = [s for s in steps if isinstance(s.get("let"), dict) and isinstance(s["let"].get("note"), str)]
-        merged = [s for s in notes if "(refine)" in s["let"]["note"]]
-        self.assertEqual(len(merged), 1)
-        self.assertEqual(merged[0].get("when"), "=a.get('refine', True)")
-        plain = [s for s in notes if "refine: false" in s["let"]["note"]]
-        self.assertEqual(len(plain), 1)
-        self.assertNotIn("when", plain[0])
-        self.assertLess(steps.index(plain[0]), steps.index(merged[0]))
+            e = json.load(f)["entries"]["part_from_mesh"]
+        notes = [s for s in e["steps"] if isinstance(s.get("let"), dict) and isinstance(s["let"].get("note"), str)]
+        self.assertEqual(notes, [])
+        self.assertEqual(e["answer"]["fields"]["refined"], "=bool(a.get('refine', True))")
+        self.assertNotIn("note", e["answer"]["fields"])
+        self.assertIn("true when flat triangles were merged where they lie in one plane", e["card"]["returns"]["refined"]["means"])
+        self.assertIn("false: every triangle stays a face", e["card"]["returns"]["refined"]["means"])
 
 
 # ---- 33: insp_run of a smooth loft against a big scan, the loft the nominal --------------------

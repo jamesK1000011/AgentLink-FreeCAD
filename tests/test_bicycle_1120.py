@@ -185,17 +185,19 @@ class NoFlipByItself(unittest.TestCase):
         self.assertNotIn("flipped", r[1])
         self.assertEqual(at, [0.0, 0.0, -5.0])  # left as the solve put it
         self.assertEqual(r[1]["overlaps"][0]["parts"], ["Base", "Lid"])
-        w = r[1]["warning"]
-        self.assertTrue(w.startswith("Parts overlap after the solve: Base/Lid "), w)
-        self.assertIn("mm³", w)
-        self.assertIn("did not turn a part over", w)
-        self.assertIn("reversed: true", w)
-        self.assertIn("autoFlip: true", w)
+        self.assertNotIn("warning", r[1])  # the overlap is the record: parts, volume (mm³) and where
+        self.assertEqual(r[1]["overlaps"][0]["volume"], 100.0)
+        self.assertEqual(len(r[1]["overlaps"][0]["at"]), 3)
+        # what to do about it is in the card: reversed: true turns the part, autoFlip: true lets the tool try it
+        from agentlink.tooldata import card_words
+        d = card_words(entries()["asm_joint"])
+        self.assertIn("with no turn by the tool, reversed: true turns the moved part over on the joint and autoFlip: true lets the tool try it", d)
 
     def test_auto_flip_is_the_old_way(self):
         r, at = self.run_case(dict(J, autoFlip=True), [0, 0, 0])
         self.assertEqual(r[0], "ok", r)
-        self.assertIn("turned over to stop the parts overlapping", r[1]["flipped"])
+        self.assertEqual(r[1]["flipped"], "autoFlip")  # the card: autoFlip (turned over to stop the parts overlapping)
+        self.assertIn("autoFlip (turned over to stop the parts overlapping)", entries()["asm_joint"]["card"]["returns"]["flipped"]["means"])
         self.assertNotIn("overlaps", r[1])
         self.assertNotIn("flipWarning", r[1])  # the lid stayed above the joint's plane
         self.assertEqual(at, [0.0, 0.0, 0.0])
@@ -204,9 +206,9 @@ class NoFlipByItself(unittest.TestCase):
         # the flip puts the lid below the base: its centre crosses the joint's plane (z = 0)
         r, at = self.run_case(dict(J, autoFlip=True), [0, 0, -30])
         self.assertEqual(r[0], "ok", r)
-        self.assertIn("flipped", r[1])
-        self.assertIn("other side of the joint's plane", r[1]["flipWarning"])
-        self.assertIn("Lid", r[1]["flipWarning"])
+        self.assertEqual(r[1]["flipped"], "autoFlip")
+        self.assertNotIn("flipWarning", r[1])  # the record is crossedPlane: part, before, after
+        self.assertIn("on the other side of the joint's plane", entries()["asm_joint"]["card"]["returns"]["crossedPlane"]["means"])
         self.assertEqual([c["part"] for c in r[1]["crossedPlane"]], ["Lid"])
         c = r[1]["crossedPlane"][0]
         self.assertGreater(c["before"], 0)
@@ -218,7 +220,7 @@ class NoFlipByItself(unittest.TestCase):
 
     def test_explicit_reverse_still_flips(self):
         r, at = self.run_case(dict(J, reversed=True), [0, 0, 0])
-        self.assertIs(r[1]["flipped"], True)
+        self.assertEqual(r[1]["flipped"], "reversed")
 
 
 class ChainByTeeth(unittest.TestCase):
@@ -238,7 +240,7 @@ class ChainByTeeth(unittest.TestCase):
         self.assertAlmostEqual(ratio, 3.125, places=9)
         self.assertEqual(r[1]["ratio"], 3.125)
         self.assertEqual(r[1]["teeth"], [50, 16])
-        self.assertEqual(r[1]["ratioFrom"], "teeth1 50 given; teeth2 16 given")
+        self.assertEqual(r[1]["ratioFrom"], {"teeth1": "given", "teeth2": "given"})
         self.assertAlmostEqual(r1, 50 * 12.7 / (2 * 3.141592653589793), places=6)  # pitch radius of a 1/2 in chain
 
     def test_teeth_read_from_the_sprockets_and_the_sweep_drives_by_them(self):
@@ -266,9 +268,8 @@ class ChainByTeeth(unittest.TestCase):
         r, sw, two, none, rev = got
         self.assertEqual(r[0], "ok", r)
         self.assertEqual(r[1]["ratio"], 3.125)
-        self.assertIn("Chainring", r[1]["ratioFrom"])
-        self.assertIn("Cog", r[1]["ratioFrom"])
-        self.assertIn("NumberOfTeeth", r[1]["ratioFrom"])
+        self.assertEqual(r[1]["ratioFrom"], {"teeth1": {"part": "Lid", "object": "Chainring", "property": "NumberOfTeeth"},
+                                             "teeth2": {"part": "Wheel", "object": "Cog", "property": "NumberOfTeeth"}})
         self.assertEqual(sw[0], "ok", sw)
         self.assertEqual(sw[1]["driven"], [{"part": "Wheel", "via": "Chain", "turns": "degrees", "per": 3.125}])
         self.assertEqual(sw[1]["steps"][-1]["driven"], {"Wheel": 31.25})
@@ -343,7 +344,8 @@ class SweepInTime(unittest.TestCase):
         self.assertTrue(0 < done < 10, done)
         self.assertEqual(len(p["steps"]), done)
         self.assertEqual(p["continueWith"], {"joint": "Hinge", "from": 10.0 * done, "to": 90.0, "steps": 9 - done})
-        self.assertIn(f"after {done} of 10 steps", p["partialNote"])
+        self.assertEqual(p["stepsDone"], len(p["steps"]))  # stopped after done of 10 steps: the record, no sentence
+        self.assertNotIn("partialNote", p)
         self.assertTrue(back)
         self.assertEqual(none[1]["stepsDone"], 0)
         self.assertEqual(none[1]["verdict"], "not checked")
@@ -405,7 +407,7 @@ class StaticOverlaps(unittest.TestCase):
         for row in r["steps"]:
             for h in row.get("overlaps", ()):
                 self.assertNotIn(sorted(h["parts"]), pairs)
-        self.assertIn("staticNote", r)
+        self.assertNotIn("staticNote", r)  # the record is staticOverlaps: parts and volume
         if r["verdict"] == "collides":
             self.assertTrue(all(any(row["at"] == at and row.get("overlaps") for row in r["steps"]) for at in r["collidesAt"]))
 
@@ -418,10 +420,12 @@ class Cards(unittest.TestCase):
         for k in ("keep", "autoFlip", "teeth1", "teeth2"):
             self.assertIn(k, props)
         self.assertIn("chain", props["kind"]["enum"])
-        for words in ("chain: the belt joint with the ratio teeth1 / teeth2 (50 / 16 = 3.125)", "PartDesign Sprocket", "Omitted: no turn; a warning names each overlap",
-                      "autoFlip: true", "flipWarning", "keep: true finds the offset and turn", "kept, ratio, ratioFrom"):
+        for words in ("chain: the belt joint with the ratio teeth1 / teeth2 (50 / 16 = 3.125)", "PartDesign Sprocket", "With autoFlip omitted: no turn; a warning names each overlap",
+                      "autoFlip: true", "crossedPlane", "keep: true finds the offset and turn"):
             self.assertIn(words, _cw(j))
-        for words in ("about 60 s", "partial: true", "continueWith", "staticOverlaps", "count only the contacts that the motion makes"):
+        for key in ("kept", "ratio", "ratioFrom"):
+            self.assertIn(key, j["card"]["returns"])  # the answer's keys are records of the card
+        for words in ("about 60 s", "partial: true", "continueWith", "staticOverlaps", "counts only contacts that the motion makes"):
             self.assertIn(words, _cw(sw))
 
     def test_echo_lights_the_belt_button_for_a_chain(self):

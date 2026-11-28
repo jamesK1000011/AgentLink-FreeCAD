@@ -161,9 +161,8 @@ class BatchOrder(unittest.TestCase):
     print(json.dumps({"first": first, "second": second, "desc": srv.tools["batch"].description}))
 ''')
         self.assertIn("one at a time, in order", got["desc"])
-        self.assertIn("one at a time, in order", got["first"]["order"])
-        # Said once a conversation; later answers leave it out, and do not
-        # name it (once.QUIET: a batch's own notes; 24 Nov blind QA).
+        # The answers carry no sentence of it (28 Nov, facts only): the card, the guide and the connect text say it.
+        self.assertNotIn("order", got["first"])
         self.assertNotIn("order", got["second"])
         self.assertNotIn("saidBefore", got["second"])
 
@@ -178,11 +177,12 @@ class PickExample(unittest.TestCase):
         doc_new = {"step": 0, "list": [{"n": 1, "tool": "doc_new", "arguments": {}, "ask": [{"arg": "name"}]}]}
         with mock.patch.dict(os.environ, {"AGENTLINK_TOOLLIST": "classic"}):
             got = options.public(doc_new)["pick"]
-        self.assertEqual(got, 'pick { option: 1, fill: { name: "Part" } } runs option 1; the text "1, Part" also works')
+        self.assertEqual(got, {"tool": "pick", "option": 1, "fill": {"name": "Part"}})  # the call as data
         pad = {"step": 3, "list": [{"n": 1, "tool": "pd_pad", "arguments": {"sketch": "Sketch 2"}, "ask": [{"arg": "length", "unit": "mm", "sample": 10}]}]}
-        self.assertEqual(options.pick_how(pad, static=False), 'pick { option: 1, fill: { length: 10 } } runs option 1; the text "1, 10mm" also works')
+        self.assertEqual(options.pick_how(pad, static=False), {"tool": "pick", "option": 1, "fill": {"length": 10}})
+        self.assertEqual(options.pick_how(pad, static=True), {"tool": "run", "calls": [{"tool": "pick", "option": 1, "fill": {"length": 10}}]})
         none = {"step": 3, "list": [{"n": 1, "tool": "body_check"}]}
-        self.assertEqual(options.pick_how(none, static=False), "pick { option: 1 } runs option 1")
+        self.assertEqual(options.pick_how(none, static=False), {"tool": "pick", "option": 1})
         # A label with a space stays one value in the option line.
         self.assertEqual(options.option_words(pad["list"][0]), '1 pd_pad sketch="Sketch 2" ask length mm')
 
@@ -291,9 +291,10 @@ class BatchKeepsWhatRan(unittest.TestCase):
         self.assertEqual({k: b["refused"][k] for k in ("call", "tool", "code", "kind")}, {"call": 3, "tool": "probe_make", "code": "invalid_input", "kind": "fixable"})
         self.assertIn("fail: told to refuse.", b["refused"]["error"])
         self.assertEqual((b["notRun"], b["next"]), ([4, 5], 3))
-        self.assertIn("Calls 0, 1, 2 (probe_make, probe_make, probe_make) ran and stay.", b["note"])
-        self.assertIn("Calls 4, 5 (probe_make, probe_make) were not run.", b["note"])
-        self.assertNotIn("start", b["note"])  # no start sent: no start words (26 Nov)
+        # The note of which calls ran and which did not is gone (28 Nov, records): done, notRun and next say it.
+        self.assertNotIn("note", b)
+        self.assertEqual([r["tool"] for r in b["results"]], ["probe_make"] * 4)  # the tool of each call that was tried
+        self.assertNotIn("start", b)  # no start sent: no start words (26 Nov)
         self.assertEqual((b["result"], b["refused"]["status"]), ("kept", "not_started"))
         self.assertNotIn("outcome", b)
         self.assertEqual([x for x in got["labels"] if x in "ABCDEF"], ["A", "B", "C"])

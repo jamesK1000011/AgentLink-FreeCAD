@@ -124,7 +124,10 @@ def hub_cards():
 
     p = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", HUB)
     with open(p, encoding="utf-8") as f:
-        return json.load(f)["entries"]
+        got = json.load(f)["entries"]
+    # Each entry says its source and date (the data-file rule); they are
+    # not card records.
+    return {n: {k: v for k, v in c.items() if k not in ("source", "date")} for n, c in got.items()}
 
 
 _UNITS = {}

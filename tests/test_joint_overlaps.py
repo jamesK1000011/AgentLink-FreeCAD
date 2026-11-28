@@ -61,8 +61,7 @@ class JointOverlaps(unittest.TestCase):
             self.assertIn("Lid", p)
         # Lid's box meets the frame and 3 of the 32 spoke solids; Frame/Fork and Frame/Spokes are not cut
         self.assertEqual(cuts, 4)
-        self.assertIn("2 pairs of parts that did not move", ans["otherPairs"])
-        self.assertIn("asm_check", ans["otherPairs"])
+        self.assertEqual(ans["otherPairs"], 2)  # a count: pairs of parts that did not move; the card says asm_check lists them
 
     def test_asm_check_keeps_the_full_list_with_bounded_booleans(self):
         r, cuts = child(BUILD, '''
@@ -123,6 +122,7 @@ class Cards(unittest.TestCase):
         with open(os.path.join(os.path.dirname(TESTS), "agentlink", "data", "tools.json"), encoding="utf-8") as f:
             e = json.load(f)["entries"]
         self.assertIn("otherPairs", _cw(e["asm_joint"]))
+        self.assertIn("asm_check lists their overlaps", _cw(e["asm_joint"]))
         self.assertIn("pointTests", _cw(e["asm_check"]))
         self.assertNotIn("cuts every pair", _cw(e["asm_check"]))
 

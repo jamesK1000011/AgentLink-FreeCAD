@@ -206,7 +206,7 @@ class FreeCADsDefaults(unittest.TestCase):
             s = json.dumps(e[name]["steps"])
             self.assertIn('{"set": {"f.Occurrences": "=n"}, "when": "=n is not None"}', s, name)
             self.assertIn("n < 1", s, name)  # FreeCAD's Occurrences takes 1
-        self.assertIn("FreeCAD's default: 3", _cw(e["pd_polar_pattern"]))
+        self.assertEqual(e["pd_polar_pattern"]["card"]["inputNotes"]["count"]["default"], 3)  # FreeCAD's default, in the input's note
 
     def test_two_sides_keeps_freecads_second_side(self):
         got = child('''
@@ -220,8 +220,9 @@ class FreeCADsDefaults(unittest.TestCase):
         self.assertEqual(got, ["Two sides", "Length", 5.0, True])
 
     def test_the_fit_words_are_mapped_in_the_card(self):
-        d = _cw(entries()["pd_hole"])
-        self.assertIn("fit: close|normal|loose is FreeCAD's ThreadFit Fine|Medium|Coarse for ISO metric", d)
+        fit = entries()["pd_hole"]["card"]["inputNotes"]["fit"]
+        self.assertEqual(fit["values"], ["close", "normal", "loose"])
+        self.assertIn("FreeCAD's ThreadFit Fine|Medium|Coarse for ISO metric", fit["means"])
         self.assertIn("LinearPattern also has Direction2 and Occurrences2", _cw(entries()["pd_linear_pattern"]))
 
 
@@ -263,7 +264,8 @@ class BlindfoldGaps(unittest.TestCase):
         f = entries()["pd_body_new"]["answer"]["fields"]
         self.assertEqual(f["placement"], "=placement_json(b.Placement)")
         self.assertEqual(f["allowCompound"]["value"], "=get(b, 'AllowCompound')")
-        self.assertEqual(f["next"], 'sketch_new { body, plane: "XY" }')  # decision 7: next stays
+        self.assertNotIn("next", f)  # 28 Nov: the next step is a hint of the card, not an answer key
+        self.assertIn('sketch_new { body, plane: "XY" } makes a sketch on one of its planes (XY, XZ or YZ)', entries()["pd_body_new"]["card"]["hints"])
 
     def test_a_face_sketch_says_what_freecad_stores_and_who_set_the_offset(self):
         got = child('''
@@ -322,9 +324,15 @@ class OpinionOut(unittest.TestCase):
     ADVICE = ("Prefer ", "prefer ", " should ", "Use it for ", "safer", "usually", "is a mistake", "If you meant", "when you are not sure", "Try a smaller", "try smaller")
 
     def test_no_advice_word_in_a_data_tools_card(self):
+        from agentlink import cards
+
+        # The card's records, but its hints: that kind holds method advice by design (cards.py), every other kind facts only.
+        # Refusal messages are a separate text (not read here).
         for name, e in entries().items():
+            c = {k: v for k, v in (e.get("card") or {}).items() if k != "hints"}
+            text = " ".join(cards.lines(c))
             for w in self.ADVICE:
-                self.assertNotIn(w, _cw(e), f"{name}: {w!r}")
+                self.assertNotIn(w, text, f"{name}: {w!r}")
 
     def test_no_advice_in_the_core_code_texts(self):
         for path, gone in ((("families", "pd_common.py"), ("If you meant", "Try a smaller", "feature_remove {first", "Choose a face away")),
@@ -358,7 +366,8 @@ class OpinionOut(unittest.TestCase):
         for gone in ("fillets last", "on a stable plane", "in place first", "when done", "sound solid", "read its todo"):
             self.assertNotIn(gone, text, gone)
         self.assertTrue(os.path.exists(os.path.join(ROOT, "agentlink", "options.py")))
-        self.assertEqual(entries()["pd_body_new"]["answer"]["fields"]["next"], 'sketch_new { body, plane: "XY" }')
+        self.assertNotIn("next", entries()["pd_body_new"]["answer"]["fields"])  # 28 Nov: in the card's hints
+        self.assertIn('sketch_new { body, plane: "XY" } makes a sketch on one of its planes (XY, XZ or YZ)', entries()["pd_body_new"]["card"]["hints"])
 
     def test_the_used_sketch_note_gives_facts_only(self):
         got = child('''
@@ -388,18 +397,18 @@ class HealthIsWhatFreeCADReports(unittest.TestCase):
 
     def test_a_limit_that_is_used_is_said_with_the_true_reason(self):
         h = source("health.py")
-        self.assertIn("(the pass tests {MAX_PAIRS} pairs at most)", h)
-        self.assertIn("(out of time: the pass has {OVERLAP_S:g} s)", h)
+        self.assertIn('skipped.append({"parts": [_label(a), _label(b)], "reason": "limit", "limit": MAX_PAIRS})', h)  # records since 28 Nov
+        self.assertIn('skipped.append({"parts": [_label(a), _label(b)], "reason": "time", "seconds": OVERLAP_S})', h)
         self.assertIn("(the free geometry is not named: {n_geo} geometries, over {SKETCH_GEO})", h)
         self.assertIn("more ({len(lists[key])} in all)", h)
-        self.assertIn("(the check reads {MAX_SHAPES} at most)", h)
+        self.assertIn('unchecked.append({"check": "shapes", "reason": "limit", "count": over, "limit": MAX_SHAPES})', h)
 
     def test_the_health_of_a_call_with_no_news(self):
         from agentlink import health
 
         self.assertEqual(health.nothing(), {"recompute": "ok", "fault": False})
         out = health.attach(types.SimpleNamespace(doc=None), "pd_pad", {"depth": 0}, {})
-        self.assertEqual(out["health"], {"notRead": "no document", "fault": False})  # 27 Nov review: not read is not "no error"
+        self.assertEqual(out["health"], {"notRead": "noDocument", "fault": False})  # 27 Nov review: not read is not "no error"
         doc = types.SimpleNamespace(Name="D", Objects=[])
         out = health.attach(types.SimpleNamespace(doc=doc), "pd_pad", health.mark(types.SimpleNamespace(doc=doc)), {})
         self.assertEqual(out["health"], health.nothing())  # the state pass ran on every object: none failed
@@ -491,9 +500,12 @@ class LimitsAndRewritesAreSaid(unittest.TestCase):
         from agentlink import options
 
         opts = {"step": 3, "list": [{"n": i + 1, "tool": "pd_pad", "arguments": {"sketch": "S" * 30}} for i in range(4)]}
+        # A record (28 Nov): { step, list: [ { n, tool, args } ] }. The rows are whole, so nothing is "cut off"; limit is no longer read
+        # (see the report: the cut and its "and 3 more" are gone with the sentence).
         line = options.line(opts, limit=100)
-        self.assertTrue(line.endswith("; and 3 more (session_state gives them)"), line)
-        self.assertEqual(options.line(opts, limit=1000).count("pd_pad"), 4)
+        self.assertEqual([r["n"] for r in line["list"]], [1, 2, 3, 4])
+        self.assertEqual(line["list"][0], {"n": 1, "tool": "pd_pad", "args": {"sketch": "S" * 30}})
+        self.assertEqual(options.line(opts, limit=1000), line)
         self.assertEqual(options._cut_value("a=" + "x" * 50, 10), "a=xxxxxxxx…")
         self.assertIn('out["edgesNotShown"] = n_edges - len(edges)', source("resultline.py"))
         self.assertIn('out["sideLimit"] = EDGES_SIDED', source("families", "pd_common.py"))
@@ -592,12 +604,23 @@ class HubFactsOfTheBrief(unittest.TestCase):
         self.assertTrue({"sketch_add", "pd_pad"} <= names)
 
     def test_each_feature_card_says_what_result_holds(self):
-        said = "result says what changed and where: the material, the body before, each axis, the contact, the solids."
+        # The sentence "result says what changed and where: the material, the body before, each axis, the contact, the solids" is
+        # the records of result in the card's returns (result.material, result.bodyBefore, result.againstBefore, result.touches,
+        # result.solidsWas); a dress-up (pd_fillet, pd_chamfer) has its own result.edges* keys.
         e = entries()
-        cards = [n for n in e if said in _cw(e[n])]
-        self.assertEqual(len(cards), 14)
-        for n in ("pd_pad", "pd_pocket", "pd_hole", "pd_fillet", "pd_linear_pattern", "pd_pipe"):
-            self.assertIn(n, cards)
+        fourteen = ("pd_pad", "pd_pocket", "pd_revolution", "pd_groove", "pd_hole", "pd_fillet", "pd_chamfer", "pd_draft", "pd_thickness",
+                    "pd_mirrored", "pd_linear_pattern", "pd_polar_pattern", "pd_loft", "pd_pipe")
+        five = ("result.material", "result.bodyBefore", "result.againstBefore", "result.touches", "result.solidsWas")
+        for n in fourteen:
+            r = e[n]["card"]["returns"]
+            self.assertIn("result", r, n)
+            self.assertTrue([k for k in r if k.startswith("result.")], n)
+            if n not in ("pd_fillet", "pd_chamfer"):
+                for k in five:
+                    self.assertIn(k, r, (n, k))
+            else:
+                for k in ("result.edgesGiven", "result.edgesChanged"):
+                    self.assertIn(k, r, (n, k))
 
     def test_the_stop_after_equal_refusals_is_in_no_description(self):
         text = json.dumps(self.ste()) + source("tools.py") + source("families", "fast.py")
@@ -633,9 +656,10 @@ class SessionSteps(unittest.TestCase):
         srv.call({"name": "probe_bad", "arguments": {"length": 0}})
         srv.call({"name": "probe_pad", "arguments": {"length": 6}})  # the same call again runs again (decision 6): one more line
         got = protocol.steps_part(srv)
-        self.assertEqual(got, {"steps": ["call 1: probe_body Plate: history step 1", "call 2: probe_read",
-                                         "call 3: probe_pad Pad: volume change +6000 mm³; history step 2", "call 4: probe_bad: refused invalid_input",
-                                         "call 5: probe_pad Pad: volume change +6000 mm³; history step 2"]})  # 27 Nov live proof: every call, reads too
+        self.assertEqual(got, {"steps": [{"call": 1, "tool": "probe_body", "object": "Plate", "historyStep": 1}, {"call": 2, "tool": "probe_read"},
+                                         {"call": 3, "tool": "probe_pad", "object": "Pad", "volumeChange": 6000.0, "historyStep": 2},
+                                         {"call": 4, "tool": "probe_bad", "refused": "invalid_input"},
+                                         {"call": 5, "tool": "probe_pad", "object": "Pad", "volumeChange": 6000.0, "historyStep": 2}]})  # 27 Nov live proof: every call, reads too (records since 28 Nov)
 
     def test_the_newest_lines_that_fit_and_the_cut_off_notice(self):
         from agentlink import protocol
@@ -645,10 +669,9 @@ class SessionSteps(unittest.TestCase):
             srv.call({"name": "probe_body", "arguments": {"name": f"B{i}"}})
         got = protocol.steps_part(srv, limit=200)
         self.assertLess(len(got["steps"]), 30)
-        self.assertEqual(got["steps"][-1], "call 30: probe_body B29: history step 1")  # the newest are kept
+        self.assertEqual(got["steps"][-1], {"call": 30, "tool": "probe_body", "object": "B29", "historyStep": 1})  # the newest are kept
         n = 30 - len(got["steps"])
-        self.assertEqual(got["stepsLeftOut"], f"{n} older lines are not shown: steps holds 200 characters at most. "
-                                              "The batch records (batches/ in the session folder) hold the calls of each batch.")
+        self.assertEqual(got["stepsLeftOut"], n)  # how many older records are not shown (a count, not a sentence)
         self.assertNotIn("stepsLeftOut", protocol.steps_part(srv))
 
     STATE = '''
@@ -719,7 +742,7 @@ class ReviewFixes(unittest.TestCase):
         import json
 
         for h in ({"recompute": {"failingBefore": ["Pad001"]}, "fault": True}, {"notRead": "the health check did not run (KeyError: x)", "fault": True},
-                  {"notRead": "no document", "fault": False}, {"recompute": "ok", "fault": True, "shapes": [{"object": "Body", "valid": False, "closed": True, "solids": 1}]},
+                  {"notRead": "noDocument", "fault": False}, {"recompute": "ok", "fault": True, "shapes": [{"object": "Body", "valid": False, "closed": True, "solids": 1}]},
                   {"recompute": "ok", "fault": True, "window": {"dialog": "Missing link"}}):
             self.assertEqual(json.loads(fastpath._health_words({"health": h})), h, h)
         self.assertIsNone(fastpath._health_words({"health": {"recompute": "ok", "fault": False, "shapes": [{"object": "Body", "valid": True, "closed": True, "solids": 1}]}}))
@@ -733,10 +756,10 @@ class ReviewFixes(unittest.TestCase):
         from agentlink import health
 
         got = health.check(types.SimpleNamespace(doc=None), "pd_pad", {"depth": 0})
-        self.assertEqual(got, {"notRead": "no document", "fault": False})
+        self.assertEqual(got, {"notRead": "noDocument", "fault": False})
         h = source("health.py")
         self.assertIn('rc["notRead"] = f"{len(objs)} objects, and the State flags are read for {MAX_OBJECTS} at most"', h)
-        self.assertIn('return health.not_read("the build was not run")', source("tools.py"))
+        self.assertIn('return health.not_read("buildNotRun")', source("tools.py"))  # a code, not a sentence
 
     def test_a3_wires_meet_counts_every_pair(self):
         got = child('''
@@ -797,8 +820,10 @@ class ReviewFixes(unittest.TestCase):
         srv.call({"name": "batch", "arguments": {"rollback": True}})
         srv.call({"name": "probe_nested", "arguments": {}})
         self.assertEqual(protocol.steps_part(srv)["steps"],
-                         ["call 1: probe_make Kept: history step 1", "call 2: probe_make A: history step 1; taken back by rollback",
-                          "call 3: pad: refused not_found (a batch step, refused by its form)", "call 4: probe_nested outer"])
+                         [{"call": 1, "tool": "probe_make", "object": "Kept", "historyStep": 1},
+                          {"call": 2, "tool": "probe_make", "object": "A", "historyStep": 1, "rolledBack": True},
+                          {"call": 3, "tool": "pad", "refused": "not_found", "where": "a batch step, refused by its form"},
+                          {"call": 4, "tool": "probe_nested", "object": "outer"}])
         self.assertIn("note_refused(server, str(stop.tool or \"fast\"), stop.code", source("fastpath.py"))
         self.assertIn("note_rolled_back(getattr(s, \"server\", None), ROLLED_BACK if out.get(\"result\") == \"rolled_back\"", source("tools.py"))
 
@@ -893,7 +918,7 @@ class LiveProof1127(unittest.TestCase):
                                 Tool("pd_body_new", "Body.", schema, lambda a: {"body": "Q", "step": 2}, changes=True)])
         srv.call({"name": "doc_new", "arguments": {"name": "Part"}})
         srv.call({"name": "pd_body_new", "arguments": {}})
-        self.assertEqual(protocol.steps_part(srv)["steps"], ["call 1: doc_new Part", "call 2: pd_body_new Q: history step 2"])
+        self.assertEqual(protocol.steps_part(srv)["steps"], [{"call": 1, "tool": "doc_new", "object": "Part"}, {"call": 2, "tool": "pd_body_new", "object": "Q", "historyStep": 2}])
 
     def test_sketch_frames_are_in_the_world(self):
         got = child('''
@@ -927,7 +952,7 @@ class LiveProof1127(unittest.TestCase):
         for key in ('out["openEnds"] = gaps', 'out["branches"] = branches', 'out["meets"] = cross', 'st["moved"] = words'):
             self.assertIn(key, src, key)
         self.assertNotIn('out["todo"]', src)
-        self.assertIn("meets: each pair of closed wires that meet, with every point where they meet.", _cw(entries()["sketch_state"]))
+        self.assertIn("each pair of closed wires that meet: { loops: [a, b], at: [[x, y]] }", entries()["sketch_state"]["card"]["returns"]["meets"]["means"])
 
     def test_each_number_of_an_export_has_its_unit(self):
         got = child('''
@@ -1104,7 +1129,7 @@ class QaS1127e(unittest.TestCase):
         print(json.dumps([n0, out, n1, out2, n2, out3]))
         ''')
         self.assertEqual(got, [0, {"volumeChange": 0.0, "holeSpots": 2}, 2, {"volumeChange": -50.0, "holeSpots": 3}, 2, {"volumeChange": -50.0}])
-        self.assertIn("holes is the number of holes that removed material (0 when the volume change is 0 mm³)", _cw(entries()["pd_hole"]))
+        self.assertEqual(entries()["pd_hole"]["card"]["returns"]["holes"]["means"], "number of holes that removed material (0 when the volume change is 0 mm³)")
 
     def test_2_the_kind_follows_the_type_where_the_measured_change_has_the_other_sign(self):
         got = child('''
@@ -1133,7 +1158,7 @@ class QaS1127e(unittest.TestCase):
     def test_4_part_boolean_lists_the_inputs_left_in_the_document(self):
         e = entries()["part_boolean"]
         self.assertIn('"inputsLeft"', json.dumps(e["answer"]))
-        self.assertIn("With name, the result is a new object with that label, and body stays in the document as it was.", _cw(e))
+        self.assertIn("With name, the result is a new object with that label, and body stays in the document as it was", _cw(e))
         self.assertNotIn("Trap", _cw(e))
         steps = json.dumps(e["steps"])
         for w in ("Move a tool into the base", "may repair it", "Overlap the pieces clearly", "Check each with body_check"):
@@ -1173,9 +1198,9 @@ class QaS1127e(unittest.TestCase):
                 self.assertNotIn("why", sg, rid)
         got = nexthint.rank({"body": "sketch-open", "bodyName": "Body", "sketchName": "Path", "openWires": 1, "features": "some"})
         self.assertTrue(got)
-        self.assertTrue(all(p["why"] == "sketch Path of Body has 1 open wire" for p in got), got)
+        self.assertTrue(all(p["why"] == {"body": "Body", "state": "sketch-open", "sketch": "Path", "openWires": 1} for p in got), got)  # a record of the facts
         line = nexthint.words(got)
-        self.assertEqual(line.count("(sketch Path of Body has 1 open wire)"), 1)
+        self.assertEqual(line.count("(body Body, state sketch-open, sketch Path, openWires 1)"), 1)
         for w in ("close the outline", "find ends that do not meet", "not closed yet", "nothing here yet", "a plain box"):
             self.assertNotIn(w, json.dumps(nexthint.load()))
         self.assertNotIn("new work in a document of its own", source("options.py"))
@@ -1188,7 +1213,7 @@ class QaS1127e(unittest.TestCase):
         print(json.dumps([pc.part_solids_words(doc), pc.part_solids_words(types.SimpleNamespace(Objects=[]))]))
         ''')
         self.assertEqual(got, [" The document has Box (Part::Box): a Part feature, not a PartDesign Body.", ""])
-        self.assertIn("It is a Part feature such as Part::Box or Part::Cylinder, not a PartDesign Body.", _cw(entries()["part_primitive"]))
+        self.assertIn("It is a Part feature such as Part::Box or Part::Cylinder, not a PartDesign Body", _cw(entries()["part_primitive"]))
         self.assertNotIn("as a body", _cw(entries()["part_primitive"]))
 
     def test_9_other_accuracy_items(self):
@@ -1203,7 +1228,7 @@ class QaS1127e(unittest.TestCase):
         # H7: the solid a zero-change feature put, measured
         self.assertIn("tool_span(feat, body, sk, pl)", pdc)
         # H11: sketch_attach's face has its form
-        self.assertIn("A face by its name is text in plane", entries()["sketch_attach"]["inputSchema"]["properties"]["face"]["description"])
+        self.assertIn("a face by its name is text in plane", entries()["sketch_attach"]["card"]["inputNotes"]["face"]["means"])
         # H12: fast names the health fact
         self.assertIn("health_first", source("fastpath.py"))
         # H14: doc_new says the other documents of that label
@@ -1224,7 +1249,7 @@ class QaS1127f(unittest.TestCase):
         self.assertIn("removed_of(members)", ans)
         self.assertIn("inputs_left(members, o)", ans)
         self.assertNotIn("[t.Label for t in tl]\"}, \"inputsLeft", ans)
-        self.assertIn("Objects that a removed PartDesign Body held can stay in the document.", _cw(e))
+        self.assertIn("Objects that a removed PartDesign Body held can stay in the document", e["card"]["effects"])
         src = source("families", "model.py")
         for f in ("def input_members(objs):", "def inputs_left(members, result):", "def removed_of(members):"):
             self.assertIn(f, src)
@@ -1233,9 +1258,12 @@ class QaS1127f(unittest.TestCase):
         e = entries()["doc_close"]
         steps = json.dumps(e["steps"])
         self.assertIn("d.Label + ' (' + d.Name + ')' for d in picked if unsaved(d)", steps)
-        self.assertIn('"closed": "=d.Label + \' (\' + d.Name + \')\'"', steps)
+        self.assertIn('{"push": {"closed": {"name": "=d.Name", "label": "=d.Label"}}}', steps)  # a record { name, label } since 28 Nov
+        self.assertIn("{'name': d.Name, 'label': d.Label} for d in picked if unsaved(d)", steps)
         self.assertNotIn("First use doc_save", _cw(e))
-        self.assertIn("closed, discarded and the refusal give each document as label (name).", _cw(e))
+        for k in ("closed", "discarded"):
+            self.assertIn("{ name, label }", e["card"]["returns"][k]["means"], k)
+        self.assertIn("The refusal gives each document as label (name)", e["card"]["refusalNotes"])
 
     def test_3_pattern_copies_are_placed_as_freecad_places_them(self):
         got = child('''
@@ -1263,7 +1291,7 @@ class QaS1127f(unittest.TestCase):
         for w in ("First use doc_save", "sketch_new makes one", "pd_pad something first", "pd_pad or pd_revolution first"):
             self.assertNotIn(w, texts, w)
         self.assertIn('FEATURE_KEY = {"part_primitive": "feature"}', source("families", "model.py"))
-        self.assertIn("Answer: feature (the Part feature's label)", _cw(entries()["part_primitive"]))
+        self.assertEqual(entries()["part_primitive"]["card"]["returns"]["feature"]["means"], "The Part feature's label")
 
     def test_5_check_geometry_stays_in_health(self):
         # 28 Nov: the finding is the answer's health facts; the result record does not say it again

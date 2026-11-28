@@ -701,23 +701,32 @@ KIND_OPTIONAL = {"rotation", "closed", "construction", "dims", "name", "interpol
 
 
 def sketch_kinds(server):
-    """{kind: [fields]} as sketch_add's card gives them ("circle {center,
-    radius|diameter}"), in its order; {} without sketch_add."""
+    """{kind: [fields]} of sketch_add, from its data (kindInputs in
+    tools.json), in its order; {} without sketch_add. (It read the old
+    description's "circle {center, radius}" text before the cards were
+    records, 28 Nov.)"""
     t = (getattr(server, "tools", None) or {}).get("sketch_add")
     if t is None:
         return {}
+    # Inputs the card says exclude each other (center or corner): the
+    # first one stands for the kind, as the old card text gave it.
+    try:
+        from . import runners
+
+        links = (((runners.entries().get("sketch_add") or {}).get("card") or {}).get("links")) or []
+        excl = [set(L.get("inputs") or ()) for L in links if L.get("rel") == "excludes"]
+    except Exception:  # noqa: BLE001
+        excl = []
     out = {}
-    for kind, body in re.findall(r"\b([a-z][a-z0-9_]*) \{([^{}]*)\}", str(t.description or "")):
-        if kind in out or kind == "kind":
+    for k, v in kind_inputs("sketch_add").items():
+        if not isinstance(v, list):
             continue
         fields = []
-        for part in re.sub(r"\([^)]*\)", "", body).split(","):
-            w = part.strip().split(" ")[0].split("|")[0].split(":")[0].strip()
-            if w == "…":
-                fields += [f for f in out.get(kind.split("_", 1)[-1], []) if f not in fields]
-            elif re.fullmatch(r"[a-z_]+", w) and w not in fields:
-                fields.append(w)
-        out[kind] = fields
+        for f in v:
+            if any(f in e and any(g in e for g in fields) for e in excl):
+                continue
+            fields.append(f)
+        out[k] = fields
     return out
 
 
