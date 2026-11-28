@@ -202,7 +202,8 @@ class BinderRelative(unittest.TestCase):
         d = got["doc"]
         self.assertEqual(d[0], "ok", d)
         self.assertIs(d[1]["relative"], False)
-        self.assertNotIn("relativeNote", d[1])  # the fact is in the card: a source at document level gets Relative false
+        # A record (28 Nov): why Relative is what it is, for this call.
+        self.assertEqual((d[1]["relativeNote"]["source"], d[1]["relativeNote"]["reason"]), ("Fork line", "sourceAtDocumentLevel"))
         from agentlink import runners
         self.assertIn("A source at document level gets Relative false", runners.entries()["pd_binder"]["card"]["effects"])
         k = got["kept"]

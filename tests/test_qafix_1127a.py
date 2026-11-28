@@ -283,7 +283,7 @@ class OwnDocument(unittest.TestCase):
         # the owner is a code now, and the served card says what each one means
         self.assertIn('got["agentDocumentOwner"] = "agent" if mine else', body)
         with open(os.path.join(ROOT, "agentlink", "data", "hubcards.json"), encoding="utf-8") as f:
-            self.assertIn("agent (an agent made it)", json.dumps(json.load(f)))
+            self.assertIn("agentDocumentOwner agent: an agent made it", json.dumps(json.load(f)))
 
 
 # ---- F1: where a new shape lies --------------------------------------------------------------

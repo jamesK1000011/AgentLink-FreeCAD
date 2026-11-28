@@ -277,7 +277,8 @@ class BodyExtent(unittest.TestCase):
         props = e["sketch_add"]["inputSchema"]["properties"]
         self.assertNotIn("description", props["center"])
         self.assertIn("center: [x, y]: the middle of the shape; a shape at [0, 0] goes to the two sides of the sketch origin", add)
-        self.assertIn("corner: rectangle: [x, y] of its lower-left corner; use it to start a shape at an edge of the body (sketch_new gives bodyExtent)", add)
+        self.assertIn("corner: rectangle: [x, y] of its lower-left corner", add)
+        self.assertIn("Use corner to start a shape at an edge of the body (sketch_new gives bodyExtent)", add)
 
 
 if __name__ == "__main__":

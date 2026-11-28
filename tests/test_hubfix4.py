@@ -238,8 +238,8 @@ class NesterStops(unittest.TestCase):
         f = e["answer"]["fields"]
         self.assertEqual(f["rotationsUsed"], {"when": "=nest_alone(n) is not None", "value": "=nest_alone(n)"})
         self.assertNotIn("rotationsNote", f)  # the fact is in the card: rotationsUsed, each tried alone
-        self.assertTrue(any("rotationsUsed shows when FreeCAD's nester stopped with the given rotations together" in x and "each was tried alone" in x
-                            for x in e["card"]["effects"]))
+        self.assertIn("rotationsUsed shows when FreeCAD's nester stopped with the given rotations together", e["card"]["effects"])
+        self.assertIn("Then each rotation was tried alone", e["card"]["effects"])
         self.assertEqual(e["card"]["returns"]["rotationsUsed"]["means"], "the rotations used when each was tried alone")
         said = json.dumps(e["steps"], ensure_ascii=False)
         self.assertIn("The pieces would not nest: FreeCAD's nester stopped{nest_why(n)} Check each piece is a flat face", said)

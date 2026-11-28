@@ -170,7 +170,8 @@ class SketchNew(unittest.TestCase):
         self.assertNotIn("result", fields)
         self.assertNotIn("note", fields)
         effects = " | ".join(e["card"]["effects"])
-        self.assertIn("A pad grows along the normal, and a pocket or a hole cuts against it", effects)
+        self.assertIn("A pad grows along the normal", effects)
+        self.assertIn("A pocket or a hole cuts against the normal", effects)
         self.assertIn("Coordinates are the sketch's: x along xAxis, y along yAxis, from origin (world mm)", effects)
         returns = e["card"]["returns"]
         self.assertNotIn("result", returns)

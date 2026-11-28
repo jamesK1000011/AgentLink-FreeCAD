@@ -191,7 +191,8 @@ class SketchOnLcs(unittest.TestCase):
     def test_the_card_says_it(self):
         with open(os.path.join(ROOT, "agentlink", "data", "tools.json"), encoding="utf-8") as f:
             d = _cw(json.load(f)["entries"]["sketch_new"])
-        self.assertIn('an LCS plane is "LCS.XZ_Plane"; a whole LCS gives its XY plane', d)
+        self.assertIn('An LCS plane is "LCS.XZ_Plane"', d)
+        self.assertIn("A whole LCS gives its XY plane", d)
 
 
 class GearOnAPlane(unittest.TestCase):

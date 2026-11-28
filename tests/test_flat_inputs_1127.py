@@ -271,8 +271,10 @@ class Cards(unittest.TestCase):
         self.assertNotIn('"arguments"', json.dumps(card))
         self.assertNotIn("note", g["findRun"]["body"])  # what plain and ready are is a fact of tool_find's card, not of each answer
         hub_card = json.load(open(os.path.join(ROOT, "agentlink", "data", "hubcards.json"), encoding="utf-8"))["entries"]["tool_find"]
-        self.assertIn("plain has every input", hub_card["returns"]["examples"]["means"])
-        self.assertIn("ready is the same call filled from the open document", hub_card["returns"]["examples"]["means"])
+        self.assertIn("two example calls on each card", hub_card["returns"]["examples"]["means"])
+        effects = " | ".join(hub_card["effects"])
+        self.assertIn("plain is one call with every input", effects)
+        self.assertIn("ready is the same call filled from the open document", effects)
 
 
 # ---- pick and the options ------------------------------------------------------------------

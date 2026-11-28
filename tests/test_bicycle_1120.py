@@ -191,7 +191,8 @@ class NoFlipByItself(unittest.TestCase):
         # what to do about it is in the card: reversed: true turns the part, autoFlip: true lets the tool try it
         from agentlink.tooldata import card_words
         d = card_words(entries()["asm_joint"])
-        self.assertIn("with no turn by the tool, reversed: true turns the moved part over on the joint and autoFlip: true lets the tool try it", d)
+        self.assertIn("With no turn by the tool, reversed: true turns the moved part over on the joint", d)
+        self.assertIn("With no turn by the tool, autoFlip: true lets the tool try it", d)
 
     def test_auto_flip_is_the_old_way(self):
         r, at = self.run_case(dict(J, autoFlip=True), [0, 0, 0])
@@ -420,7 +421,7 @@ class Cards(unittest.TestCase):
         for k in ("keep", "autoFlip", "teeth1", "teeth2"):
             self.assertIn(k, props)
         self.assertIn("chain", props["kind"]["enum"])
-        for words in ("chain: the belt joint with the ratio teeth1 / teeth2 (50 / 16 = 3.125)", "PartDesign Sprocket", "With autoFlip omitted: no turn; a warning names each overlap",
+        for words in ("chain: the belt joint with the ratio teeth1 / teeth2 (50 / 16 = 3.125)", "PartDesign Sprocket", "With autoFlip omitted: no turn; overlaps names each overlap",
                       "autoFlip: true", "crossedPlane", "keep: true finds the offset and turn"):
             self.assertIn(words, _cw(j))
         for key in ("kept", "ratio", "ratioFrom"):

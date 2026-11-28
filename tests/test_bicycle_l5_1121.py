@@ -104,8 +104,9 @@ class SweepCarriesDriven(unittest.TestCase):
         from agentlink.tooldata import card_words
         from agentlink import runners
         w = card_words(runners.entries()["asm_sweep"])
-        self.assertIn("heldBack: a part grounded and fixed to a part that moves; a grounded part never moves", w)
-        self.assertIn("remove the ground of that part", w)
+        self.assertIn("heldBack: a grounded part that is fixed to a moving part", w)
+        self.assertIn("A grounded part never moves", w)
+        self.assertIn("Remove the ground of that part", w)
         self.assertNotIn("Pin", got[1]["moves"])
 
 

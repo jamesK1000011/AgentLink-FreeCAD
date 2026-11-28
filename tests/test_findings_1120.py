@@ -548,7 +548,7 @@ class ShortIds(unittest.TestCase):
 
     def test_the_entry_says_which(self):
         e = entries()["material_set"]
-        self.assertIn("the short ids of measure_mass also work", e["card"]["inputNotes"]["id"]["means"])
+        self.assertTrue(any(x.startswith("The short ids of measure_mass also work") for x in e["card"]["effects"]), e["card"]["effects"])
         self.assertIn("mapped", e["answer"]["fields"])
         # measure_mass still takes material_set's ids (library ids and names) through card.
         self.assertIn("=card(raw)", json.dumps(entries()["measure_mass"]["steps"]))
