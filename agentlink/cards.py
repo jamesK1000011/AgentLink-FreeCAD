@@ -44,7 +44,7 @@ SHOWN_AS = (("minimum", "min"), ("maximum", "max"), ("exclusiveMinimum", "over")
             ("multipleOf", "multipleOf"), ("minItems", "minItems"), ("maxItems", "maxItems"))
 RELS = ("excludes", "needs", "with", "overrides", "order")
 # The order of the kinds in an answer.
-ORDER = ("tool", "group", "changes", "does", "inputs", "inputNotes", "links", "effects", "returns", "examples",
+ORDER = ("tool", "group", "changes", "does", "freecad", "inputs", "inputNotes", "links", "effects", "returns", "examples",
          "refusals", "refusalNotes", "hints")
 
 
@@ -251,6 +251,28 @@ def with_limits(notes, schema):
     return out
 
 
+_COMMANDS = {}
+
+
+def freecad_commands(name):
+    """The FreeCAD commands a tool calls, from tool_index.json (["PartDesign_Pad"]),
+    or []. A fact of the index, shown on the card (owner, 29 Nov: the card
+    says which FreeCAD command a tool calls, so a name that is not FreeCAD's
+    is a stated mapping)."""
+    if not _COMMANDS:
+        import json
+        import os
+
+        try:
+            with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "tool_index.json"), encoding="utf-8") as f:
+                d = json.load(f)
+            ents = d.get("entries", d) if isinstance(d, dict) else {}
+            _COMMANDS.update({k: list(v.get("commands") or []) for k, v in ents.items() if isinstance(v, dict)})
+        except (OSError, ValueError):
+            _COMMANDS["\0"] = []
+    return _COMMANDS.get(name) or []
+
+
 def serve(t, extra=None, want=None):
     """The card of tool t as tool_find answers it: every kind by default
     but hints and refusals; those when want names them (or hints at help
@@ -262,6 +284,9 @@ def serve(t, extra=None, want=None):
     c = getattr(t, "fields", None) or {}
     out = {"tool": t.name, "group": t.group, "changes": bool(t.changes)}
     out["does"] = c.get("does", "")
+    cmds = freecad_commands(t.name)
+    if cmds:
+        out["freecad"] = cmds
     out["inputs"] = bare(t.schema)
     for k in ("inputNotes", "links", "effects", "returns"):
         if c.get(k):
