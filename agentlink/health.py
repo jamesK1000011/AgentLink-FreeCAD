@@ -16,6 +16,8 @@
 #     before the call (a spreadsheet edit recomputes the sketches that use
 #     the sheet), a CAM tool bit's own sketch, and "fully constrained" after
 #     a call that is not a sketch tool's are passed over;
+#   - renamed: link sub-names FreeCAD's element map moved in the call
+#     (a sketch on Pad.Face6 now on Pad.Face10), read from the links;
 #   - shapes the call recomputed: valid, closed, solid count, self-
 #     intersection (small shapes only), overlap with the other parts, with
 #     the overlap's size, and the gap to a part closer than GAP_MAX mm that
@@ -237,8 +239,79 @@ def mark(session):
         pass
     m["shapes"] = _part_hashes(doc)
     m["sketches"] = _sketch_sigs(doc)
+    m["links"] = link_subs(doc) if doc is not None else {}
     _marks.append(m)
     return m
+
+
+MAX_LINKS = 2000  # link sub-names read for renamed, at most
+LINK_OBJECTS = 800  # documents with more objects than this: renamed is not read
+
+
+def link_subs(doc):
+    """{ (object Name, property): ["Pad.Face6", ...] } of every link with
+    sub-names in doc (LinkSub, LinkSubList: a fillet's edges, a sketch's
+    support): what FreeCAD's element map may rename on a recompute (checked
+    on 1.1.3, 29 Nov: a sketch on Pad.Face6 was moved to Pad.Face10 by
+    FreeCAD when a hole renumbered the pad's faces). {} when not read."""
+    out, n = {}, 0
+    try:
+        objs = doc.Objects
+    except Exception:
+        return out
+    if len(objs) > LINK_OBJECTS:
+        return out
+    for o in objs:
+        try:
+            props = o.PropertiesList
+        except Exception:
+            continue
+        for p in props:
+            try:
+                t = o.getTypeIdOfProperty(p)
+            except Exception:
+                continue
+            if "LinkSub" not in t:
+                continue
+            try:
+                v = getattr(o, p)
+            except Exception:
+                continue
+            pairs = []
+            if isinstance(v, tuple) and len(v) == 2 and not isinstance(v[0], (list, tuple)):
+                v = [v]
+            for item in v or []:
+                try:
+                    tgt, subs = item
+                except Exception:
+                    continue
+                subs = [subs] if isinstance(subs, str) else list(subs or [])
+                for sub in subs:
+                    if sub:
+                        pairs.append(f"{tgt.Name}.{sub}")
+            if pairs:
+                out[(o.Name, p)] = pairs
+                n += len(pairs)
+                if n > MAX_LINKS:
+                    return out
+    return out
+
+
+def renamed(before, after, label=lambda n: n):
+    """[{ object, property, was, now, by }] for each link whose sub-names
+    FreeCAD changed between before and after (link_subs), the same count
+    and the same targets: the element map's move, said as a fact."""
+    out = []
+    for k, was in (before or {}).items():
+        now = (after or {}).get(k)
+        if not now or now == was or len(now) != len(was):
+            continue
+        if [x.rsplit(".", 1)[0] for x in now] != [x.rsplit(".", 1)[0] for x in was]:
+            continue
+        for a, b in zip(was, now):
+            if a != b:
+                out.append({"object": label(k[0]), "property": k[1], "was": a, "now": b, "by": "FreeCAD element map"})
+    return out
 
 
 def failing_before(doc):
@@ -1293,6 +1366,17 @@ def check(session, tool, m, args=None):
 
     took("shapes")
 
+    # 3b. Link sub-names FreeCAD's element map moved (Pad.Face6 -> Pad.Face10).
+    moved = []
+    try:
+        if same_doc and m.get("links"):
+            def _lab(n):
+                o = doc.getObject(n)
+                return _label(o) if o is not None else n
+            moved = renamed(m["links"], link_subs(doc), _lab)[:MAX_LIST * 2]
+    except Exception:
+        moved = []
+
     # 4. The volume the changed parts share with the others: a measured
     # fact, with no word on whether it is meant. An assembly's overlaps are
     # asm_check's.
@@ -1359,7 +1443,7 @@ def check(session, tool, m, args=None):
     took("window")
 
     _last["fault"] = bool(red)
-    news = bool(rc or sk_out or shapes_out or measured or addons or win or unchecked or nxt)
+    news = bool(rc or sk_out or shapes_out or measured or moved or addons or win or unchecked or nxt)
     if not news:
         return None
     if status:
@@ -1373,6 +1457,8 @@ def check(session, tool, m, args=None):
         out["shapes"] = shapes_out
     if measured:
         out["measured"] = measured
+    if moved:
+        out["renamed"] = moved
     if win:
         out["window"] = win
     if addons:

@@ -238,6 +238,39 @@ class Stubbed(unittest.TestCase):
                                          {"parts": ["Lid", "Pin"], "gap": 0.0}])
         self.assertIsNot(h.get("fault"), True)
 
+    def test_renamed_is_freecads_move_of_a_link(self):
+        before = {("Sketch001", "AttachmentSupport"): ["Pad.Face6"], ("Fillet", "Base"): ["Pad.Edge5"], ("X", "Base"): ["Pad.Edge1", "Pad.Edge2"]}
+        after = {("Sketch001", "AttachmentSupport"): ["Pad.Face10"], ("Fillet", "Base"): ["Pad.Edge5"], ("X", "Base"): ["Pad.Edge1"]}
+        self.assertEqual(health.renamed(before, after, {"Sketch001": "Sketch 2"}.get),
+                         [{"object": "Sketch 2", "property": "AttachmentSupport", "was": "Pad.Face6", "now": "Pad.Face10", "by": "FreeCAD element map"}])
+        self.assertEqual(health.renamed(before, {("Sketch001", "AttachmentSupport"): ["Pocket.Face2"]}), [])  # another target: not a rename
+
+    def test_link_subs_reads_linksub_properties(self):
+        class T:
+            Name = "Pad"
+
+        class O:
+            Name = "Fillet"
+            PropertiesList = ["Base", "Label"]
+            Base = (T(), ["Edge5", "Edge7"])
+            Label = "Fillet"
+
+            def getTypeIdOfProperty(self, p):
+                return {"Base": "App::PropertyLinkSub", "Label": "App::PropertyString"}[p]
+
+        class S:
+            Name = "Sketch001"
+            PropertiesList = ["AttachmentSupport"]
+            AttachmentSupport = [(T(), ("Face6",))]
+
+            def getTypeIdOfProperty(self, p):
+                return "App::PropertyLinkSubList"
+
+        class D:
+            Objects = [O(), S()]
+
+        self.assertEqual(health.link_subs(D()), {("Fillet", "Base"): ["Pad.Edge5", "Pad.Edge7"], ("Sketch001", "AttachmentSupport"): ["Pad.Face6"]})
+
     def test_gap_reads_freecads_distance_and_stops_past_the_limit(self):
         class P:
             def __init__(self, x, y, z):
