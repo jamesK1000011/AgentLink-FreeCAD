@@ -269,9 +269,9 @@ class Words(Base):
         o = options.build(s, facts=nexthint.facts(s.doc, {}), state={})
         ln = options.line(o)
         self.assertEqual(ln["step"], 0)
-        self.assertEqual([r["tool"] for r in ln["list"]][:2], ["pd_pad", "pd_pocket"])
+        self.assertEqual([r["step"]["tool"] for r in ln["list"]][:2], ["pd_pad", "pd_pocket"])
         # a record: each option's tool, its settled arguments (the first sketch of several is the one given) and the names it asks for
-        self.assertEqual(ln["list"][0], {"n": 1, "tool": "pd_pad", "args": {"sketch": "Sketch002", "body": "Body"}, "ask": ["length"]})
+        self.assertEqual(ln["list"][0], {"n": 1, "step": {"tool": "pd_pad", "sketch": "Sketch002", "body": "Body"}, "ask": ["length"]})
         self.assertEqual(ln["list"][1]["ask"], ["length"])
         self.assertLessEqual(len(json.dumps(ln)), options.MAX_LINE)
         print(f"\n  options line, closed sketch: {len(json.dumps(ln))} chars: {ln}")
@@ -282,7 +282,7 @@ class Words(Base):
         many = {"step": 7, "list": [{"n": i, "tool": "x" * 30, "arguments": {"a": "y" * 30, "b": "z" * 30}} for i in range(1, 5)]}
         got = options.line(many)
         self.assertEqual(len(got["list"]), 4)
-        self.assertEqual(got["list"][0]["args"], {"a": "y" * 30, "b": "z" * 30})
+        self.assertEqual(got["list"][0]["step"], {"tool": "x" * 30, "a": "y" * 30, "b": "z" * 30})
 
     def test_public_form(self):
         sk = sketch("Sketch")

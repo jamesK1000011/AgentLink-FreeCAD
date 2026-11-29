@@ -504,7 +504,7 @@ class LimitsAndRewritesAreSaid(unittest.TestCase):
         # (see the report: the cut and its "and 3 more" are gone with the sentence).
         line = options.line(opts, limit=100)
         self.assertEqual([r["n"] for r in line["list"]], [1, 2, 3, 4])
-        self.assertEqual(line["list"][0], {"n": 1, "tool": "pd_pad", "args": {"sketch": "S" * 30}})
+        self.assertEqual(line["list"][0], {"n": 1, "step": {"tool": "pd_pad", "sketch": "S" * 30}})
         self.assertEqual(options.line(opts, limit=1000), line)
         self.assertEqual(options._cut_value("a=" + "x" * 50, 10), "a=xxxxxxxx…")
         self.assertIn('out["edgesNotShown"] = n_edges - len(edges)', source("resultline.py"))

@@ -800,14 +800,25 @@ def _mark_of(shape, descs, of, body=None, names=()):
 
 def extrude_direction(feat):
     """A pad's or pocket's FreeCAD Direction as an axis word, and its
-    Reversed: { along: "+Z", reversed: false }. FreeCAD's
+    Reversed: { along: "+Z", reversed: false }; a hole's drill direction
+    (against its sketch's normal, the other way when Reversed). FreeCAD's
     FeatureExtrude::computeDirection writes Direction; buildExtrusion turns
     the extrusion the other way when Reversed is true. None for other
     features or when not read."""
     from .. import orient
 
     try:
-        if str(getattr(feat, "TypeId", "")) not in ("PartDesign::Pad", "PartDesign::Pocket"):
+        t = str(getattr(feat, "TypeId", ""))
+        if t == "PartDesign::Hole":
+            # FreeCAD's Hole drills against its sketch's normal; Reversed
+            # turns it (the card's does line). The normal is the sketch's
+            # world placement's z.
+            prof = getattr(feat, "Profile", None)
+            sk = prof[0] if isinstance(prof, (list, tuple)) else prof
+            n = sk.getGlobalPlacement().Rotation.multVec(FreeCAD.Vector(0, 0, 1))
+            sg = 1.0 if feat.Reversed else -1.0
+            return {"along": orient.axis_word((sg * n.x, sg * n.y, sg * n.z)), "reversed": bool(feat.Reversed)}
+        if t not in ("PartDesign::Pad", "PartDesign::Pocket"):
             return None
         d = feat.Direction
         return {"along": orient.axis_word((d.x, d.y, d.z)), "reversed": bool(feat.Reversed)}
@@ -2169,6 +2180,13 @@ def sketch_lies(feat, body):
         tool_along = tool_span(feat, body, sk, pl)
         if tool_along:
             out["toolSpan"] = tool_along
+        try:
+            # How far the two spans share along the normal: 0 when the
+            # feature's own solid and the body do not meet (s1128c QA).
+            (b0, b1), (t0, t1) = along["span"], tool_along["span"]
+            out["spanOverlap"] = rl.n2(max(0.0, min(b1, t1) - max(b0, t0)))
+        except Exception:  # noqa: BLE001 - a reading only
+            pass
         off = outside_words(sk, bb, n)
         if off:
             out["outline"] = {"sketch": sk.Label, **off}

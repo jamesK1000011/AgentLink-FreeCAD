@@ -1681,6 +1681,8 @@ class Server:
             try:
                 params = {**params, "arguments": dict(params["arguments"])}
                 want = _sel.take(t_w, params["arguments"])
+                if want is not None:
+                    _sel.refuse_before(t_w, want, params["arguments"])
             except ToolError as e:
                 return self.refusal(e.code, e.message)
         # expect: the hub-level checks of the answer (agentlink/expectkey.py), off the arguments too.

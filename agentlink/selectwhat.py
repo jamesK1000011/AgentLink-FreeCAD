@@ -56,6 +56,57 @@ def take(tool, args):
     return names(args.pop(KEY))
 
 
+# The parts the call layer and the hub put on any answer (agentlink/protocol.py
+# and the families' finish): a what that names one of them is never refused.
+HUB_PARTS = ("result", "health", "step", "readAs", "filled", "notGiven", "expected", "expectHeld", "namesChanged", "now",
+             "options", "next", "warning", "warnings", "notice", "whereYouAre", "around", "ms", "record", "sketchNote",
+             "agentDocumentOwner", "leftOut")
+_KNOWN = {}
+
+
+def known_parts(name):
+    """The parts a data tool's answer can have, when its entry
+    says them all (answer fields with no spread, then or via), with its
+    card's returns and HUB_PARTS; None when they are not all known."""
+    if name in _KNOWN:
+        return _KNOWN[name]
+    got = None
+    try:
+        from . import runners
+
+        e = runners.entries().get(name) or {}
+        a = e.get("answer") or {}
+        f = a.get("fields")
+        if isinstance(f, dict) and not any(str(k).startswith("...") for k in f) and not a.get("then") and not a.get("via"):
+            got = set(f) | {str(k).split(".")[0] for k in ((e.get("card") or {}).get("returns") or {})} | set(HUB_PARTS)
+    except Exception:  # noqa: BLE001 - not known: nothing is refused
+        got = None
+    _KNOWN[name] = got
+    return got
+
+
+def refuse_before(tool, want, args):
+    """A what whose names are not parts of the tool's
+    answer is refused before the call runs (s1128c QA: what: "ShortRod"
+    beside doc_new made a document named Unnamed). Only where the
+    answer's parts are all known (known_parts)."""
+    parts = known_parts(getattr(tool, "name", None))
+    if not parts or not want:
+        return
+    bad = [w for w in want if w.split(".")[0] not in parts]
+    if not bad:
+        return
+    props = (getattr(tool, "schema", None) or {}).get("properties") or {}
+    inputs = [w for w in bad if w in props]
+    words = (f"what: {', '.join(bad)} — not a part of {tool.name}'s answer. Its parts: {', '.join(sorted(parts - set(HUB_PARTS)))}. "
+             "what picks parts of the answer; it is not an input.")
+    if inputs:
+        words += f" {', '.join(inputs)} {'is an input' if len(inputs) == 1 else 'are inputs'}: give it beside tool."
+    elif props:
+        words += f" {tool.name}'s inputs: {', '.join(props)}."
+    raise ToolError("invalid_input", words + " Nothing was run.")
+
+
 def health_has_fault(h):
     """Whether a health part holds a fault: the health check's own reading
     (agentlink/health.py last_fault: a recompute error, a shape that is not

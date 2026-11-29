@@ -379,7 +379,7 @@
      "default": 55
     },
     "start": {
-     "means": "with path: the call to start from (the answer's next), counted from 0"
+     "means": "the call to start from, counted from 0 in the list sent (the answer's next); with path, in the file's list"
     },
     "writeTo": {
      "means": "a .json file that gets the whole answer; relative: in the session's folder"
@@ -414,6 +414,7 @@
     "A step can have expect: { path, equals | contains | atLeast | atMost | exists }, or a list of up to 10",
     "The hub reads each path in the call's whole answer and gives expected: [{ path, holds, wanted, got }].",
     "A call whose expect does not hold stops the batch there; its change stays (refused code expectNotHeld, status done), and rollback undoes the batch (status rolled_back).",
+    "At a refusal, goOn { start, kept, documentsMade } names the calls that ran and stay; the same calls with start: goOn.start go on from the refused call",
     "A batch cannot hold a batch.",
     "A gui_input that opens a menu or dialog does not end the batch",
     "The calls after it run inside it, in order.",

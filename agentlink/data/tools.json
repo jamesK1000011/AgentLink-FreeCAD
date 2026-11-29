@@ -11891,6 +11891,10 @@
       "means": "volumeChange 0: { sketch, span } the feature's own solid (AddSubShape) along the sketch normal",
       "unit": "mm"
      },
+     "result.spanOverlap": {
+      "means": "how far toolSpan and normalSpan share along the normal; 0: the feature's solid and the body do not meet",
+      "unit": "mm"
+     },
      "result.sketchAlsoProfileOf": {
       "means": "volumeChange 0: the other features that use the same sketch as profile"
      },
@@ -12189,6 +12193,10 @@
       "means": "volumeChange 0: { sketch, span } the feature's own solid (AddSubShape) along the sketch normal",
       "unit": "mm"
      },
+     "result.spanOverlap": {
+      "means": "how far toolSpan and normalSpan share along the normal; 0: the feature's solid and the body do not meet",
+      "unit": "mm"
+     },
      "result.sketchAlsoProfileOf": {
       "means": "volumeChange 0: the other features that use the same sketch as profile"
      },
@@ -12443,6 +12451,10 @@
       "means": "volumeChange 0: { sketch, span } the feature's own solid (AddSubShape) along the sketch normal",
       "unit": "mm"
      },
+     "result.spanOverlap": {
+      "means": "how far toolSpan and normalSpan share along the normal; 0: the feature's solid and the body do not meet",
+      "unit": "mm"
+     },
      "result.sketchAlsoProfileOf": {
       "means": "volumeChange 0: the other features that use the same sketch as profile"
      },
@@ -12629,6 +12641,10 @@
      },
      "result.toolSpan": {
       "means": "volumeChange 0: { sketch, span } the feature's own solid (AddSubShape) along the sketch normal",
+      "unit": "mm"
+     },
+     "result.spanOverlap": {
+      "means": "how far toolSpan and normalSpan share along the normal; 0: the feature's solid and the body do not meet",
       "unit": "mm"
      },
      "result.sketchAlsoProfileOf": {
@@ -12914,6 +12930,10 @@
       "means": "volumeChange 0: { sketch, span } the feature's own solid (AddSubShape) along the sketch normal",
       "unit": "mm"
      },
+     "result.spanOverlap": {
+      "means": "how far toolSpan and normalSpan share along the normal; 0: the feature's solid and the body do not meet",
+      "unit": "mm"
+     },
      "result.sketchAlsoProfileOf": {
       "means": "volumeChange 0: the other features that use the same sketch as profile"
      },
@@ -13005,6 +13025,9 @@
      "made": {
       "means": "the flat faces the feature made, largest first (8 at most): { face, normal, offset, area, at }; madeLeftOut counts the rest",
       "unit": "mm"
+     },
+     "direction": {
+      "means": "the way the hole drills, as an axis word, and reversed: { along, reversed }"
      }
     },
     "refusalNotes": [
@@ -13571,6 +13594,10 @@
       "means": "volumeChange 0: { sketch, span } the feature's own solid (AddSubShape) along the sketch normal",
       "unit": "mm"
      },
+     "result.spanOverlap": {
+      "means": "how far toolSpan and normalSpan share along the normal; 0: the feature's solid and the body do not meet",
+      "unit": "mm"
+     },
      "result.sketchAlsoProfileOf": {
       "means": "volumeChange 0: the other features that use the same sketch as profile"
      },
@@ -13752,6 +13779,10 @@
       "means": "volumeChange 0: { sketch, span } the feature's own solid (AddSubShape) along the sketch normal",
       "unit": "mm"
      },
+     "result.spanOverlap": {
+      "means": "how far toolSpan and normalSpan share along the normal; 0: the feature's solid and the body do not meet",
+      "unit": "mm"
+     },
      "result.sketchAlsoProfileOf": {
       "means": "volumeChange 0: the other features that use the same sketch as profile"
      },
@@ -13929,6 +13960,10 @@
      },
      "result.toolSpan": {
       "means": "volumeChange 0: { sketch, span } the feature's own solid (AddSubShape) along the sketch normal",
+      "unit": "mm"
+     },
+     "result.spanOverlap": {
+      "means": "how far toolSpan and normalSpan share along the normal; 0: the feature's solid and the body do not meet",
       "unit": "mm"
      },
      "result.sketchAlsoProfileOf": {
@@ -14164,6 +14199,10 @@
       "means": "volumeChange 0: { sketch, span } the feature's own solid (AddSubShape) along the sketch normal",
       "unit": "mm"
      },
+     "result.spanOverlap": {
+      "means": "how far toolSpan and normalSpan share along the normal; 0: the feature's solid and the body do not meet",
+      "unit": "mm"
+     },
      "result.sketchAlsoProfileOf": {
       "means": "volumeChange 0: the other features that use the same sketch as profile"
      },
@@ -14390,6 +14429,10 @@
       "means": "volumeChange 0: { sketch, span } the feature's own solid (AddSubShape) along the sketch normal",
       "unit": "mm"
      },
+     "result.spanOverlap": {
+      "means": "how far toolSpan and normalSpan share along the normal; 0: the feature's solid and the body do not meet",
+      "unit": "mm"
+     },
      "result.sketchAlsoProfileOf": {
       "means": "volumeChange 0: the other features that use the same sketch as profile"
      },
@@ -14606,6 +14649,10 @@
       "means": "volumeChange 0: { sketch, span } the feature's own solid (AddSubShape) along the sketch normal",
       "unit": "mm"
      },
+     "result.spanOverlap": {
+      "means": "how far toolSpan and normalSpan share along the normal; 0: the feature's solid and the body do not meet",
+      "unit": "mm"
+     },
      "result.sketchAlsoProfileOf": {
       "means": "volumeChange 0: the other features that use the same sketch as profile"
      },
@@ -14806,6 +14853,10 @@
      },
      "result.toolSpan": {
       "means": "volumeChange 0: { sketch, span } the feature's own solid (AddSubShape) along the sketch normal",
+      "unit": "mm"
+     },
+     "result.spanOverlap": {
+      "means": "how far toolSpan and normalSpan share along the normal; 0: the feature's solid and the body do not meet",
       "unit": "mm"
      },
      "result.sketchAlsoProfileOf": {

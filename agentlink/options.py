@@ -324,15 +324,15 @@ def option_words(o):
 
 def line(opts, limit=MAX_LINE):
     """The short form a changing answer carries, as a record (owner, 28 Nov:
-    answers as records): { step, list: [ { n, tool, args?, ask? } ] }.
-    session_state gives each option in full (public)."""
+    answers as records): { step, list: [ { n, step: { tool, <inputs> }, ask? } ] }.
+    step is in the call's own flat shape, as public gives it (s1128c QA:
+    an args key beside tool was copied into calls). session_state gives
+    each option in full (public)."""
     if not opts or not opts.get("list"):
         return None
     rows = []
     for o in opts["list"]:
-        r = {"n": o["n"], "tool": o["tool"]}
-        if o.get("arguments"):
-            r["args"] = o["arguments"]
+        r = {"n": o["n"], "step": {"tool": o["tool"], **(o.get("arguments") or {})}}
         if o.get("ask"):
             r["ask"] = [a.get("arg") for a in o["ask"] if isinstance(a, dict)]
         rows.append(r)

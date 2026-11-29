@@ -663,6 +663,12 @@ class Session:
                         return tip
         bs = self.bodies()
         if not bs:
+            # A PartDesign Body with no solid is a body (s1128c QA: "No body"
+            # was said while an empty Body stood in the document).
+            empty = [o.Label for o in self.doc.Objects if o.TypeId == "PartDesign::Body"]
+            if empty:
+                raise ToolError("not_found", f"{', '.join(empty)}: {'a PartDesign Body' if len(empty) == 1 else 'PartDesign Bodies'} with no solid yet. "
+                                             "No object in the document has a solid.")
             raise ToolError("not_found", "No body in the document: make one first (pd_body_new, part_primitive, or an add-on's generator).")
         if ref is None:
             if len(bs) == 1:
@@ -2898,6 +2904,16 @@ def build_server(session, name="freecad-agentlink", version="1.0.0", lean=None):
                 out["refused"] = ref
                 out["notRun"] = list(range(first + k + 1, first + n))
                 out["next"] = first + k
+                # The calls before it ran and stay (s1128c QA: 12 runs sent the
+                # whole list again, doc_new too): the same list with start goes on.
+                kept = [first + j for j, r2 in enumerate(rows[:k]) if isinstance(r2, dict) and r2.get("ok") and not r2.get("takenBack")]
+                if kept:
+                    out["goOn"] = {"start": first + k, "kept": kept}
+                    made_docs = [((r2.get("result") or {}).get("document")) for r2 in rows[:k]
+                                 if isinstance(r2, dict) and r2.get("ok") and not r2.get("takenBack") and r2.get("tool") == "doc_new"]
+                    made_docs = [d for d in made_docs if d]
+                    if made_docs:
+                        out["goOn"]["documentsMade"] = made_docs
                 st = err.get("status")
                 if st:
                     ref["status"] = st
@@ -3143,6 +3159,12 @@ def build_server(session, name="freecad-agentlink", version="1.0.0", lean=None):
 
                     try:
                         checks_row = _expk.take(_tw, args) if _tw is not None and isinstance(args, dict) else None
+                        if want_row is not None:
+                            try:
+                                _selw.refuse_before(_tw, want_row, args)
+                            except ToolError:
+                                server.__dict__.pop("_want_row", None)
+                                raise
                     except ToolError as _ee:
                         if _prof is not None:
                             _prof.disable()
