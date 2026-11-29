@@ -11,7 +11,7 @@ from _pd_base import HAVE, Base
 @unittest.skipUnless(HAVE, "FreeCAD with PartDesign and Sketcher is not importable here")
 class StdMore(Base):
     def box(self, name, size, at=None):
-        return self.ok("part_primitive", {"kind": "box", "size": size, "name": name, **({"at": at} if at else {})})
+        return self.ok("part_primitive", {"kind": "box", "length": size[0], "width": size[1], "height": size[2], "name": name, **({"at": at} if at else {})})
 
     def test_1_links(self):
         self.box("L box", [10, 10, 10])

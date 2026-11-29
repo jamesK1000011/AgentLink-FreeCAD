@@ -29,7 +29,7 @@ class Unattended(Base):
         else:
             os.environ["AGENTLINK_HOME"] = cls._was_home
     def box(self, name, size):
-        return self.ok("part_primitive", {"kind": "box", "size": size, "name": name})
+        return self.ok("part_primitive", {"kind": "box", "length": size[0], "width": size[1], "height": size[2], "name": name})
 
     def vol(self, label):
         return self.session.doc.getObjectsByLabel(label)[0].Shape.Volume

@@ -23,8 +23,8 @@ class HistoryDiff(unittest.TestCase):
         self.ok = ok
 
     def test_an_edit_is_named_and_the_check_that_ran_is_stale(self):
-        self.ok("part_primitive", {"kind": "box", "size": [10, 10, 10], "name": "Cube"})
-        self.ok("part_primitive", {"kind": "box", "size": [5, 5, 5], "at": [50, 0, 0], "name": "Other"})
+        self.ok("part_primitive", {"kind": "box", "length": 10, "width": 10, "height": 10, "name": "Cube"})
+        self.ok("part_primitive", {"kind": "box", "length": 5, "width": 5, "height": 5, "at": [50, 0, 0], "name": "Other"})
         self.ok("body_check", {"body": "Cube"})
         self.ok("body_check", {"body": "Other"})
         self.ok("object_set", {"object": "Cube", "values": {"Length": 20}})
@@ -37,7 +37,7 @@ class HistoryDiff(unittest.TestCase):
         self.assertEqual(d["recheck"], [{"tool": "body_check", "body": "Cube", "ranAt": 2}])
 
     def test_a_move_is_moved_and_nothing_else(self):
-        self.ok("part_primitive", {"kind": "box", "size": [10, 10, 10], "name": "Cube"})
+        self.ok("part_primitive", {"kind": "box", "length": 10, "width": 10, "height": 10, "name": "Cube"})
         self.ok("part_transform", {"op": "move", "body": "Cube", "by": [3, 4, 0]})
         d = self.ok("history_diff", {})
         self.assertTrue(d["changed"])
@@ -48,7 +48,7 @@ class HistoryDiff(unittest.TestCase):
         self.assertIn("Placement", d["features"]["edited"]["Cube"])
 
     def test_nothing_changed_says_only_that(self):
-        self.ok("part_primitive", {"kind": "box", "size": [10, 10, 10], "name": "Cube"})
+        self.ok("part_primitive", {"kind": "box", "length": 10, "width": 10, "height": 10, "name": "Cube"})
         self.ok("object_set", {"object": "Cube", "values": {"Length": 10}})
         d = self.ok("history_diff", {})
         self.assertFalse(d["changed"])
@@ -80,7 +80,7 @@ class HistoryDiff(unittest.TestCase):
         self.assertEqual(d["bodies"]["Block"]["volume"], {"from": 8000.0, "to": 10000.0})
 
     def test_a_batch_names_its_record_and_the_record_holds_what_ran(self):
-        box = {"tool": "part_primitive", "arguments": {"kind": "box", "size": [5, 5, 5], "name": "A"}}
+        box = {"tool": "part_primitive", "arguments": {"kind": "box", "length": 5, "width": 5, "height": 5, "name": "A"}}
         b = self.ok("batch", {"calls": [box, {"tool": "session_state", "arguments": {}}]})
         self.assertTrue(b["record"].endswith(".json") and os.sep + "batches" + os.sep in b["record"], b)
         with open(b["record"], encoding="utf-8") as f:

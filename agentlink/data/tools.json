@@ -8808,29 +8808,107 @@
        "tube"
       ]
      },
-     "size": {
-      "means": "Box size",
-      "forms": [
-       "kind box: [x,y,z]"
-      ]
+     "length": {
+      "means": "box: along X (FreeCAD Length)",
+      "unit": "mm",
+      "default": 10
      },
-     "radius": {
-      "means": "cylinder, cone: base; prism: centre to corner; tube: radius; sphere: radius; torus: ring"
-     },
-     "radius2": {
-      "means": "cone: top; tube: bore; torus: tube"
+     "width": {
+      "means": "box: along Y (Width)",
+      "unit": "mm",
+      "default": 10
      },
      "height": {
-      "means": "For cylinder, cone, prism, tube"
+      "means": "box, cylinder, cone, prism, tube: along Z (Height)",
+      "unit": "mm",
+      "default": 10
      },
-     "sides": {
-      "means": "For kind prism"
+     "radius": {
+      "means": "cylinder, sphere: FreeCAD Radius",
+      "unit": "mm",
+      "default": 5
      },
-     "wedge": {
-      "means": "The front face of a wedge is at ymin, the rear face (x2, z2) at ymax",
-      "forms": [
-       "{ xmin, ymin, zmin, x2min, z2min, xmax, ymax, zmax, x2max, z2max }"
-      ]
+     "angle": {
+      "means": "cylinder: the sweep, degrees (Angle), 360 a full one",
+      "unit": "deg",
+      "default": 360
+     },
+     "radius1": {
+      "means": "cone: at z 0; torus: the ring, in XY; ellipsoid: along Z (Radius1)",
+      "unit": "mm"
+     },
+     "radius2": {
+      "means": "cone: at height; torus: the tube; ellipsoid: along X (Radius2)",
+      "unit": "mm"
+     },
+     "polygon": {
+      "means": "prism: the count of sides (FreeCAD Polygon)",
+      "default": 6
+     },
+     "circumradius": {
+      "means": "prism: centre to corner (Circumradius)",
+      "unit": "mm",
+      "default": 5
+     },
+     "xmin": {
+      "means": "wedge: FreeCAD's Xmin … Z2max. The front face xmin…xmax by zmin…zmax is at ymin; the rear face x2min…x2max by z2min…z2max is at ymax",
+      "unit": "mm",
+      "default": 0
+     },
+     "ymin": {
+      "means": "wedge: FreeCAD's Xmin … Z2max. The front face xmin…xmax by zmin…zmax is at ymin; the rear face x2min…x2max by z2min…z2max is at ymax",
+      "unit": "mm",
+      "default": 0
+     },
+     "zmin": {
+      "means": "wedge: FreeCAD's Xmin … Z2max. The front face xmin…xmax by zmin…zmax is at ymin; the rear face x2min…x2max by z2min…z2max is at ymax",
+      "unit": "mm",
+      "default": 0
+     },
+     "x2min": {
+      "means": "wedge: FreeCAD's Xmin … Z2max. The front face xmin…xmax by zmin…zmax is at ymin; the rear face x2min…x2max by z2min…z2max is at ymax",
+      "unit": "mm",
+      "default": 2
+     },
+     "z2min": {
+      "means": "wedge: FreeCAD's Xmin … Z2max. The front face xmin…xmax by zmin…zmax is at ymin; the rear face x2min…x2max by z2min…z2max is at ymax",
+      "unit": "mm",
+      "default": 2
+     },
+     "xmax": {
+      "means": "wedge: FreeCAD's Xmin … Z2max. The front face xmin…xmax by zmin…zmax is at ymin; the rear face x2min…x2max by z2min…z2max is at ymax",
+      "unit": "mm",
+      "default": 10
+     },
+     "ymax": {
+      "means": "wedge: FreeCAD's Xmin … Z2max. The front face xmin…xmax by zmin…zmax is at ymin; the rear face x2min…x2max by z2min…z2max is at ymax",
+      "unit": "mm",
+      "default": 10
+     },
+     "zmax": {
+      "means": "wedge: FreeCAD's Xmin … Z2max. The front face xmin…xmax by zmin…zmax is at ymin; the rear face x2min…x2max by z2min…z2max is at ymax",
+      "unit": "mm",
+      "default": 10
+     },
+     "x2max": {
+      "means": "wedge: FreeCAD's Xmin … Z2max. The front face xmin…xmax by zmin…zmax is at ymin; the rear face x2min…x2max by z2min…z2max is at ymax",
+      "unit": "mm",
+      "default": 8
+     },
+     "z2max": {
+      "means": "wedge: FreeCAD's Xmin … Z2max. The front face xmin…xmax by zmin…zmax is at ymin; the rear face x2min…x2max by z2min…z2max is at ymax",
+      "unit": "mm",
+      "default": 8
+     },
+     "outerRadius": {
+      "means": "tube: outside (OuterRadius)",
+      "unit": "mm",
+      "default": 5
+     },
+     "innerRadius": {
+      "means": "tube: the bore, under outerRadius (InnerRadius)",
+      "unit": "mm",
+      "default": 2
      },
      "at": {
       "means": "box: a corner; cylinder, cone, prism, tube: base centre; sphere, torus: centre"
@@ -8856,83 +8934,94 @@
      {
       "inputs": [
        "kind",
-       "size",
-       "at"
+       "length",
+       "width",
+       "height"
       ],
-      "rel": "needs",
-      "line": "kind box { size [x,y,z] }: a corner at at",
+      "rel": "with",
+      "line": "kind box takes length, width, height",
       "when": "kind box"
      },
      {
       "inputs": [
        "kind",
        "radius",
-       "height"
+       "height",
+       "angle"
       ],
-      "rel": "needs",
-      "line": "kind cylinder { radius, height }",
+      "rel": "with",
+      "line": "kind cylinder takes radius, height, angle",
       "when": "kind cylinder"
      },
      {
       "inputs": [
        "kind",
-       "radius",
-       "radius2"
+       "radius"
       ],
-      "rel": "needs",
-      "line": "kind cone { radius (base), radius2 (top) }; either can be 0",
-      "when": "kind cone"
-     },
-     {
-      "inputs": [
-       "kind",
-       "sides",
-       "radius",
-       "height"
-      ],
-      "rel": "needs",
-      "line": "kind prism { sides, radius (centre to corner), height }",
-      "when": "kind prism"
-     },
-     {
-      "inputs": [
-       "kind",
-       "radius",
-       "radius2",
-       "height"
-      ],
-      "rel": "needs",
-      "line": "kind tube { radius, radius2 (bore), height }",
-      "when": "kind tube"
-     },
-     {
-      "inputs": [
-       "kind",
-       "radius",
-       "at"
-      ],
-      "rel": "needs",
-      "line": "kind sphere { radius }: centred at at",
+      "rel": "with",
+      "line": "kind sphere takes radius",
       "when": "kind sphere"
      },
      {
       "inputs": [
        "kind",
-       "radius",
+       "radius1",
+       "radius2",
+       "height"
+      ],
+      "rel": "with",
+      "line": "kind cone takes radius1, radius2, height",
+      "when": "kind cone"
+     },
+     {
+      "inputs": [
+       "kind",
+       "radius1",
        "radius2"
       ],
-      "rel": "needs",
-      "line": "kind torus { radius (ring), radius2 (tube) }: centred at at",
+      "rel": "with",
+      "line": "kind torus takes radius1, radius2",
       "when": "kind torus"
      },
      {
       "inputs": [
        "kind",
-       "wedge"
+       "xmin",
+       "ymin",
+       "zmin",
+       "x2min",
+       "z2min",
+       "xmax",
+       "ymax",
+       "zmax",
+       "x2max",
+       "z2max"
       ],
-      "rel": "needs",
-      "line": "kind wedge { wedge: { xmin, ymin, zmin, x2min, z2min, xmax, ymax, zmax, x2max, z2max } }",
+      "rel": "with",
+      "line": "kind wedge takes xmin, ymin, zmin, x2min, z2min, xmax, ymax, zmax, x2max, z2max",
       "when": "kind wedge"
+     },
+     {
+      "inputs": [
+       "kind",
+       "polygon",
+       "circumradius",
+       "height"
+      ],
+      "rel": "with",
+      "line": "kind prism takes polygon, circumradius, height",
+      "when": "kind prism"
+     },
+     {
+      "inputs": [
+       "kind",
+       "outerRadius",
+       "innerRadius",
+       "height"
+      ],
+      "rel": "with",
+      "line": "kind tube takes outerRadius, innerRadius, height",
+      "when": "kind tube"
      },
      {
       "inputs": [
@@ -8948,9 +9037,7 @@
      "The pd_ tools take a PartDesign Body only",
      "Cylinder, cone, prism and tube have the base centred at at, with axis +z or along direction",
      "It is parametric until a boolean, fillet or other part_ step makes it a plain shape",
-     "Until then, object_set changes Length / Width / Height (box x, y, z), Radius, Radius1 / Radius2",
-     "Radius1 / Radius2 are the cone base / top, or the torus ring / tube",
-     "Also Polygon / Circumradius, Xmin … Z2max, OuterRadius / InnerRadius"
+     "Until then, object_set changes the same FreeCAD properties the inputs name (Length, Radius1, Polygon …)"
     ],
     "returns": {
      "feature": {
@@ -8998,26 +9085,68 @@
        "tube"
       ]
      },
-     "size": {
-      "type": "array",
-      "items": {
-       "type": "number"
-      }
-     },
-     "radius": {
+     "length": {
       "type": "number"
      },
-     "radius2": {
+     "width": {
       "type": "number"
      },
      "height": {
       "type": "number"
      },
-     "sides": {
+     "radius": {
+      "type": "number"
+     },
+     "angle": {
+      "type": "number"
+     },
+     "radius1": {
+      "type": "number"
+     },
+     "radius2": {
+      "type": "number"
+     },
+     "polygon": {
       "type": "integer"
      },
-     "wedge": {
-      "type": "object"
+     "circumradius": {
+      "type": "number"
+     },
+     "xmin": {
+      "type": "number"
+     },
+     "ymin": {
+      "type": "number"
+     },
+     "zmin": {
+      "type": "number"
+     },
+     "x2min": {
+      "type": "number"
+     },
+     "z2min": {
+      "type": "number"
+     },
+     "xmax": {
+      "type": "number"
+     },
+     "ymax": {
+      "type": "number"
+     },
+     "zmax": {
+      "type": "number"
+     },
+     "x2max": {
+      "type": "number"
+     },
+     "z2max": {
+      "type": "number"
+     },
+     "outerRadius": {
+      "type": "number"
+     },
+     "innerRadius": {
+      "type": "number"
      },
      "at": {
       "type": "array",
@@ -9048,14 +9177,231 @@
    "date": "2026-11-16",
    "runner": "steps",
    "steps": [
-    {"refuse": "kind: one of box, cylinder, sphere, cone, torus, wedge, prism, tube.", "when": "=a.kind not in PRIMS"},
-    {"let": {"kind": "=a.kind", "pl": "=placed(a)"}},
-    {"when": "=a.direction is not None", "then": [{"refuse": {"fmt": "direction: for cylinder, cone, prism, tube (their axis); a {kind} turns with rotate."}, "when": "=kind not in AXIAL"}, {"let": {"aim": "=rotation(V(0, 0, 1), direction(a.direction, 'direction'))"}}, {"let": {"pl": "=placement(pl.Base, pl.Rotation.multiply(aim))"}}]},
-    {"let": {"label": "=unique(a.name or kind.capitalize())"}},
-    {"choose": "=kind", "of": {"box": [{"let": {"size": "=a.get('size', [10, 10, 10])"}}, {"refuse": "size: [x, y, z], each above 0 mm.", "when": "=not (is_list(size) and len(size) == 3 and all(is_number(x) and x > 0 for x in size))"}, {"add": "Part::Box", "name": "Box"}, {"let": {"size": "=[float(x) for x in size]"}}, {"set": {"o.Length": "=size[0]", "o.Width": "=size[1]", "o.Height": "=size[2]"}}], "cylinder": [{"add": "Part::Cylinder", "name": "Cylinder"}, {"let": {"r": "=positive(a, 'radius', 5)", "h": "=positive(a, 'height', 10)"}}, {"set": {"o.Radius": "=r", "o.Height": "=h"}}], "sphere": [{"add": "Part::Sphere", "name": "Sphere"}, {"set": {"o.Radius": "=positive(a, 'radius', 5)"}}], "cone": [{"let": {"r1": "=num(a.get('radius', 5), 'radius')"}}, {"refuse": "radius: the base radius, 0 (a point) or more, mm.", "when": "=r1 < 0"}, {"let": {"r2": "=num(a.get('radius2', 0), 'radius2')"}}, {"refuse": "radius2: the top radius, 0 (a point) or more and not equal to radius — equal radii are kind: \"cylinder\".", "when": "=r2 < 0 or abs(r1 - r2) < 1e-9"}, {"add": "Part::Cone", "name": "Cone"}, {"let": {"h": "=positive(a, 'height', 10)"}}, {"set": {"o.Radius1": "=r1", "o.Radius2": "=r2", "o.Height": "=h"}}], "torus": [{"let": {"r1": "=positive(a, 'radius', 10)", "r2": "=positive(a, 'radius2', 2)"}}, {"refuse": {"fmt": "radius2: the tube's radius ({r2:g}), under radius, the ring's ({r1:g}) — else the torus cuts through itself."}, "when": "=r2 >= r1"}, {"add": "Part::Torus", "name": "Torus"}, {"set": {"o.Radius1": "=r1", "o.Radius2": "=r2"}}], "wedge": [{"let": {"w": "=dict(WEDGE)", "unknown": "=[k for k in (a.wedge or {}) if k not in WEDGE]"}}, {"refuse": {"fmt": "wedge.{unknown[0]}: the keys are xmin, ymin, zmin, x2min, z2min, xmax, ymax, zmax, x2max, z2max."}, "when": "=unknown"}, {"do": "=w.update({k: num(v, 'wedge.' + k) for k, v in (a.wedge or {}).items()})"}, {"refuse": "wedge: xmax above xmin, ymax above ymin, zmax above zmin; x2max not under x2min and z2max not under z2min (equal: a ridge or a point). Front face xmin…xmax by zmin…zmax at ymin, rear face x2min…x2max by z2min…z2max at ymax.", "when": "=not (w['xmax'] > w['xmin'] and w['ymax'] > w['ymin'] and w['zmax'] > w['zmin'] and w['x2max'] >= w['x2min'] and w['z2max'] >= w['z2min'])"}, {"add": "Part::Wedge", "name": "Wedge"}, {"each": "k, v", "in": "=w.items()", "steps": [{"do": {"set": ["=o", "=k[0].upper() + k[1:]", "=v"]}}]}], "prism": [{"let": {"n": "=int(a.get('sides', 6))"}}, {"refuse": "sides: 3 or more (a prism's polygon).", "when": "=n < 3"}, {"add": "Part::Prism", "name": "Prism"}, {"let": {"r": "=positive(a, 'radius', 5)", "h": "=positive(a, 'height', 10)"}}, {"set": {"o.Polygon": "=n", "o.Circumradius": "=r", "o.Height": "=h"}}], "tube": [{"let": {"ro": "=positive(a, 'radius', 5)", "ri": "=num(a.get('radius2', 2), 'radius2')", "h": "=positive(a, 'height', 10)"}}, {"refuse": "radius2: the bore's radius, above 0 and under radius.", "when": "=not 0 < ri < ro"}, {"let": {"o": "=tube(ro, ri, h)"}}]}},
-    {"set": {"o.Label": "=label", "o.Placement": "=pl"}},
-    {"do": "=doc().recompute()"},
-    {"when": "=o.Shape.isNull() or not o.Shape.Solids", "then": [{"let": {"why": "=status_said(o)"}}, {"refuse": {"fmt": "The {kind} came out empty{why} — check its sizes; nothing was added."}, "code": "failed"}]}
+    {
+     "refuse": "kind: one of box, cylinder, sphere, cone, torus, wedge, prism, tube.",
+     "when": "=a.kind not in PRIMS"
+    },
+    {
+     "let": {
+      "kind": "=a.kind",
+      "pl": "=placed(a)"
+     }
+    },
+    {
+     "when": "=a.direction is not None",
+     "then": [
+      {
+       "refuse": {
+        "fmt": "direction: for cylinder, cone, prism, tube (their axis); a {kind} turns with rotate."
+       },
+       "when": "=kind not in AXIAL"
+      },
+      {
+       "let": {
+        "aim": "=rotation(V(0, 0, 1), direction(a.direction, 'direction'))"
+       }
+      },
+      {
+       "let": {
+        "pl": "=placement(pl.Base, pl.Rotation.multiply(aim))"
+       }
+      }
+     ]
+    },
+    {
+     "let": {
+      "label": "=unique(a.name or kind.capitalize())"
+     }
+    },
+    {
+     "let": {
+      "vals, ng": "=prim_sizes(kind, a, tuple(PRIMS))"
+     }
+    },
+    {
+     "choose": "=kind",
+     "of": {
+      "box": [
+       {
+        "add": "Part::Box",
+        "name": "Box"
+       },
+       {
+        "each": "k, v",
+        "in": "=vals.items()",
+        "steps": [
+         {
+          "do": {
+           "set": [
+            "=o",
+            "=k",
+            "=v"
+           ]
+          }
+         }
+        ]
+       }
+      ],
+      "cylinder": [
+       {
+        "add": "Part::Cylinder",
+        "name": "Cylinder"
+       },
+       {
+        "each": "k, v",
+        "in": "=vals.items()",
+        "steps": [
+         {
+          "do": {
+           "set": [
+            "=o",
+            "=k",
+            "=v"
+           ]
+          }
+         }
+        ]
+       }
+      ],
+      "sphere": [
+       {
+        "add": "Part::Sphere",
+        "name": "Sphere"
+       },
+       {
+        "each": "k, v",
+        "in": "=vals.items()",
+        "steps": [
+         {
+          "do": {
+           "set": [
+            "=o",
+            "=k",
+            "=v"
+           ]
+          }
+         }
+        ]
+       }
+      ],
+      "cone": [
+       {
+        "add": "Part::Cone",
+        "name": "Cone"
+       },
+       {
+        "each": "k, v",
+        "in": "=vals.items()",
+        "steps": [
+         {
+          "do": {
+           "set": [
+            "=o",
+            "=k",
+            "=v"
+           ]
+          }
+         }
+        ]
+       }
+      ],
+      "torus": [
+       {
+        "add": "Part::Torus",
+        "name": "Torus"
+       },
+       {
+        "each": "k, v",
+        "in": "=vals.items()",
+        "steps": [
+         {
+          "do": {
+           "set": [
+            "=o",
+            "=k",
+            "=v"
+           ]
+          }
+         }
+        ]
+       }
+      ],
+      "wedge": [
+       {
+        "add": "Part::Wedge",
+        "name": "Wedge"
+       },
+       {
+        "each": "k, v",
+        "in": "=vals.items()",
+        "steps": [
+         {
+          "do": {
+           "set": [
+            "=o",
+            "=k",
+            "=v"
+           ]
+          }
+         }
+        ]
+       }
+      ],
+      "prism": [
+       {
+        "add": "Part::Prism",
+        "name": "Prism"
+       },
+       {
+        "each": "k, v",
+        "in": "=vals.items()",
+        "steps": [
+         {
+          "do": {
+           "set": [
+            "=o",
+            "=k",
+            "=v"
+           ]
+          }
+         }
+        ]
+       }
+      ],
+      "tube": [
+       {
+        "let": {
+         "o": "=tube(vals['OuterRadius'], vals['InnerRadius'], vals['Height'])"
+        }
+       }
+      ]
+     }
+    },
+    {
+     "set": {
+      "o.Label": "=label",
+      "o.Placement": "=pl"
+     }
+    },
+    {
+     "do": "=doc().recompute()"
+    },
+    {
+     "when": "=o.Shape.isNull() or not o.Shape.Solids",
+     "then": [
+      {
+       "let": {
+        "why": "=status_said(o)"
+       }
+      },
+      {
+       "refuse": {
+        "fmt": "The {kind} came out empty{why} — check its sizes; nothing was added."
+       },
+       "code": "failed"
+      }
+     ]
+    }
    ],
    "answer": {
     "via": "report",
@@ -9068,7 +9414,12 @@
      "kind": "=kind",
      "type": "=o.TypeId",
      "placement": "=placement_json(o.Placement)"
-    }
+    },
+    "then": [
+     {
+      "do": "=not_given(out, a, ng)"
+     }
+    ]
    }
   },
   "part_boolean": {
@@ -39794,19 +40145,102 @@
        "wedge"
       ]
      },
-     "size": {
-      "means": "sizes by kind",
+     "length": {
+      "means": "box: along X (FreeCAD Length)",
       "unit": "mm",
-      "forms": [
-       "box: length (X), width (Y), height (Z)",
-       "cylinder: radius, height (Z), angle",
-       "sphere: radius",
-       "cone: radius1 (at z 0), radius2 (at height), height (Z)",
-       "ellipsoid: radius1 (z), radius2 (x), radius3 (y; 0: as radius2)",
-       "torus: radius1 (the ring, in XY), radius2 (the tube)",
-       "prism: sides, circumradius, height (Z)",
-       "wedge: xmin ... zmax, x2min ... z2max (its face at ymax)"
-      ]
+      "default": 10
+     },
+     "width": {
+      "means": "box: along Y (Width)",
+      "unit": "mm",
+      "default": 10
+     },
+     "height": {
+      "means": "box, cylinder, cone, prism, tube: along Z (Height)",
+      "unit": "mm",
+      "default": 10
+     },
+     "radius": {
+      "means": "cylinder, sphere: FreeCAD Radius",
+      "unit": "mm",
+      "default": 5
+     },
+     "angle": {
+      "means": "cylinder: the sweep, degrees (Angle), 360 a full one",
+      "unit": "deg",
+      "default": 360
+     },
+     "radius1": {
+      "means": "cone: at z 0; torus: the ring, in XY; ellipsoid: along Z (Radius1)",
+      "unit": "mm"
+     },
+     "radius2": {
+      "means": "cone: at height; torus: the tube; ellipsoid: along X (Radius2)",
+      "unit": "mm"
+     },
+     "radius3": {
+      "means": "ellipsoid: along Y; 0 takes radius2 (Radius3)",
+      "unit": "mm",
+      "default": 0
+     },
+     "polygon": {
+      "means": "prism: the count of sides (FreeCAD Polygon)",
+      "default": 6
+     },
+     "circumradius": {
+      "means": "prism: centre to corner (Circumradius)",
+      "unit": "mm",
+      "default": 5
+     },
+     "xmin": {
+      "means": "wedge: FreeCAD's Xmin … Z2max. The front face xmin…xmax by zmin…zmax is at ymin; the rear face x2min…x2max by z2min…z2max is at ymax",
+      "unit": "mm",
+      "default": 0
+     },
+     "ymin": {
+      "means": "wedge: FreeCAD's Xmin … Z2max. The front face xmin…xmax by zmin…zmax is at ymin; the rear face x2min…x2max by z2min…z2max is at ymax",
+      "unit": "mm",
+      "default": 0
+     },
+     "zmin": {
+      "means": "wedge: FreeCAD's Xmin … Z2max. The front face xmin…xmax by zmin…zmax is at ymin; the rear face x2min…x2max by z2min…z2max is at ymax",
+      "unit": "mm",
+      "default": 0
+     },
+     "x2min": {
+      "means": "wedge: FreeCAD's Xmin … Z2max. The front face xmin…xmax by zmin…zmax is at ymin; the rear face x2min…x2max by z2min…z2max is at ymax",
+      "unit": "mm",
+      "default": 2
+     },
+     "z2min": {
+      "means": "wedge: FreeCAD's Xmin … Z2max. The front face xmin…xmax by zmin…zmax is at ymin; the rear face x2min…x2max by z2min…z2max is at ymax",
+      "unit": "mm",
+      "default": 2
+     },
+     "xmax": {
+      "means": "wedge: FreeCAD's Xmin … Z2max. The front face xmin…xmax by zmin…zmax is at ymin; the rear face x2min…x2max by z2min…z2max is at ymax",
+      "unit": "mm",
+      "default": 10
+     },
+     "ymax": {
+      "means": "wedge: FreeCAD's Xmin … Z2max. The front face xmin…xmax by zmin…zmax is at ymin; the rear face x2min…x2max by z2min…z2max is at ymax",
+      "unit": "mm",
+      "default": 10
+     },
+     "zmax": {
+      "means": "wedge: FreeCAD's Xmin … Z2max. The front face xmin…xmax by zmin…zmax is at ymin; the rear face x2min…x2max by z2min…z2max is at ymax",
+      "unit": "mm",
+      "default": 10
+     },
+     "x2max": {
+      "means": "wedge: FreeCAD's Xmin … Z2max. The front face xmin…xmax by zmin…zmax is at ymin; the rear face x2min…x2max by z2min…z2max is at ymax",
+      "unit": "mm",
+      "default": 8
+     },
+     "z2max": {
+      "means": "wedge: FreeCAD's Xmin … Z2max. The front face xmin…xmax by zmin…zmax is at ymin; the rear face x2min…x2max by z2min…z2max is at ymax",
+      "unit": "mm",
+      "default": 8
      },
      "subtractive": {
       "means": "true cuts it out"
@@ -39837,7 +40271,101 @@
       "means": "when the volume this call started from is not the last answer's: { volumeWas, volumeBefore } (the body was rebuilt in between)",
       "unit": "mm³"
      }
-    }
+    },
+    "links": [
+     {
+      "inputs": [
+       "kind",
+       "length",
+       "width",
+       "height"
+      ],
+      "rel": "with",
+      "line": "kind box takes length, width, height",
+      "when": "kind box"
+     },
+     {
+      "inputs": [
+       "kind",
+       "radius",
+       "height",
+       "angle"
+      ],
+      "rel": "with",
+      "line": "kind cylinder takes radius, height, angle",
+      "when": "kind cylinder"
+     },
+     {
+      "inputs": [
+       "kind",
+       "radius"
+      ],
+      "rel": "with",
+      "line": "kind sphere takes radius",
+      "when": "kind sphere"
+     },
+     {
+      "inputs": [
+       "kind",
+       "radius1",
+       "radius2",
+       "height"
+      ],
+      "rel": "with",
+      "line": "kind cone takes radius1, radius2, height",
+      "when": "kind cone"
+     },
+     {
+      "inputs": [
+       "kind",
+       "radius1",
+       "radius2",
+       "radius3"
+      ],
+      "rel": "with",
+      "line": "kind ellipsoid takes radius1, radius2, radius3",
+      "when": "kind ellipsoid"
+     },
+     {
+      "inputs": [
+       "kind",
+       "radius1",
+       "radius2"
+      ],
+      "rel": "with",
+      "line": "kind torus takes radius1, radius2",
+      "when": "kind torus"
+     },
+     {
+      "inputs": [
+       "kind",
+       "polygon",
+       "circumradius",
+       "height"
+      ],
+      "rel": "with",
+      "line": "kind prism takes polygon, circumradius, height",
+      "when": "kind prism"
+     },
+     {
+      "inputs": [
+       "kind",
+       "xmin",
+       "ymin",
+       "zmin",
+       "x2min",
+       "z2min",
+       "xmax",
+       "ymax",
+       "zmax",
+       "x2max",
+       "z2max"
+      ],
+      "rel": "with",
+      "line": "kind wedge takes xmin, ymin, zmin, x2min, z2min, xmax, ymax, zmax, x2max, z2max",
+      "when": "kind wedge"
+     }
+    ]
    },
    "inputSchema": {
     "type": "object",
@@ -39858,8 +40386,65 @@
        "wedge"
       ]
      },
-     "size": {
-      "type": "object"
+     "length": {
+      "type": "number"
+     },
+     "width": {
+      "type": "number"
+     },
+     "height": {
+      "type": "number"
+     },
+     "radius": {
+      "type": "number"
+     },
+     "angle": {
+      "type": "number"
+     },
+     "radius1": {
+      "type": "number"
+     },
+     "radius2": {
+      "type": "number"
+     },
+     "radius3": {
+      "type": "number"
+     },
+     "polygon": {
+      "type": "integer"
+     },
+     "circumradius": {
+      "type": "number"
+     },
+     "xmin": {
+      "type": "number"
+     },
+     "ymin": {
+      "type": "number"
+     },
+     "zmin": {
+      "type": "number"
+     },
+     "x2min": {
+      "type": "number"
+     },
+     "z2min": {
+      "type": "number"
+     },
+     "xmax": {
+      "type": "number"
+     },
+     "ymax": {
+      "type": "number"
+     },
+     "zmax": {
+      "type": "number"
+     },
+     "x2max": {
+      "type": "number"
+     },
+     "z2max": {
+      "type": "number"
      },
      "subtractive": {
       "type": "boolean"
@@ -39886,18 +40471,54 @@
    "family": "feature_more",
    "runner": "steps",
    "steps": [
-    {"let": {"b": "=body(a.body)", "kind": "=a.kind"}},
-    {"refuse": {"fmt": "kind: one of {', '.join(PRIMS)}."}, "when": "=kind not in PRIMS"},
-    {"let": {"sub": "=bool(a.subtractive)", "before": "=volume(b)"}},
-    {"refuse": {"fmt": "{b.Label} has no solid to cut: an additive pd_primitive or a pd_pad first."}, "code": "invalid_state", "when": "=sub and before <= 0"},
-    {"refuse": {"fmt": "size: {{ … }} — {kind} takes {', '.join(PRIMS[kind][1])}."}, "when": "=a.size is not None and not is_dict(a.size)"},
-    {"let": {"pname, props": "=PRIMS[kind]"}},
-    {"let": {"f": "=new(b, 'PartDesign::' + ('Subtractive' if sub else 'Additive') + pname, a.name or ('Sub' if sub else '') + pname)"}},
-    {"let": {"unknown": "=[k for k in (a.size or {}) if k not in props]"}},
-    {"refuse": {"fmt": "size.{unknown[0]}: {kind} takes {', '.join(props)} (mm; degrees for angle; a count for sides)."}, "when": "=unknown"},
-    {"each": "k, pd", "in": "=props.items()", "steps": [{"let": {"v": "=(a.size or {}).get(k, pd[1])"}}, {"refuse": {"fmt": "size.{k}: a number (mm; degrees for angle; a count for sides)."}, "when": "=not is_num(v)"}, {"do": "=setprop(f, pd[0], int(v) if pd[0] == 'Polygon' else float(v))"}]},
-    {"do": "=attach_origin(b, f, place(a))"},
-    {"set": {"b.Tip": "=f"}, "when": "=b.Tip != f"}
+    {
+     "let": {
+      "b": "=body(a.body)",
+      "kind": "=a.kind"
+     }
+    },
+    {
+     "refuse": {
+      "fmt": "kind: one of {', '.join(PRIMS)}."
+     },
+     "when": "=kind not in PRIMS"
+    },
+    {
+     "let": {
+      "sub": "=bool(a.subtractive)",
+      "before": "=volume(b)"
+     }
+    },
+    {
+     "refuse": {
+      "fmt": "{b.Label} has no solid to cut: an additive pd_primitive or a pd_pad first."
+     },
+     "code": "invalid_state",
+     "when": "=sub and before <= 0"
+    },
+    {
+     "let": {
+      "pname": "=PRIMS[kind][0]",
+      "vals, ng": "=prim_sizes(kind, a, tuple(PRIMS))"
+     }
+    },
+    {
+     "let": {
+      "f": "=new(b, 'PartDesign::' + ('Subtractive' if sub else 'Additive') + pname, a.name or ('Sub' if sub else '') + pname)"
+     }
+    },
+    {
+     "do": "=[setprop(f, p, v) for p, v in vals.items()]"
+    },
+    {
+     "do": "=attach_origin(b, f, place(a))"
+    },
+    {
+     "set": {
+      "b.Tip": "=f"
+     },
+     "when": "=b.Tip != f"
+    }
    ],
    "answer": {
     "via": "settle",
@@ -39906,6 +40527,11 @@
      "=f",
      "pd_primitive",
      "=before"
+    ],
+    "then": [
+     {
+      "do": "=not_given(out, a, ng)"
+     }
     ]
    }
   },

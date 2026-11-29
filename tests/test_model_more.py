@@ -24,12 +24,12 @@ class ModelMore(unittest.TestCase):
         self.assertTrue(err)
 
     def test_2_split(self):
-        self.ok("part_primitive", {"kind": "box", "size": [40, 30, 20], "name": "Brick"})
+        self.ok("part_primitive", {"kind": "box", "length": 40, "width": 30, "height": 20, "name": "Brick"})
         self.ok("part_wire", {"kind": "plane", "length": 80, "width": 80, "at": [-20, -20, 10], "name": "Cutplane"})
         r = self.ok("part_split", {"mode": "slice", "bodies": ["Brick"], "tools": ["Cutplane"], "explode": True})
         self.assertEqual([round(x["volume"]) for x in r["solids"]], [12000, 12000])
-        self.ok("part_primitive", {"kind": "box", "size": [20, 20, 20], "at": [100, 0, 0], "name": "A"})
-        self.ok("part_primitive", {"kind": "box", "size": [20, 20, 20], "at": [110, 10, 0], "name": "B"})
+        self.ok("part_primitive", {"kind": "box", "length": 20, "width": 20, "height": 20, "at": [100, 0, 0], "name": "A"})
+        self.ok("part_primitive", {"kind": "box", "length": 20, "width": 20, "height": 20, "at": [110, 10, 0], "name": "B"})
         self.assertEqual(self.ok("part_split", {"mode": "fragments", "bodies": ["A", "B"]})["pieces"], 3)
 
     def test_3_slices_project_face(self):

@@ -445,9 +445,26 @@ SCHEMAS = {
 }
 
 
+# 29 Nov (owner): the primitives take FreeCAD's property names flat beside kind
+# (agentlink/primsizes.py; rule R5, no alias). The whole schema is the data's.
+FLAT_1129 = ("pd_primitive", "part_primitive")
+
+
+def _data_schema(name):
+    import json
+    import os
+
+    p = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "agentlink", "data", "tools.json")
+    with open(p, encoding="utf-8") as f:
+        return json.load(f)["entries"][name]["inputSchema"]
+
+
 def schema(name, old):
     """The snapshot's inputSchema of a tool with its meant change made."""
     import copy
+
+    if name in FLAT_1129:
+        return _data_schema(name)
 
     if name in FLAT_1127:
         old = _flat()[name]["inputSchema"]

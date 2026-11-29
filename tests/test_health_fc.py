@@ -46,7 +46,7 @@ class Health(Base):
         self.assertIn("Block: valid, closed, 1 solid", h["verdict"])
 
     def test_4_overlapping_parts_are_named_with_the_overlap(self):
-        out = self.ok("part_primitive", {"kind": "box", "size": [10, 10, 10], "at": [15, 5, 5], "name": "Clash"})
+        out = self.ok("part_primitive", {"kind": "box", "length": 10, "width": 10, "height": 10, "at": [15, 5, 5], "name": "Clash"})
         h = out["health"]
         self.assertTrue(h["ok"], h)  # yellow: an overlap may be the next boolean's tool
         # Block is 40 x 20 x 10 about the origin: the box overlaps 5 x 5 x 5
@@ -58,15 +58,15 @@ class Health(Base):
         self.assertNotIn("Block:", out["health"]["verdict"])
 
     def test_4c_an_inside_out_solid_is_red(self):
-        self.ok("part_primitive", {"kind": "box", "size": [4, 4, 4], "at": [200, 0, 0], "name": "Turned"})
+        self.ok("part_primitive", {"kind": "box", "length": 4, "width": 4, "height": 4, "at": [200, 0, 0], "name": "Turned"})
         out = self.ok("part_fix", {"body": "Turned", "op": "reverse"})
         self.assertFalse(out["health"]["ok"], out)
         self.assertIn("inside out", out["health"]["verdict"])
         self.ok("object_delete", {"objects": ["Turned"]})
 
     def test_4d_touching_solids_in_a_compound_are_not_a_self_cut(self):
-        self.ok("part_primitive", {"kind": "box", "size": [4, 4, 4], "at": [300, 0, 0], "name": "Left"})
-        self.ok("part_primitive", {"kind": "box", "size": [4, 4, 4], "at": [304, 0, 0], "name": "Right"})
+        self.ok("part_primitive", {"kind": "box", "length": 4, "width": 4, "height": 4, "at": [300, 0, 0], "name": "Left"})
+        self.ok("part_primitive", {"kind": "box", "length": 4, "width": 4, "height": 4, "at": [304, 0, 0], "name": "Right"})
         out = self.ok("part_compound", {"bodies": ["Left", "Right"], "name": "Pair"})
         h = out["health"]
         self.assertTrue(h["ok"], h)

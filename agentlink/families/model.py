@@ -11,7 +11,7 @@ import Part
 
 from .. import geometry as geo
 from .. import loftmath as lm
-from .. import paths, pointfiles
+from .. import paths, pointfiles, primsizes
 from .. import runners
 from ..protocol import ToolError
 from . import measure as ms
@@ -29,6 +29,12 @@ PRIMS = {
 # Primitives with an axis (their +z) that direction can turn.
 AXIAL = ("cylinder", "cone", "prism", "tube")
 WEDGE = {"xmin": 0, "ymin": 0, "zmin": 0, "x2min": 2, "z2min": 2, "xmax": 10, "ymax": 10, "zmax": 10, "x2max": 8, "z2max": 8}
+
+
+def _not_given(out, a, defaults):
+    from .pd_common import not_given
+
+    return not_given(out, a, defaults)
 
 
 def positive(a, key, default):
@@ -964,7 +970,7 @@ def tools(session):
                "V": V, "placement": FreeCAD.Placement, "rotation": FreeCAD.Rotation, "compound": Part.Compound, "as_shell": Part.Shell,
                "as_solid": Part.Solid, "as_wire": Part.Wire, "sorted_edges": lambda e: Part.__sortEdges__(e),
                # the family's
-               "PRIMS": PRIMS, "AXIAL": AXIAL, "WEDGE": WEDGE, "tube": tube, "status_said": status_said, "boolean": boolean, "fuzzy_retry": fuzzy_retry, "changed": changed,
+               "PRIMS": PRIMS, "AXIAL": AXIAL, "WEDGE": WEDGE, "tube": tube, "prim_sizes": primsizes.sizes, "not_given": lambda *x: _not_given(*x), "status_said": status_said, "boolean": boolean, "fuzzy_retry": fuzzy_retry, "changed": changed,
                "unsound_tool": unsound_tool, "fuse_dropped": fuse_dropped, "scaled_each": scaled_each, "pick_edges": pick_edges, "queried": queried,
                "profile": lambda spec, body=None, what="profile", closed_default=True: profile(s, spec, body, what, closed_default),
                "spec_points": lambda spec, what="profile": spec_points(s, spec, what), "as_face": as_face, "profile_normal": profile_normal,

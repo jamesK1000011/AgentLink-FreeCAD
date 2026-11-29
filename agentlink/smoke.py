@@ -117,7 +117,7 @@ def run():
             return body
 
         call("session_state", {})
-        if call("part_primitive", {"kind": "box", "size": [20, 10, 5], "name": "Smoke"}):
+        if call("part_primitive", {"kind": "box", "length": 20, "width": 10, "height": 5, "name": "Smoke"}):
             b = call("body_check", {"body": "Smoke"})
             if b is not None and (b.get("valid") is False or b.get("solids") != 1):
                 fails.append(f"body_check: the test box reads unsound ({b.get('valid')}, {b.get('solids')} solids)")

@@ -58,7 +58,7 @@ A map of this guide. `guide_read { topic: "feature", section: [...] }` reads the
 
 ## More features
 <!-- later: when using pd_primitive, pd_helix, pd_datum, pd_binder, pd_boolean, pd_loft or pd_pipe -->
-- `pd_primitive { kind: "cylinder", size: { radius, height }, at, rotate }` adds a box, cylinder, sphere, cone, ellipsoid, torus, prism or wedge without a sketch. `at` is a box's corner, a cylinder's or cone's base centre, a sphere's or torus's centre. `subtractive: true` cuts it out instead.
+- `pd_primitive { kind: "cylinder", radius, height, at, rotate }` adds a box, cylinder, sphere, cone, ellipsoid, torus, prism or wedge without a sketch. `at` is a box's corner, a cylinder's or cone's base centre, a sphere's or torus's centre. `subtractive: true` cuts it out instead. The sizes are FreeCAD's property names, flat beside kind: box `length`, `width`, `height`; cylinder `radius`, `height`, `angle`; cone `radius1`, `radius2`, `height`; prism `polygon`, `circumradius`, `height`. part_primitive takes the same names.
 - `pd_helix { sketch, axis, pitch, height }` makes a spring or a coil; `subtractive: true` cuts a thread or a groove. Give two of pitch, height and turns.
 - `pd_datum` makes a line, point or coordinate system: placed from the origin, or `on: { near }` a round edge (its axis or centre), which then follows the model. A datum line serves as an axis by name. `pd_datum_plane` makes a plane to sketch on: give `plane` (XY, XZ, YZ or a datum plane) or `face` (a flat face), not both.
 - `pd_binder { from: "Other body", faces }` brings another body's faces in to sketch on (`sketch_external`). `pd_boolean { op, bodies }` fuses, cuts or keeps the common part of other bodies.

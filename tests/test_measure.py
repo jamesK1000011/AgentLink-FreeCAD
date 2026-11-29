@@ -26,7 +26,7 @@ class Measure(unittest.TestCase):
 
         cls.session = Session(out_dir=tempfile.mkdtemp())
         cls.server = build_server(cls.session, lean=False)
-        cls.call(cls, "part_primitive", {"kind": "box", "size": [10, 20, 30], "name": "Block"})
+        cls.call(cls, "part_primitive", {"kind": "box", "length": 10, "width": 20, "height": 30, "name": "Block"})
         cls.call(cls, "part_primitive", {"kind": "cylinder", "radius": 5, "height": 10, "at": [30, 0, 0], "name": "Rod"})
 
     def call(self, name, args=None, ok=True):
@@ -81,7 +81,7 @@ class Measure(unittest.TestCase):
         c = self.call("clearance", {"a": "Block", "b": "Rod"})
         self.assertEqual(c["state"], "clear")
         self.assertAlmostEqual(c["distance"], 15, delta=1e-6)
-        self.call("part_primitive", {"kind": "box", "size": [4, 4, 4], "at": [8, 8, 8], "name": "Overlap"})
+        self.call("part_primitive", {"kind": "box", "length": 4, "width": 4, "height": 4, "at": [8, 8, 8], "name": "Overlap"})
         c2 = self.call("clearance", {"a": "Block", "b": "Overlap"})
         self.assertEqual(c2["state"], "interference")
         self.assertAlmostEqual(c2["interference"], 2 * 4 * 4, delta=1e-3)
@@ -90,7 +90,7 @@ class Measure(unittest.TestCase):
         # Hardening: measure_mass reads the density of a custom (or library)
         # material material_set recorded; it used to refuse anything but a
         # stock key, though material_set's note promised it.
-        self.call("part_primitive", {"kind": "box", "size": [10, 10, 10], "at": [100, 0, 0], "name": "Ingot"})
+        self.call("part_primitive", {"kind": "box", "length": 10, "width": 10, "height": 10, "at": [100, 0, 0], "name": "Ingot"})
         m = self.call("material_set", {"bodies": ["Ingot"], "custom": {"name": "Brass X", "density": 8.5}})
         self.assertAlmostEqual(m["mass_g"]["Ingot"], 8.5, delta=1e-6)
         mp = self.call("measure_mass", {"body": "Ingot"})

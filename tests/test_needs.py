@@ -49,7 +49,7 @@ from agentlink.protocol import ToolError  # noqa: E402
 # 25 Nov orientation: + axes, on_words, face_pick_said (sketch readers), axes (sketch_more reader).
 # 27 Nov, facts only: optimalBoundingBox is a read (the exact box), so box_of, stats, body_reading and their users read; + thread_change (a changer).
 # 28 Nov, result records: + face_extent, body_has_solid, con_list (sketch readers); new_result and con_brief are gone.
-PIN = "9df90f0545ea99a92471981816bd27404c75dadcbed59bc8f8e17f770da3ce45"  # 28 Nov: + ray_faces (E18 face_at)
+PIN = "b7d1fd368a9a7bbb830bef5de655b41fff99d6360a8b8c05c9267b2f24962ccb"  # 29 Nov: + prim_sizes (primitives by FreeCAD names)
 # Test drive of 20 Nov: holds, element_centre, joint_gap and short_id read; let_go and gap_set change; bom_row reads the material
 # cards (their cache is set on the first read), so it is no reader by the census any more.
 # Bicycle drive of 20 Nov: coupling_teeth, overlap_words, sweep_rest and split_static read; auto_flip changes (it solves).
@@ -61,7 +61,7 @@ PIN = "9df90f0545ea99a92471981816bd27404c75dadcbed59bc8f8e17f770da3ce45"  # 28 N
 # 21 Nov, bicycle L5 build: + driven_rows (a reader), attach_edge, held_back, pipe_options (changers).
 # 22 Nov, face selectors: + face_pick (a sketch reader).
 # 25 Nov orientation: + axes, on_words, face_pick_said (sketch), axes (sketch_more); up_frame is not a reader (it makes a placement).
-COUNTS = {"readers": 976, "changers": 165, "families": 37}
+COUNTS = {"readers": 978, "changers": 165, "families": 37}
 
 # The stand-in suites whose cases are run: name -> (stand-in, cases, family files).
 SUITES = {
@@ -405,7 +405,8 @@ class Census(unittest.TestCase):
 # 782: sketch_add and sketch_constrain take one shape and one constraint: the refusals for a list that is not a list, or an item that is not an object, are gone (27 Nov).
 # 784: pd_binder refuses a faces list of objects, and a reference that is no face of the object, before it makes the binder (27 Nov).
 # 790: pd_pad and pd_pocket refuse an up_to_face pick that names more than one face (word picks, 29 Nov).
-TOTAL = {"tools": 394, "steps": 381, "leadingRefusals": 790, "noArgument": 38, "blocked": 108, "needsArguments": 198, "complete": 75, "noCheck": 65}
+# 782: the primitives' size checks moved into primsizes.sizes, a reader (29 Nov).
+TOTAL = {"tools": 394, "steps": 381, "leadingRefusals": 782, "noArgument": 38, "blocked": 108, "needsArguments": 198, "complete": 75, "noCheck": 65}
 
 
 class Agreement(unittest.TestCase):

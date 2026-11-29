@@ -150,7 +150,7 @@ class LiveFindings(unittest.TestCase):
 
     # 2. and 3. A mesh file is a mesh unless solid: true; export writes it.
     def _stl(self):
-        self.ok("part_primitive", {"kind": "box", "size": [10, 10, 10], "name": "Cube"})
+        self.ok("part_primitive", {"kind": "box", "length": 10, "width": 10, "height": 10, "name": "Cube"})
         p = self.ok("export", {"objects": "Cube", "format": "stl"})["path"]
         self.ok("object_delete", {"objects": ["Cube"]})
         return p
@@ -176,7 +176,7 @@ class LiveFindings(unittest.TestCase):
     # 4. Placement in FreeCAD's own spelling, any case; unknown keys refused;
     # a set that changed nothing says so.
     def test_placement_spellings(self):
-        self.ok("part_primitive", {"kind": "box", "size": [10, 10, 10], "name": "Block"})
+        self.ok("part_primitive", {"kind": "box", "length": 10, "width": 10, "height": 10, "name": "Block"})
         r = self.ok("object_set", {"object": "Block", "values": {"Placement": {"Base": [1, 2, 3], "Axis": [0, 0, 1], "Angle": 90}}})
         to = r["set"]["Placement"]["to"]
         self.assertEqual(to["at"], [1, 2, 3])
@@ -198,7 +198,7 @@ class LiveFindings(unittest.TestCase):
         import Mesh
         import numpy as np
 
-        self.ok("part_primitive", {"kind": "box", "size": [10, 10, 10], "name": "Small"})
+        self.ok("part_primitive", {"kind": "box", "length": 10, "width": 10, "height": 10, "name": "Small"})
 
         size = [10]
 
@@ -243,8 +243,8 @@ class LiveFindings(unittest.TestCase):
 
         geometry = tools.geo
 
-        self.ok("part_primitive", {"kind": "box", "size": [10, 10, 10], "name": "Kept"})
-        self.ok("part_primitive", {"kind": "box", "size": [10, 10, 10], "at": [50, 0, 0], "name": "Moved"})
+        self.ok("part_primitive", {"kind": "box", "length": 10, "width": 10, "height": 10, "name": "Kept"})
+        self.ok("part_primitive", {"kind": "box", "length": 10, "width": 10, "height": 10, "at": [50, 0, 0], "name": "Moved"})
         calls = []
         real = geometry.stats
 
@@ -283,7 +283,7 @@ class LiveFindings(unittest.TestCase):
         self.assertAlmostEqual(size[0], 30, places=4)
         self.assertAlmostEqual(size[2], 4, places=4)
         self.assertIn("placement", r)
-        self.ok("part_primitive", {"kind": "cone", "radius": 4, "radius2": 1, "height": 12, "direction": [0, -1, 0], "at": [0, 50, 0], "name": "Tip"})
+        self.ok("part_primitive", {"kind": "cone", "radius1": 4, "radius2": 1, "height": 12, "direction": [0, -1, 0], "at": [0, 50, 0], "name": "Tip"})
         tip = [b for b in self.ok("session_state")["bodies"] if b["name"] == "Tip"][0]
         self.assertAlmostEqual(tip["box"][1], 12, places=4)
         self.assertIn("direction", self.no("part_primitive", {"kind": "box", "direction": [1, 0, 0]})["message"])

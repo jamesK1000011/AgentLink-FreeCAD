@@ -118,7 +118,7 @@ class McpContract(Base):
         """Every tool called with nothing, and with a wrong-typed field: a
         refusal or an answer, never an unhandled failure."""
         self.ok("doc_new", {})
-        self.ok("part_primitive", {"kind": "box", "size": [10, 10, 10], "name": "Fz box"})
+        self.ok("part_primitive", {"kind": "box", "length": 10, "width": 10, "height": 10, "name": "Fz box"})
         crashes = []
         for name, t in sorted(self.server.tools.items()):
             if name in SKIP_FUZZ or name.startswith("printer_"):

@@ -21,9 +21,14 @@ def card_is_the_tool(case, name, t, e, old_schema):
     case.assertEqual(t.description, card_text(e), name)
     case.assertEqual(cards.check(name, e.get("card"), e["inputSchema"]), [], name)
     notes = (e["card"].get("inputNotes") or {})
-    old = set(((old_schema or {}).get("properties") or {}))
+    old = set(((old_schema or {}).get("properties") or {})) - RENAMED.get(name, set())
     case.assertEqual(sorted(old - set(notes)), [], f"{name}: inputs with no note in the card")
     limits_kept(case, name, t.schema, old_schema)
+
+
+# Inputs renamed on purpose since the snapshot (rule R5: no alias). 29 Nov: the
+# primitives take FreeCAD's property names, flat beside kind (primsizes.py).
+RENAMED = {"part_primitive": {"size", "sides", "wedge"}, "pd_primitive": {"size"}}
 
 
 # The limits an input's schema holds since 28 Nov ("input limits are in the
@@ -68,5 +73,5 @@ def card_has_every_input(case, name, e, old_schema):
 
     case.assertEqual(cards.check(name, e.get("card"), e["inputSchema"]), [], name)
     notes = e["card"].get("inputNotes") or {}
-    old = set(((old_schema or {}).get("properties") or {}))
+    old = set(((old_schema or {}).get("properties") or {})) - RENAMED.get(name, set())
     case.assertEqual(sorted(old - set(notes)), [], f"{name}: inputs with no note in the card")

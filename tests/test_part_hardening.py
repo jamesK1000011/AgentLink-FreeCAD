@@ -34,10 +34,10 @@ class PartHardening(unittest.TestCase):
 
     def test_1_cone_from_a_point(self):
         # Part::Cone refuses only a radius under 0: the base may be the point.
-        r = self.ok("part_primitive", {"kind": "cone", "radius": 0, "radius2": 4, "height": 6, "name": "H cone"})
+        r = self.ok("part_primitive", {"kind": "cone", "radius1": 0, "radius2": 4, "height": 6, "name": "H cone"})
         self.assertAlmostEqual(r["volume"], math.pi * 16 * 6 / 3, delta=0.05)
-        self.assertIn("cylinder", self.refused("part_primitive", {"kind": "cone", "radius": 3, "radius2": 3, "height": 6}))
-        self.assertIn("ymin", self.refused("part_primitive", {"kind": "wedge", "wedge": {"xmax": -1}}))
+        self.assertIn("cylinder", self.refused("part_primitive", {"kind": "cone", "radius1": 3, "radius2": 3, "height": 6}))
+        self.assertIn("ymin", self.refused("part_primitive", {"kind": "wedge", "xmax": -1}))
 
     def test_2_revolve_and_shell_limits(self):
         prof = {"points": [[5, 0, 0], [10, 0, 0], [10, 0, 10], [5, 0, 10]]}
@@ -45,22 +45,22 @@ class PartHardening(unittest.TestCase):
         self.assertIn("angle", self.refused("part_revolve", {"profile": prof, "angle": 400}))
         half = self.ok("part_revolve", {"profile": prof, "angle": 180, "name": "H half ring"})
         self.assertAlmostEqual(half["volume"], math.pi * (100 - 25) * 10 / 2, delta=0.5)
-        self.ok("part_primitive", {"kind": "box", "size": [20, 20, 20], "at": [100, 0, 0], "name": "H cup"})
+        self.ok("part_primitive", {"kind": "box", "length": 20, "width": 20, "height": 20, "at": [100, 0, 0], "name": "H cup"})
         # At or under twice its tolerance OCC hands the shape back unchanged.
         self.assertIn("thickness", self.refused("part_thickness", {"body": "H cup", "thickness": 0.001, "query": {"normal": "+z"}}))
-        self.ok("part_primitive", {"kind": "box", "size": [5, 5, 5], "at": [200, 0, 0], "name": "H pair"})
+        self.ok("part_primitive", {"kind": "box", "length": 5, "width": 5, "height": 5, "at": [200, 0, 0], "name": "H pair"})
         two = self.ok("part_transform", {"op": "linear", "body": "H pair", "count": 2, "step": [20, 0, 0], "fuse": False})
         self.assertEqual(two["solids"], 2)
         # Part::Thickness: "Source shape is not single solid."
         self.assertIn("part_compound", self.refused("part_thickness", {"body": "H pair", "thickness": 1, "query": {"normal": "+z"}}))
 
     def test_3_slices(self):
-        self.ok("part_primitive", {"kind": "tube", "radius": 10, "radius2": 6, "height": 20, "at": [300, 0, 0], "name": "H tube"})
+        self.ok("part_primitive", {"kind": "tube", "outerRadius": 10, "innerRadius": 6, "height": 20, "at": [300, 0, 0], "name": "H tube"})
         s = self.ok("part_slices", {"body": "H tube", "count": 1})
         self.assertEqual(s["slices"][0]["wires"], 2)
         # The ring, not the two discs added.
         self.assertAlmostEqual(s["slices"][0]["area"], math.pi * (100 - 36), delta=0.05)
-        self.ok("part_primitive", {"kind": "box", "size": [10, 20, 30], "name": "H brick"})
+        self.ok("part_primitive", {"kind": "box", "length": 10, "width": 20, "height": 30, "name": "H brick"})
         s = self.ok("part_slices", {"body": "H brick", "normal": [1, -1, 0], "count": 1})
         # Along (1, -1, 0) / sqrt 2 the box runs from -20 / sqrt 2 to 10 / sqrt 2.
         self.assertAlmostEqual(s["range"][0], -20 / math.sqrt(2), delta=0.002)
@@ -70,7 +70,7 @@ class PartHardening(unittest.TestCase):
     def test_4_attach_and_datums(self):
         import Part
 
-        self.ok("part_primitive", {"kind": "box", "size": [20, 20, 10], "at": [0, 100, 0], "name": "H base"})
+        self.ok("part_primitive", {"kind": "box", "length": 20, "width": 20, "height": 10, "at": [0, 100, 0], "name": "H base"})
         self.ok("part_primitive", {"kind": "cylinder", "radius": 2, "height": 5, "name": "H peg"})
         base = self.obj("H base")
         top = next(i for i, f in enumerate(base.Shape.Faces, 1) if abs(f.CenterOfMass.z - 10) < 1e-6)
@@ -108,11 +108,11 @@ class PartHardening(unittest.TestCase):
         self.assertAlmostEqual(pl["placement"]["at"][2], 10.0, places=3)
 
     def test_5_compound_filters(self):
-        self.ok("part_primitive", {"kind": "box", "size": [5, 5, 5], "at": [0, 300, 0], "name": "F a"})
-        self.ok("part_primitive", {"kind": "box", "size": [5, 5, 5], "at": [20, 300, 0], "name": "F b"})
-        self.ok("part_primitive", {"kind": "box", "size": [5, 5, 5], "at": [40, 300, 0], "name": "F c"})
+        self.ok("part_primitive", {"kind": "box", "length": 5, "width": 5, "height": 5, "at": [0, 300, 0], "name": "F a"})
+        self.ok("part_primitive", {"kind": "box", "length": 5, "width": 5, "height": 5, "at": [20, 300, 0], "name": "F b"})
+        self.ok("part_primitive", {"kind": "box", "length": 5, "width": 5, "height": 5, "at": [40, 300, 0], "name": "F c"})
         self.ok("part_compound", {"bodies": ["F a", "F b", "F c"], "name": "F comp"})
-        self.ok("part_primitive", {"kind": "box", "size": [8, 5, 5], "at": [-4, 300, 0], "name": "F stencil"})
+        self.ok("part_primitive", {"kind": "box", "length": 8, "width": 5, "height": 5, "at": [-4, 300, 0], "name": "F stencil"})
         hit = self.ok("compound_filter", {"compound": "F comp", "keep": "collision-pass", "stencil": "F stencil", "name": "F hit"})
         self.assertEqual(hit["kept"], 1)
         # collision-fail is FreeCAD's collision-pass inverted (no FilterType of that name).
@@ -131,7 +131,7 @@ class PartHardening(unittest.TestCase):
     def test_6_bop_features_in_the_sessions_document(self):
         import FreeCAD
 
-        self.ok("part_primitive", {"kind": "box", "size": [40, 30, 20], "at": [0, 400, 0], "name": "S brick"})
+        self.ok("part_primitive", {"kind": "box", "length": 40, "width": 30, "height": 20, "at": [0, 400, 0], "name": "S brick"})
         self.ok("part_wire", {"kind": "plane", "length": 80, "width": 80, "at": [-20, 380, 10], "name": "S plane"})
         self.ok("part_wire", {"kind": "plane", "length": 10, "width": 10, "at": [5, 405, 10], "name": "S small"})
         # Another document active: BOPTools' own make* would add there.
@@ -152,7 +152,7 @@ class PartHardening(unittest.TestCase):
             FreeCAD.setActiveDocument(self.session.doc.Name)
 
     def test_7_ruled_between_an_edge_and_a_wire(self):
-        self.ok("part_primitive", {"kind": "box", "size": [20, 20, 10], "at": [0, 500, 0], "name": "R box"})
+        self.ok("part_primitive", {"kind": "box", "length": 20, "width": 20, "height": 10, "at": [0, 500, 0], "name": "R box"})
         self.ok("part_wire", {"kind": "line", "from": [0, 500, 30], "to": [20, 505, 30], "name": "R line"})
         r = self.ok("part_ruled", {"a": "R line", "b": "R box.Edge1", "name": "R sheet"})
         self.assertEqual(r["faces"], 1)

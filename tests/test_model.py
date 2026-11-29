@@ -39,7 +39,7 @@ class Model(unittest.TestCase):
         return sorted(b["name"] for b in self.call("session_state")["bodies"])
 
     def test_boolean_query_fillet(self):
-        b = self.call("part_primitive", {"kind": "box", "size": [20, 20, 10], "name": "Plate"})
+        b = self.call("part_primitive", {"kind": "box", "length": 20, "width": 20, "height": 10, "name": "Plate"})
         self.assertAlmostEqual(b["volume"], 4000, delta=0.01)
         self.assertTrue(b["sound"])
         self.call("part_primitive", {"kind": "cylinder", "radius": 3, "height": 20, "at": [10, 10, -5], "name": "Pin"})
@@ -48,7 +48,7 @@ class Model(unittest.TestCase):
         self.assertEqual(c["removed"], ["Pin"])
         self.assertEqual(self.labels(), ["Plate"])
         # Nothing to cut: refused, and nothing changes.
-        self.call("part_primitive", {"kind": "box", "size": [5, 5, 5], "at": [100, 0, 0], "name": "Far"})
+        self.call("part_primitive", {"kind": "box", "length": 5, "width": 5, "height": 5, "at": [100, 0, 0], "name": "Far"})
         e = self.call("part_boolean", {"op": "cut", "body": "Plate", "bodies": ["Far"]}, ok=False)
         self.assertIn("changed nothing", e["error"]["message"])
         self.assertEqual(self.labels(), ["Far", "Plate"])
@@ -73,10 +73,10 @@ class Model(unittest.TestCase):
         self.assertIn(ch["edges"], (5, 6))  # four sides and the hole's rim (one edge or two)
 
     def test_shell_offset_transform(self):
-        self.call("part_primitive", {"kind": "box", "size": [30, 30, 30], "name": "Cup"})
+        self.call("part_primitive", {"kind": "box", "length": 30, "width": 30, "height": 30, "name": "Cup"})
         t = self.call("part_thickness", {"body": "Cup", "thickness": 2, "query": {"normal": "+z"}})
         self.assertAlmostEqual(t["volume"], 27000 - 26 * 26 * 28, delta=1)
-        self.call("part_primitive", {"kind": "box", "size": [10, 10, 10], "at": [50, 0, 0], "name": "Cube"})
+        self.call("part_primitive", {"kind": "box", "length": 10, "width": 10, "height": 10, "at": [50, 0, 0], "name": "Cube"})
         o = self.call("part_offset", {"body": "Cube", "distance": 1})
         self.assertAlmostEqual(o["volume"], 1000 + 600 + 12 * 10 * math.pi / 4 + 4 / 3 * math.pi, delta=1)
         a = self.call("part_transform", {"op": "linear", "body": "Cup", "count": 3, "step": [0, 40, 0]})
@@ -124,7 +124,7 @@ class Model(unittest.TestCase):
         self.assertAlmostEqual(lo["volume"], math.pi * 25 * 10, delta=0.5)
         sw = self.call("part_sweep", {"profile": {"circle": {"center": [0, 40, 0], "radius": 1, "normal": "+x"}}, "path": {"points": [[0, 40, 0], [20, 40, 0]]}, "name": "Rod"})
         self.assertAlmostEqual(sw["volume"], math.pi * 20, delta=0.2)
-        self.call("part_primitive", {"kind": "box", "size": [20, 20, 10], "at": [0, 80, 0], "name": "Block"})
+        self.call("part_primitive", {"kind": "box", "length": 20, "width": 20, "height": 10, "at": [0, 80, 0], "name": "Block"})
         q = self.call("shape_query", {"body": "Block", "normal": "+z"})
         boss = self.call("part_extrude", {"profile": "Block." + q["items"][0]["ref"], "length": 5, "into": "Block"})
         self.assertAlmostEqual(boss["volume"], 6000, delta=0.01)

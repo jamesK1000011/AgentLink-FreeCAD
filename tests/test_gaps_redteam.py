@@ -98,10 +98,10 @@ class GapsRedTeam(unittest.TestCase):
     # M1 ----------------------------------------------------------------------
     def test_m1_reorder_after_tip_keeps_feature(self):
         self.ok("pd_body_new", {"name": "M1 body"})
-        self.ok("pd_primitive", {"body": "M1 body", "kind": "box", "size": {"length": 40, "width": 30, "height": 10}})
-        self.ok("pd_primitive", {"body": "M1 body", "kind": "cylinder", "size": {"radius": 3, "height": 20}, "at": [10, 10, -5], "subtractive": True, "name": "M1 bore"})
+        self.ok("pd_primitive", {"body": "M1 body", "kind": "box", "length": 40, "width": 30, "height": 10})
+        self.ok("pd_primitive", {"body": "M1 body", "kind": "cylinder", "radius": 3, "height": 20, "at": [10, 10, -5], "subtractive": True, "name": "M1 bore"})
         v0 = self.obj("M1 body").Shape.Volume
-        self.ok("pd_primitive", {"body": "M1 body", "kind": "box", "size": {"length": 5, "width": 5, "height": 5}, "at": [40, 0, 0], "name": "M1 tab"})
+        self.ok("pd_primitive", {"body": "M1 body", "kind": "box", "length": 5, "width": 5, "height": 5, "at": [40, 0, 0], "name": "M1 tab"})
         v1 = self.obj("M1 body").Shape.Volume
         self.assertGreater(v1, v0)
         err, out = self.call("pd_reorder", {"feature": "M1 bore", "after": "M1 tab"})
@@ -112,7 +112,7 @@ class GapsRedTeam(unittest.TestCase):
     def test_m1_move_feature_refuses_broken(self):
         self.ok("pd_body_new", {"name": "M1 src"})
         self.ok("pd_primitive", {"body": "M1 src", "kind": "box"})
-        self.ok("pd_primitive", {"body": "M1 src", "kind": "cylinder", "size": {"radius": 2, "height": 20}, "at": [5, 5, -5], "subtractive": True, "name": "M1 hole"})
+        self.ok("pd_primitive", {"body": "M1 src", "kind": "cylinder", "radius": 2, "height": 20, "at": [5, 5, -5], "subtractive": True, "name": "M1 hole"})
         self.ok("pd_body_new", {"name": "M1 empty"})
         err, out = self.call("pd_move_feature", {"feature": "M1 hole", "to": "M1 empty"})
         self.assertTrue(err or "broken" not in out, f"committed a broken body: {out}")
@@ -176,7 +176,7 @@ class GapsRedTeam(unittest.TestCase):
     # Bodies stay Bodies -------------------------------------------------------
     def test_pd_body_survives_fix_and_refine(self):
         self.ok("pd_body_new", {"name": "PB body"})
-        self.ok("pd_primitive", {"body": "PB body", "kind": "box", "size": {"length": 10, "width": 10, "height": 10}})
+        self.ok("pd_primitive", {"body": "PB body", "kind": "box", "length": 10, "width": 10, "height": 10})
         r = self.ok("part_refine", {"body": "PB body"})
         self.assertEqual(self.obj("PB body").TypeId, "PartDesign::Body")
         self.assertEqual(r["body"], "PB body")

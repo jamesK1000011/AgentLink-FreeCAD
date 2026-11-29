@@ -57,8 +57,10 @@ class Cards(unittest.TestCase):
             self.assertIn({"put": {"axisWorld": "=rev_axis(f)"}}, DATA[n]["answer"]["then"])
 
     def test_primitive_sizes_name_their_axis(self):
-        forms = DATA["pd_primitive"]["card"]["inputNotes"]["size"]["forms"]
-        self.assertIn("box: length (X), width (Y), height (Z)", forms)
+        notes = DATA["pd_primitive"]["card"]["inputNotes"]
+        self.assertIn("along X", notes["length"]["means"])
+        self.assertIn("along Y", notes["width"]["means"])
+        self.assertIn("along Z", notes["height"]["means"])
 
 
 if __name__ == "__main__":

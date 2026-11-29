@@ -21,7 +21,7 @@ class Changing:
 class Hubfix2(Base):
     def test_1_a_call_that_changes_nothing_is_no_undo_step(self):
         s, d = self.session, self.session.doc
-        self.ok("part_primitive", {"kind": "box", "size": [10, 10, 10], "name": "Kept"})
+        self.ok("part_primitive", {"kind": "box", "length": 10, "width": 10, "height": 10, "name": "Kept"})
         u, names, tx = d.UndoCount, list(d.UndoNames), s.tx
         s.execute(Changing("changes_nothing"), lambda: None)
         self.assertEqual((d.UndoCount, list(d.UndoNames), s.tx), (u, names, tx))
@@ -70,7 +70,7 @@ class Hubfix2(Base):
             self.assertEqual(d.UndoCount, u + 1)
 
     def test_4_every_changing_call_carries_a_health(self):
-        out = self.ok("part_primitive", {"kind": "box", "size": [5, 5, 5], "name": "Second"})
+        out = self.ok("part_primitive", {"kind": "box", "length": 5, "width": 5, "height": 5, "name": "Second"})
         self.assertIn("health", out)
         from agentlink import health
 

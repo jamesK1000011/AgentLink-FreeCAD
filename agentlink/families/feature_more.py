@@ -8,7 +8,7 @@
 
 import FreeCAD
 
-from .. import runners
+from .. import primsizes, runners
 from . import pd_common as pc
 from . import picks
 
@@ -24,16 +24,10 @@ INFO = ("PartDesign features (pad, pocket, revolve, hole, fillet, chamfer, draft
 
 V = FreeCAD.Vector
 PRIMS = {
-    # kind: (FreeCAD name, {argument: (property, default)})
-    "box": ("Box", {"length": ("Length", 10), "width": ("Width", 10), "height": ("Height", 10)}),
-    "cylinder": ("Cylinder", {"radius": ("Radius", 5), "height": ("Height", 10), "angle": ("Angle", 360)}),
-    "sphere": ("Sphere", {"radius": ("Radius", 5)}),
-    "cone": ("Cone", {"radius1": ("Radius1", 5), "radius2": ("Radius2", 0), "height": ("Height", 10)}),
-    "ellipsoid": ("Ellipsoid", {"radius1": ("Radius1", 6), "radius2": ("Radius2", 4), "radius3": ("Radius3", 0)}),
-    "torus": ("Torus", {"radius1": ("Radius1", 10), "radius2": ("Radius2", 2)}),
-    "prism": ("Prism", {"sides": ("Polygon", 6), "circumradius": ("Circumradius", 5), "height": ("Height", 10)}),
-    "wedge": ("Wedge", {"xmin": ("Xmin", 0), "xmax": ("Xmax", 10), "ymin": ("Ymin", 0), "ymax": ("Ymax", 10), "zmin": ("Zmin", 0), "zmax": ("Zmax", 10),
-                        "x2min": ("X2min", 2), "x2max": ("X2max", 8), "z2min": ("Z2min", 2), "z2max": ("Z2max", 8)}),
+    # kind: (FreeCAD name, {input: (property, default)}): the sizes are primsizes.py's, one table with part_primitive.
+    k: (name, primsizes.SIZES[k])
+    for k, name in (("box", "Box"), ("cylinder", "Cylinder"), ("sphere", "Sphere"), ("cone", "Cone"), ("ellipsoid", "Ellipsoid"),
+                    ("torus", "Torus"), ("prism", "Prism"), ("wedge", "Wedge"))
 }
 
 
@@ -183,5 +177,5 @@ def tools(session):
                "find_edges": lambda *x: pc.find_edges(*x), "find_face": lambda *x: pc.find_face(*x), "ref_shape": pc.ref_shape, "ref_names": pc.ref_names,
                "plane_ref": lambda *x: pc.plane_ref(*x), "axis_ref": lambda *x: pc.axis_ref(*x), "support_prop": pc.support_prop,
                # the family's
-               "PRIMS": PRIMS, "place": placement, "gear_profile": lambda b, a, kind, teeth, m: gear_profile(doc(), b, a, kind, teeth, m)}
+               "PRIMS": PRIMS, "prim_sizes": primsizes.sizes, "place": placement, "gear_profile": lambda b, a, kind, teeth, m: gear_profile(doc(), b, a, kind, teeth, m)}
     return runners.tools(GROUP, s, helpers, family="feature_more")

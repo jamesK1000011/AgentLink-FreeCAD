@@ -19,7 +19,7 @@ class MeshObj(unittest.TestCase):
     def setUpClass(cls):
         cls.session, srv = server()
         cls.call = staticmethod(caller(srv))
-        cls.call("part_primitive", {"kind": "box", "size": [40, 30, 20], "name": "Brick"})
+        cls.call("part_primitive", {"kind": "box", "length": 40, "width": 30, "height": 20, "name": "Brick"})
         cls.call("part_primitive", {"kind": "sphere", "radius": 12, "at": [40, 15, 20], "name": "Ball"})
 
     def ok(self, n, a=None):
@@ -126,7 +126,7 @@ class MeshHardening(unittest.TestCase):
         cls.call = staticmethod(caller(srv))
         FreeCAD.newDocument("MeshHardening")
         cls.session.switch(FreeCAD.ActiveDocument)
-        cls.call("part_primitive", {"kind": "box", "size": [10, 10, 10], "name": "Cube"})
+        cls.call("part_primitive", {"kind": "box", "length": 10, "width": 10, "height": 10, "name": "Cube"})
         cls.call("part_primitive", {"kind": "sphere", "radius": 10, "at": [50, 0, 0], "name": "Globe"})
 
     def ok(self, n, a=None):
@@ -172,7 +172,7 @@ class MeshHardening(unittest.TestCase):
     def test_3_placed_meshes(self):
         import FreeCAD
 
-        self.ok("meshobj_primitive", {"kind": "box", "size": [10, 10, 10], "name": "Placed"})
+        self.ok("meshobj_primitive", {"kind": "box", "length": 10, "width": 10, "height": 10, "name": "Placed"})
         o = self.obj("Placed")
         o.Placement = FreeCAD.Placement(FreeCAD.Vector(100, 0, 0), FreeCAD.Rotation())
         self.session.doc.recompute()
@@ -198,7 +198,7 @@ class MeshHardening(unittest.TestCase):
         self.assertIn("mirror", self.refused("meshobj_transform", {"mesh": "Placed", "mirror": "w"}))
 
     def test_4_primitives(self):
-        t = self.ok("meshobj_primitive", {"kind": "torus", "radius": 10, "radius2": 2, "at": [50, 100, 0], "name": "Ring"})
+        t = self.ok("meshobj_primitive", {"kind": "torus", "radius1": 10, "radius2": 2, "at": [50, 100, 0], "name": "Ring"})
         c = self.obj("Ring").Mesh.BoundBox.Center
         # FreeCAD's builder stands the ring off the origin by its radius along its axis.
         for got, want in zip((c.x, c.y, c.z), (50, 100, 0)):
@@ -212,7 +212,7 @@ class MeshHardening(unittest.TestCase):
         self.assertIn("radius", self.refused("meshobj_primitive", {"kind": "sphere", "radius": 0}))
 
     def test_5_sections_and_segments(self):
-        self.ok("meshobj_primitive", {"kind": "box", "size": [10, 10, 10], "at": [0, 20, 0], "name": "Off"})
+        self.ok("meshobj_primitive", {"kind": "box", "length": 10, "width": 10, "height": 10, "at": [0, 20, 0], "name": "Off"})
         # Along [1, -1, 0] the box reaches from -21.21 to -7.07: two slices at
         # thirds of that (they were both at the middle: the reach was read off two corners).
         s = self.ok("meshobj_sections", {"mesh": "Off", "normal": [1, -1, 0], "count": 2})
@@ -262,7 +262,7 @@ class MeshHardening(unittest.TestCase):
     def test_8_live_run_findings(self):
         # Trim counts what went, not the triangle count's difference: a cube cut in
         # half has 14 triangles where it had 12 (the reply said removed -2).
-        self.ok("meshobj_primitive", {"kind": "box", "size": [10, 10, 10], "at": [200, 0, 0], "name": "L cube"})
+        self.ok("meshobj_primitive", {"kind": "box", "length": 10, "width": 10, "height": 10, "at": [200, 0, 0], "name": "L cube"})
         p = self.ok("meshobj_trim", {"mesh": "L cube", "at": [0, 0, 5], "normal": [0, 0, 1], "preview": True})
         self.assertEqual((p["wouldRemove"], p["wouldCut"]), (2, 8))
         t = self.ok("meshobj_trim", {"mesh": "L cube", "at": [0, 0, 5], "normal": [0, 0, 1], "copy": True, "name": "L half"})

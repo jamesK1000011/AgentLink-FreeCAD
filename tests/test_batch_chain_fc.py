@@ -22,7 +22,7 @@ class BatchChain(unittest.TestCase):
         return out
 
     def box(self, name):
-        return {"tool": "part_primitive", "kind": "box", "size": [5, 6, 7], "name": name}
+        return {"tool": "part_primitive", "kind": "box", "length": 5, "width": 6, "height": 7, "name": name}
 
     def test_a_calls_answer_to_a_file_and_back(self):
         b = self.ok("batch", {"calls": [

@@ -155,7 +155,7 @@ class OnFreeCAD(unittest.TestCase):
         self.call("doc_new", {"name": "EffA"})
 
     def box(self, name):
-        return {"tool": "part_primitive", "kind": "box", "size": [5, 5, 5], "name": name}
+        return {"tool": "part_primitive", "kind": "box", "length": 5, "width": 5, "height": 5, "name": name}
 
     def test_a_batch_in_a_batch(self):
         err, b = self.call("batch", {"calls": [self.box("A"), {"tool": "batch", "calls": [self.box("B"), self.box("C")]}]})

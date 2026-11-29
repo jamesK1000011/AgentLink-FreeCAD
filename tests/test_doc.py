@@ -37,10 +37,10 @@ class Doc(unittest.TestCase):
 
     def test_close(self):
         a = self.call("doc_new", {"name": "CloseA"})
-        self.call("part_primitive", {"kind": "box", "size": [5, 5, 5], "name": "Box"})
+        self.call("part_primitive", {"kind": "box", "length": 5, "width": 5, "height": 5, "name": "Box"})
         self.call("doc_save", {"path": "close_a.FCStd"})
         b = self.call("doc_new", {"name": "CloseB"})
-        self.call("part_primitive", {"kind": "box", "size": [5, 5, 5], "name": "Box"})
+        self.call("part_primitive", {"kind": "box", "length": 5, "width": 5, "height": 5, "name": "Box"})
         # B never saved and changed: refused, then closed with discard.
         self.call("doc_close", {}, ok=False)
         out = self.call("doc_close", {"discard": True})
@@ -57,7 +57,7 @@ class Doc(unittest.TestCase):
         # the file is written (frozen, a failed input, a holder) is saved all
         # the same, and the document closes without discard.
         n = self.call("doc_new", {"name": "MarkLeft"})
-        self.call("part_primitive", {"kind": "box", "size": [5, 5, 5], "name": "Box"})
+        self.call("part_primitive", {"kind": "box", "length": 5, "width": 5, "height": 5, "name": "Box"})
         d = FreeCAD.getDocument(n["document"])
         box = d.Objects[0]
         box.touch()
@@ -106,7 +106,7 @@ class Doc(unittest.TestCase):
 
     def test_close_says_what_was_lost(self):
         n = self.call("doc_new", {"name": "Lossy"})
-        self.call("part_primitive", {"kind": "box", "size": [5, 5, 5], "name": "Box"})
+        self.call("part_primitive", {"kind": "box", "length": 5, "width": 5, "height": 5, "name": "Box"})
         e = self.call("doc_close", {"documents": [n["document"]]}, ok=False)
         self.assertIn("discard: true", e["error"]["message"])
         self.assertIn(n["document"], FreeCAD.listDocuments())
@@ -116,7 +116,7 @@ class Doc(unittest.TestCase):
     def test_save_as_relabels_and_units(self):
         # FreeCAD's saveAs relabels the document after the file: said in the reply.
         n = self.call("doc_new", {"name": "Before"})
-        self.call("part_primitive", {"kind": "box", "size": [10, 10, 10], "name": "Box"})
+        self.call("part_primitive", {"kind": "box", "length": 10, "width": 10, "height": 10, "name": "Box"})
         s = self.call("doc_save", {"path": "after_name.FCStd"})
         self.assertEqual(s["document"], n["document"])
         self.assertEqual(s["label"], "after_name")
@@ -144,7 +144,7 @@ class Doc(unittest.TestCase):
     def test_objects_and_properties(self):
         n = self.call("doc_new", {"name": "Parts"})
         self.assertEqual(self.session.doc.Name, n["document"])
-        self.call("part_primitive", {"kind": "box", "size": [10, 10, 10], "name": "Box"})
+        self.call("part_primitive", {"kind": "box", "length": 10, "width": 10, "height": 10, "name": "Box"})
         lst = self.call("object_list")
         self.assertEqual([o["label"] for o in lst["objects"]], ["Box"])
         self.assertAlmostEqual(lst["objects"][0]["shape"]["volume"], 1000, delta=1e-6)

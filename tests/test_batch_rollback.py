@@ -17,7 +17,7 @@ class BatchRollback(unittest.TestCase):
         return len(self.call("session_state")[1]["bodies"])
 
     def box(self, name):
-        return {"tool": "part_primitive", "arguments": {"kind": "box", "size": [5, 5, 5], "name": name}}
+        return {"tool": "part_primitive", "arguments": {"kind": "box", "length": 5, "width": 5, "height": 5, "name": name}}
 
     def test_full_undo_stack(self):
         # 22 steps: FreeCAD's 20-step stack is full, so the undo count no

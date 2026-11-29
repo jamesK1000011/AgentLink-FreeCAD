@@ -184,7 +184,7 @@ class LoftLive(unittest.TestCase):
         self.assertLess(out["fit"]["maxDistance"], 1e-4)
 
     def test_batch_from_a_file(self):
-        calls = [{"tool": "part_primitive", "arguments": {"kind": "box", "size": [5, 5, 5], "name": "F1"}},
+        calls = [{"tool": "part_primitive", "arguments": {"kind": "box", "length": 5, "width": 5, "height": 5, "name": "F1"}},
                  {"tool": "part_primitive", "arguments": {"kind": "nope"}}]
         with open(os.path.join(self.session.out_dir, "calls.json"), "w") as f:
             json.dump(calls, f)
@@ -198,7 +198,7 @@ class LoftLive(unittest.TestCase):
 
     def test_batch_file_keeps_its_title(self):
         with open(os.path.join(self.session.out_dir, "titled.json"), "w") as f:
-            json.dump({"title": "Two boxes", "calls": [{"tool": "part_primitive", "arguments": {"kind": "box", "size": [5, 5, 5], "name": "T1"}}]}, f)
+            json.dump({"title": "Two boxes", "calls": [{"tool": "part_primitive", "arguments": {"kind": "box", "length": 5, "width": 5, "height": 5, "name": "T1"}}]}, f)
         out = self.ok("batch", {"file": "titled.json"})
         rec = out.get("record") or out.get("written", {}).get("path")
         with open(rec) as f:

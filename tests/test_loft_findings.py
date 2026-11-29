@@ -78,7 +78,7 @@ class LoftFindings(unittest.TestCase):
         mean = sum(math.pi * (14.0 - 2.0 * math.sin(i)) * (9.0 + i * 0.5) for i in range(5)) / 5
         self.assertAlmostEqual(out["volume"], mean * 80, delta=0.15 * mean * 80)
         # And a fuse with it adds to the body.
-        self.ok("part_primitive", {"kind": "box", "size": [10, 10, 10], "at": [-5, -5, 75], "name": "Cap"})
+        self.ok("part_primitive", {"kind": "box", "length": 10, "width": 10, "height": 10, "at": [-5, -5, 75], "name": "Cap"})
         f = self.ok("part_boolean", {"op": "fuse", "body": "Grip", "bodies": ["Cap"]})
         self.assertGreater(f["volumeChange"], 10)
 
@@ -145,7 +145,7 @@ class LoftFindings(unittest.TestCase):
         import FreeCAD
         import Part
 
-        self.ok("part_primitive", {"kind": "box", "size": [20, 20, 20], "name": "Base"})
+        self.ok("part_primitive", {"kind": "box", "length": 20, "width": 20, "height": 20, "name": "Base"})
         bad = Part.makeBox(10, 10, 10, FreeCAD.Vector(15, 5, 5))
         bad.reverse()
         if bad.Volume <= 0:
@@ -179,7 +179,7 @@ class LoftFindings(unittest.TestCase):
     def test_named_objects_lists_unknown(self):
         from agentlink.families.app import named_objects
 
-        self.ok("part_primitive", {"kind": "box", "size": [5, 5, 5], "name": "Guard"})
+        self.ok("part_primitive", {"kind": "box", "length": 5, "width": 5, "height": 5, "name": "Guard"})
         objs, unknown = named_objects(self.session.doc, ["Guard", "Guard window", "Guard"])
         self.assertEqual([o.Label for o in objs], ["Guard"])
         self.assertEqual(unknown, ["Guard window"])

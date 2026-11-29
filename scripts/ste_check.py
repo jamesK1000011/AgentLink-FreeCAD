@@ -67,6 +67,8 @@ WAIVERS = {
     ("part_transform", "shape_query"): "the advice to use shape_query again is gone (s1127e QA, facts only); the card says faces and edges are renumbered",
     ("doc_close", "doc_save"): "the advice 'First use doc_save.' is gone (s1127f QA, facts only); the card says the tool refuses a document changed since its save",
     ("usage_report", "must"): "the advice that notThenAnswered must stay near zero is gone (28 Nov, facts only: the hub gives the meter, not a verdict on it)",
+    ("pd_primitive", "size"): "the input size is gone (29 Nov): the sizes are FreeCAD's property names, flat beside kind (primsizes.py); no alias, rule R5",
+    ("part_primitive", "size"): "the input size is gone (29 Nov): the sizes are FreeCAD's property names, flat beside kind, as pd_primitive; no alias, rule R5",
     ("sheet_table", "configs"): "the input configs is gone (27 Nov): make takes one configuration (config, values), and add makes each next one; no alias, rule R5",
 }
 

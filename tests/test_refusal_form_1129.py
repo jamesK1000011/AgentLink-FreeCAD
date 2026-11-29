@@ -22,20 +22,21 @@ def words(tool, args):
 
 
 class RefusalForm(unittest.TestCase):
-    def test_the_forms_of_the_card_are_named(self):
-        w = words("part_primitive", {"kind": "box", "size": {"x": 1}})
-        self.assertIn("input.size: a list, not an object.", w)
+    def test_means_and_unit_of_the_card_are_named(self):
+        w = words("part_primitive", {"kind": "box", "length": [20, 10, 5]})
         self.assertIn("The form:", w)
+        self.assertIn("box: along X", w)
+        self.assertIn("(mm)", w)
 
     def test_means_and_unit_when_the_card_has_no_forms(self):
         w = words("pd_pad", {"sketch": "S", "length": [6]})
         self.assertIn("The form:", w)
         self.assertIn("(mm)", w)
 
-    def test_a_long_form_is_cut_with_one_mark(self):
-        w = words("pd_primitive", {"kind": "box", "size": [60, 40, 30]})
-        self.assertTrue(w.endswith("…") or w.endswith("."), w)
-        self.assertNotIn("….", w)
+    def test_the_old_size_input_is_unknown(self):
+        for tool in ("pd_primitive", "part_primitive"):
+            w = words(tool, {"kind": "box", "size": [20, 10, 5]})
+            self.assertIn("input.size: not a known field", w, tool)
 
 
 if __name__ == "__main__":
