@@ -12759,6 +12759,75 @@
    ],
    "answer": {"via": "settle", "with": ["=b", "=f", "=tool", "=before"], "then": [{"put": {"axisWorld": "=rev_axis(f)"}}, {"put": {"sketchDof": "=sk.DoF"}, "when": "=get(sk, 'DoF')"}, {"do": "=not_given(out, a, {'axis': 'V_Axis', 'angle': 360, 'sides': 'one', 'reversed': False})"}]}
   },
+  "face_at": {
+   "group": "feature",
+   "card": {
+    "does": "Read the faces a ray meets on a body's solid: from a world point, along a direction",
+    "inputNotes": {
+     "body": {
+      "means": "the body; may be left out when there is one"
+     },
+     "at": {
+      "means": "the ray's start, a world point [x, y, z]",
+      "unit": "mm"
+     },
+     "toward": {
+      "means": "the ray's direction [x, y, z]"
+     }
+    },
+    "effects": [
+     "It reads only: nothing changes",
+     "Each crossing of the ray with a face is a hit, nearest first, 8 at most"
+    ],
+    "returns": {
+     "hits": {
+      "means": "each crossing: { face, at, distance, normal, normalVector, type }; normal is the face's outward normal there",
+      "unit": "mm"
+     },
+     "hitsLeftOut": {
+      "means": "how many more crossings there are"
+     }
+    }
+   },
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "body": {
+      "type": "string"
+     },
+     "at": {
+      "type": "array",
+      "items": {
+       "type": "number"
+      },
+      "minItems": 3,
+      "maxItems": 3
+     },
+     "toward": {
+      "type": "array",
+      "items": {
+       "type": "number"
+      },
+      "minItems": 3,
+      "maxItems": 3
+     }
+    },
+    "required": [
+     "at",
+     "toward"
+    ],
+    "additionalProperties": false
+   },
+   "changes": false,
+   "source": "Agent Link",
+   "date": "2026-11-28",
+   "runner": "steps",
+   "steps": [
+    {"let": {"b": "=body(a.body)"}},
+    {"let": {"st": "=ray_faces(b, a.at, a.toward)"}}
+   ],
+   "answer": {"fields": {"...": "=st"}}
+  },
   "pd_hole": {
    "group": "feature",
    "card": {

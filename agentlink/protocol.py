@@ -979,8 +979,52 @@ def check_input(schema, args, tool=None):
         spec = props.get(k)
         if isinstance(spec, dict) and v is not None:
             number_goes(k, spec, v, props, args)
+            q = quantity_in(spec, v, tool, k)
+            if q is not None:
+                read_as.append({"given": f"input.{k}: {v}", "as": q[0], "unit": q[1]})
+                v = args[k] = q[0]
             args[k] = _typed(f"input.{k}", spec, v, tool, k)
     return read_as
+
+
+def quantity_in(spec, v, tool, key):
+    """A number field given text that is not a plain number, read by
+    FreeCAD's own quantity parser (FreeCAD.Units.Quantity: "0.25 in",
+    "2*15 mm", "3/4 in") into the field's unit from its card (mm, deg …):
+    (value, unit). None when the field is not a number with a card unit,
+    the text is a plain number, or FreeCAD is not here; refused when
+    FreeCAD reads it in another kind of unit (ranking 27/35, 28 Nov)."""
+    if spec.get("type") != "number" or not isinstance(v, str) or not tool or not key:
+        return None
+    text = v.strip()
+    try:
+        float(text)
+        return None
+    except ValueError:
+        pass
+    from . import cards
+
+    unit = cards.input_unit(tool, key)
+    if unit not in ("mm", "deg", "mm²", "mm³", "s", "kg", "N", "MPa"):
+        return None
+    try:
+        import FreeCAD
+    except ImportError:
+        return None
+    to = {"mm²": "mm^2", "mm³": "mm^3"}.get(unit, unit)
+    try:
+        qv = FreeCAD.Units.Quantity(text)
+    except Exception as e:  # noqa: BLE001 - FreeCAD's own words
+        raise ToolError("invalid_input", f"input.{key}: a number in {unit}, or a quantity FreeCAD reads (\"0.25 in\", \"2*15 mm\") — "
+                                         f"FreeCAD could not read {text!r}: {e}.")
+    try:
+        if qv.Unit == FreeCAD.Units.Unit():  # a plain number with arithmetic: in the field's unit
+            got = float(qv.Value)
+        else:
+            got = float(qv.getValueAs(to))
+    except Exception:  # noqa: BLE001 - another kind of unit
+        raise ToolError("invalid_input", f"input.{key}: in {unit} — FreeCAD reads {text!r} as {qv.UserString}, another kind of unit.")
+    return round(got, 9) + 0.0, unit
 
 
 # A word field given a number that belongs in a number field of the same

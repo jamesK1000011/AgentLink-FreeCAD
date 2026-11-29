@@ -798,6 +798,46 @@ def _mark_of(shape, descs, of, body=None, names=()):
     return facesel.with_owner(descs, owned, of)
 
 
+RAY_HITS = 8
+
+
+def ray_faces(body, at, toward):
+    """The faces of a body's solid that a ray meets (ranking E18, 28 Nov):
+    from at [x, y, z] along toward [x, y, z], each crossing as { face,
+    at, distance, normal, normalVector, type }, nearest first, RAY_HITS at
+    most. normal is the face's outward normal there as an axis word. Read
+    with FreeCAD's section of each face with the ray's segment."""
+    from .. import orient
+
+    tip, shape = tip_shape(body)
+    p = vec3(at, "at")
+    d = vec3(toward, "toward")
+    if d.Length < 1e-9:
+        raise ToolError("invalid_input", "toward: a direction [x, y, z], not zero.")
+    d = d.normalize()
+    bb = shape.BoundBox
+    reach = (p - bb.Center).Length + bb.DiagonalLength + 1.0
+    seg = Part.Edge(Part.LineSegment(p, p + d * reach))
+    who = tip.Label if re.match(r"^[A-Za-z_][A-Za-z0-9_]*$", str(tip.Label)) else tip.Name
+    hits = []
+    for i, f in enumerate(shape.Faces):
+        try:
+            sec = f.section(seg)
+        except Exception:  # noqa: BLE001 - a face FreeCAD cannot cut: not a crossing
+            continue
+        for v in sec.Vertexes:
+            q = v.Point
+            n = _normal_at(f, q)
+            hits.append({"face": f"{who}.Face{i + 1}", "at": [round(c, 3) + 0.0 for c in (q.x, q.y, q.z)],
+                         "distance": round((q - p).Length, 3) + 0.0,
+                         "normal": orient.axis_word((n.x, n.y, n.z)) if n is not None else None,
+                         "normalVector": [round(c, 4) + 0.0 for c in (n.x, n.y, n.z)] if n is not None else None,
+                         "type": facesel.surface_type(type(f.Surface).__name__)})
+    hits.sort(key=lambda h: h["distance"])
+    return {"body": body.Label, "from": [p.x, p.y, p.z], "toward": [round(c, 4) + 0.0 for c in (d.x, d.y, d.z)],
+            "hits": hits[:RAY_HITS], **({"hitsLeftOut": len(hits) - RAY_HITS} if len(hits) > RAY_HITS else {})}
+
+
 def extrude_direction(feat):
     """A pad's or pocket's FreeCAD Direction as an axis word, and its
     Reversed: { along: "+Z", reversed: false }; a hole's drill direction

@@ -653,6 +653,7 @@
     "placement",
     "plane_ref",
     "profile_sketch",
+    "ray_faces",
     "ref_names",
     "ref_shape",
     "ref_snapshot",

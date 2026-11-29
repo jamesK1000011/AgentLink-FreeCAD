@@ -141,6 +141,7 @@
   "draft_to_sketch": {"workbench": "DraftWorkbench", "commands": ["Draft_Draft2Sketch"], "words": ["2d", "convert"], "source": "FreeCAD 1.1.0 source; Agent Link", "date": "2026-11-16"},
   "export": {"workbench": null, "commands": ["Std_Export"], "words": ["step", "stl", "iges", "brep", "3mf", "obj", "dxf", "svg", "save", "write", "file"], "source": "FreeCAD 1.1.0 source; Agent Link", "date": "2026-11-16"},
   "export_file": {"workbench": null, "commands": ["Std_Export"], "words": ["step", "stl", "save", "write"], "source": "FreeCAD 1.1.0 source; Agent Link", "date": "2026-11-16"},
+  "face_at": {"workbench": null, "commands": [], "words": ["ray", "hit", "point", "normal", "pick", "which", "world"], "source": "FreeCAD 1.1.0 source; Agent Link", "date": "2026-11-16"},
   "fast": {"workbench": null, "commands": [], "words": ["path", "block", "steps", "loop", "chain", "quick", "terse", "many", "calls", "one", "answer"], "source": "FreeCAD 1.1.0 source; Agent Link", "date": "2026-11-22"},
   "fea_buckle": {"workbench": "FemWorkbench", "commands": ["FEM_SolverRun"], "words": ["fem", "stress", "simulation", "strength", "buckling", "stability", "column"], "source": "FreeCAD 1.1.0 source; Agent Link", "date": "2026-11-16"},
   "fea_chart": {"workbench": "FemWorkbench", "commands": [], "words": ["fem", "stress", "simulation", "strength", "histogram", "plot", "graph"], "source": "FreeCAD 1.1.0 source; Agent Link", "date": "2026-11-16"},
