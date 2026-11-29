@@ -101,6 +101,11 @@ def face_edges(tip, q, body):
     "Face3" by its name too), its OuterWire's edges, each by its index in
     the shape: (face name, ["Edge4", ...])."""
     shape = tip.Shape
+    if isinstance(q, str) and "." in q.strip():
+        who = q.strip().split(".")[0]
+        if who not in (tip.Name, tip.Label):
+            raise ToolError("invalid_input", f"face {q!r}: sketch_external takes faces of the body's tip, {tip.Label} — give \"Face6\" "
+                                             f"or {tip.Label}.Face6, a selector, or {{ at, normal }}.")
     if isinstance(q, str) and re.match(r"^(?:[A-Za-z_]\w*\.)?Face[1-9]\d*$", q.strip()):
         k = int(q.strip().split("Face")[-1]) - 1
         if k >= len(shape.Faces):

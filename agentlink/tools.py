@@ -1821,7 +1821,10 @@ def _flatten_batches(calls, depth=0):
                 c = _json.loads(c)
             except ValueError:
                 pass
-        if isinstance(c, dict) and c.get("tool") == "batch":
+        # Only a bare inner batch is opened: one with its own keys (preview,
+        # rollback, stopOnError …) stays whole, for batch's own refusal, so
+        # none of them is dropped without a word (live, 28 Nov: a nested preview ran as kept).
+        if isinstance(c, dict) and c.get("tool") == "batch" and not (set(c) - {"tool", "calls", "title"}):
             inner = c.get("calls") if c.get("path") is None else None
             if isinstance(inner, str):
                 try:

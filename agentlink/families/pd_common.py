@@ -843,7 +843,9 @@ def made_faces(feat):
         if feat.Name not in (d.get("owners") or ()) or d.get("type") != "plane" or not d.get("normal"):
             continue
         n, at = d["normal"], d["at"]
-        rows.append({"face": f"{feat.Label}.Face{i + 1}", "normal": orient.axis_word(tuple(n)),
+        # By its Label as the other answers name it; by its Name when the Label has a space or sign.
+        who = feat.Label if re.match(r"^[A-Za-z_][A-Za-z0-9_]*$", str(feat.Label)) else feat.Name
+        rows.append({"face": f"{who}.Face{i + 1}", "normal": orient.axis_word(tuple(n)),
                      "offset": round(sum(a * b for a, b in zip(n, at)), 3) + 0.0, "area": round(d["area"], 2) + 0.0,
                      "at": [round(c, 3) + 0.0 for c in d["center"]]})
     rows.sort(key=lambda r: -r["area"])
