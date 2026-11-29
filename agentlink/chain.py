@@ -6,7 +6,8 @@ call's answer without that value passing through the conversation:
 
   { "$file": "outline.json" }                      the file's whole contents
   { "$file": "outline.json", "$at": "loops.0.points" }   the part at that path
-  { "$from": 2, "$at": "bodies.0.name" }           from call 2's answer
+  "$2.bodies[1].name"                               from call 2's answer (text, 29 Nov;
+                                                   the old { "$from": 2, "$at": … } is refused)
 
 and a call can keep its own answer out of the reply: { tool, <its inputs>,
 writeTo: "outline.json" } writes the answer to that file and the batch's result
@@ -18,6 +19,7 @@ the caller passes read_file and the path checks (agentlink/paths.py).
 """
 import json
 import os
+import re
 
 # The most that one reference may bring in (the file's size, or the length of
 # the answer it is taken from, as JSON).
@@ -35,8 +37,35 @@ class Miss(Exception):
         self.code, self.message = code, message
 
 
+# A reference to an earlier call's answer as text (owner, 29 Nov: flat, no
+# object inside a step): "$2" the whole answer of call 2, "$2.made.faces"
+# a part, "$0.made.faces[1].name" with a list place counted from 1.
+TEXT_REF = re.compile(r"^\$(\d+)((?:\.[A-Za-z_][A-Za-z0-9_]*|\[\d+\])*)$")
+TEXT_FORM = '"$2.made.faces" (call 2\'s answer, calls counted from 0; a list place is [1], counting from 1)'
+
+
+def is_text_ref(v):
+    return isinstance(v, str) and bool(TEXT_REF.match(v.strip()))
+
+
+def text_path(path, where):
+    """A text reference's path ("made.faces[1].name") as at()'s dotted path
+    ("made.faces.0.name"): [k] counts from 1. A bare number between dots is
+    refused (the place is [1])."""
+    out = []
+    for m in re.finditer(r"\.([A-Za-z_][A-Za-z0-9_]*)|\[(\d+)\]", path or ""):
+        if m.group(1) is not None:
+            out.append(m.group(1))
+        else:
+            k = int(m.group(2))
+            if k < 1:
+                raise Miss("invalid_input", f"{where}: a list place counts from 1, so [1] is the first — not [{k}].")
+            out.append(str(k - 1))
+    return ".".join(out)
+
+
 def is_ref(v):
-    return isinstance(v, dict) and (FILE in v or FROM in v)
+    return (isinstance(v, dict) and (FILE in v or FROM in v)) or is_text_ref(v)
 
 
 def has_refs(v):
@@ -144,6 +173,15 @@ def resolve(value, read_file, answers, index, first=0):
     JSON file's contents or raises Miss; answers: { call index: { ok, tool,
     answer | error, size } }; index: this call's; first: the index this part
     of the batch began at."""
+    if isinstance(value, str) and re.match(r"^\$\d", value.strip()) and not is_text_ref(value):
+        raise Miss("invalid_input", f"{value!r} is not a reference: {TEXT_FORM}. Keys after dots, list places in brackets.")
+    if is_text_ref(value):
+        m = TEXT_REF.match(value.strip())
+        return _from_call({FROM: int(m.group(1)), AT: text_path(m.group(2), value)}, answers, index, first)
+    if isinstance(value, dict) and FROM in value:
+        # The object form is gone (owner, 29 Nov: flat; the text form says the same).
+        n = value.get(FROM)
+        raise Miss("invalid_input", f"{{ \"{FROM}\": {json.dumps(n)}, \"{AT}\": … }} is the old form. Write the text form where the value goes: {TEXT_FORM}.")
     if is_ref(value):
         if FILE in value and FROM in value:
             raise Miss("invalid_input", f"{FILE} or {FROM}, not both in one reference.")

@@ -1821,7 +1821,13 @@ ALIASES = {"export_file": "export"}
 
 
 def _shift_from(v, to):
-    """A call's arguments with every { "$from": n } put at to(n)."""
+    """A call's arguments with every reference to call n ("$n.path", and the
+    old { "$from": n }) put at to(n)."""
+    if isinstance(v, str):
+        from . import chain as _ch
+
+        m = _ch.TEXT_REF.match(v.strip()) if _ch.is_text_ref(v) else None
+        return f"${to(int(m.group(1)))}{m.group(2)}" if m else v
     if isinstance(v, dict):
         out = {k: _shift_from(x, to) for k, x in v.items()}
         if isinstance(out.get("$from"), int) and not isinstance(out.get("$from"), bool):
@@ -3576,8 +3582,8 @@ def build_server(session, name="freecad-agentlink", version="1.0.0", lean=None):
              obj({"job": {"type": "string"}, "arguments": {"type": "object"}, "wait": {"type": "boolean"}}, ["job"]), job_start),
         Tool("batch", "Run many calls in one request, and get a full answer for each call. The calls run one at a time, in order: a call sees what the calls before it made. "
                       "A call is a step: the tool's name in tool, and its inputs beside it. Example: { \"tool\": \"pd_pad\", \"sketch\": \"Sketch\", \"length\": 6 }. "
-                      "calls: [step, step]. For one call, use run. For many calls with one short answer, use fast. The answer ends with now: the names in each body as they are, by label. Example: \"now\": { \"Body\": [\"Sketch→Pad\"] }. A refusal has a kind: fixable, retry or stop. fixable: the message names what to change. retry: the error's words name a busy, locked or timed-out state. each: { \"x\": [15, 45] } on a step runs it once for each value, in order. \"$x\" in the inputs is the value, also inside a list; \"$x.area\" is the part of the value at that path. "
-                      "The list can be an earlier call's: { \"$from\": 0, \"$at\": \"made.faces\" }. A loop is one step. done, refused, notRun and $from give it one number. "
+                      "calls: [step, step]. For one call, use run. For many calls with one short answer, use fast. The answer ends with now: the names in each body as they are, by label. Example: \"now\": { \"Body\": [\"Sketch→Pad\"] }. A refusal has a kind: fixable, retry or stop. fixable: the message names what to change. retry: the error's words name a busy, locked or timed-out state. each: [15, 45] on a step runs it once for each value, in order. \"$each\" in the inputs is the value, also inside a list; \"$each.area\" is the part of the value at that key. "
+                      "The list can be an earlier call's: \"$0.made.faces\". \"$2.bodies[1].name\" in any input is a value from call 2's answer (calls from 0; a list place is [1], from 1). A loop is one step: done, refused and notRun give it one number. "
                       "Its answer is one table: rows [{ pass, value, <its answer> }]. what narrows each row. The old forms (arguments, as, when, let, try, choose, do) are refused. "
                       "Or path: a .json file that holds that list, or { calls, rollback "
                       "}. The file is read on this side: a long run of calls stays out of the conversation. A relative path is in the session's folder; files are read where "
@@ -3613,9 +3619,9 @@ def build_server(session, name="freecad-agentlink", version="1.0.0", lean=None):
                       "here is only { written: { path, bytes }, keys (an object's) or length (a list's), and health when it had fields }. A refused call writes nothing, "
                       "and a rollback leaves the files. (2) Anywhere in the inputs of a call, { \"$file\": \"outline.json\" } becomes the contents of that JSON file. { "
                       "\"$file\": \"outline.json\", \"$at\": \"loops.0.points\" } becomes the part at that dotted path of keys and list indices (from 0; -1 is the last). The file is "
-                      "read as the call starts, so an earlier call of this batch can write it. It is read where tools can read. (3) { \"$from\": 2, \"$at\": \"bodies.0.name\" } "
-                      "takes the same from the answer of call 2 of this batch. Calls count from 0 through the whole list, as start and next count. Only an earlier call that "
-                      "ran in this part of the batch; across parts, use writeTo and $file. A reference stands alone as the value ($file or $from, with $at). A reference that "
+                      "read as the call starts, so an earlier call of this batch can write it. It is read where tools can read. (3) \"$2.bodies[1].name\" "
+                      "takes the same from the answer of call 2 of this batch (a list place is [1], counting from 1). Calls count from 0 through the whole list, as start and next count. Only an earlier call that "
+                      "ran in this part of the batch; across parts, use writeTo and $file. A reference stands alone as the value ({ $file, $at }, or the text \"$2.path\"). A reference that "
                       "cannot be followed (no file, no key, no index, a refused call) refuses that call. It tells what is there: the keys or the length at the deepest level "
                       "reached. That counts as a refusal for the stop and for rollback. A file or answer of more than 20 MB is refused. The inputs are checked after the "
                       "references are filled in. build: \"end\" recomputes once for a run of changes, not after each. The run is consecutive calls of sketch_add, "

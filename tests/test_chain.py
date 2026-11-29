@@ -68,36 +68,36 @@ class Resolve(unittest.TestCase):
         return C.resolve(v, self.read, self.answers, index, first)
 
     def test_anywhere_inside(self):
-        args = {"name": {"$from": 0, "$at": "bodies.0.name"}, "items": [{"points": {"$file": "a.json", "$at": "loops.0.points"}}, 3], "whole": {"$file": "a.json"}, "plain": {"a": 1}}
+        args = {"name": "$0.bodies[1].name", "items": [{"points": {"$file": "a.json", "$at": "loops.0.points"}}, 3], "whole": {"$file": "a.json"}, "plain": {"a": 1}}
         got = self.r(args)
         self.assertEqual(got["name"], "Lid")
         self.assertEqual(got["items"][0]["points"], [[0, 0], [10, 0], [10, 5]])
         self.assertEqual(got["whole"], ANSWER)
         self.assertEqual(got["plain"], {"a": 1})
         # The arguments given are left as they were (a batch run again reads again).
-        self.assertEqual(args["name"], {"$from": 0, "$at": "bodies.0.name"})
+        self.assertEqual(args["name"], "$0.bodies[1].name")
         self.assertTrue(C.has_refs(args))
         self.assertFalse(C.has_refs({"a": [1, {"b": "$file"}]}))
 
     def test_only_an_earlier_call(self):
         for n in (2, 5):
             with self.assertRaises(C.Miss) as e:
-                self.r({"$from": n}, index=2)
+                self.r(f"${n}", index=2)
             self.assertIn("not before this call", e.exception.message)
-        for n in (-1, "0", True, 1.5):
+        for bad in ("$0.bodies.0", "$0.bodies[0]", {"$from": 0}):
             with self.assertRaises(C.Miss) as e:
-                self.r({"$from": n})
-            self.assertEqual(e.exception.code, "invalid_input")
+                self.r(bad)
+            self.assertEqual(e.exception.code, "invalid_input", bad)
 
     def test_a_refused_call_has_no_answer(self):
         with self.assertRaises(C.Miss) as e:
-            self.r({"$from": 1})
+            self.r("$1")
         self.assertIn("was refused", e.exception.message)
         self.assertIn("no sketch", e.exception.message)
 
     def test_a_call_of_an_earlier_part(self):
         with self.assertRaises(C.Miss) as e:
-            C.resolve({"$from": 3}, self.read, {}, 12, 10)
+            C.resolve("$3", self.read, {}, 12, 10)
         self.assertIn("earlier part", e.exception.message)
         self.assertIn("$file", e.exception.message)
 
@@ -112,7 +112,7 @@ class Resolve(unittest.TestCase):
     def test_too_large_an_answer(self):
         self.answers[0]["size"] = C.MAX_BYTES + 1
         with self.assertRaises(C.Miss) as e:
-            self.r({"$from": 0})
+            self.r("$0")
         self.assertIn("20 MB", e.exception.message)
 
     def test_a_missing_file_refuses(self):

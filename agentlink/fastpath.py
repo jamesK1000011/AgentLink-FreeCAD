@@ -15,7 +15,7 @@ A step is the same flat step as batch's (agentlink/callshape.py):
 
   { "tool": "pd_pad", "sketch": "Sketch", "length": 6 }
   { "tool": "sketch_add", "each": { "x": [15, 45] }, "kind": "circle", "center": ["$x", 0], "radius": 3 }
-  { "tool": "pd_pad", "length": { "$from": 2, "$at": "height" } }
+  { "tool": "pd_pad", "length": "$2.height" }
 
 The tool's inputs stand beside tool. each runs the step once for each
 value, in order ("$x" is the value). $from takes a value from the answer of
@@ -669,13 +669,23 @@ class Run:
 
 
 def _no_file(name):
-    raise chain.Miss("invalid_input", "$file: a file is read in batch only. fast takes { \"$from\": n, \"$at\": path }, "
+    raise chain.Miss("invalid_input", f"$file: a file is read in batch only. fast takes {chain.TEXT_FORM}: "
                                       "the answer of an earlier call of this block.")
 
 
 def _unknown_refs(v, idx):
     """v with each reference put at UNKNOWN, after its form is read (a
     check knows no answers): { "$from": n } with n an earlier call."""
+    if chain.is_text_ref(v):
+        n = int(chain.TEXT_REF.match(v.strip()).group(1))
+        chain.text_path(chain.TEXT_REF.match(v.strip()).group(2), v)  # its places checked now
+        if n >= idx:
+            raise chain.Miss("invalid_input", f"{v}: call {n} is not before this call (calls.{idx}): a call takes only an earlier call's answer.")
+        return UNKNOWN
+    if isinstance(v, str) and v.strip()[:1] == "$" and v.strip()[1:2].isdigit():
+        raise chain.Miss("invalid_input", f"{v!r} is not a reference: {chain.TEXT_FORM}.")
+    if isinstance(v, dict) and chain.FROM in v:
+        raise chain.Miss("invalid_input", f"{{ \"$from\": … }} is the old form. Write the text form where the value goes: {chain.TEXT_FORM}.")
     if chain.is_ref(v):
         if chain.FILE in v:
             _no_file(v[chain.FILE])

@@ -43,7 +43,7 @@ MAX_EACH = 200  # the values of one each (a block takes at most 200 calls)
 EXAMPLE = '{ "tool": "sketch_new", "plane": "XY" }'
 RUN_EXAMPLE = '{ "tool": "pd_pad", "sketch": "Sketch", "length": 6 }'
 RUN_FORM = 'run { "calls": [ ' + RUN_EXAMPLE + ' ] }'
-LOOP_EXAMPLE = '{ "tool": "sketch_add", "each": { "x": [15, 45] }, "kind": "circle", "center": ["$x", 15], "radius": 5 }'
+LOOP_EXAMPLE = '{ "tool": "sketch_add", "each": [15, 45], "kind": "circle", "center": ["$each", 15], "radius": 5 }'
 _NAME = re.compile(r"^[A-Za-z][A-Za-z0-9_]*$")
 _VAR = re.compile(r"^\$([A-Za-z_][A-Za-z0-9_]*)(?:\.(\S+))?$")
 
@@ -81,7 +81,7 @@ def old_words(key, where, name=None):
                 "with the inputs beside tool.")
     if key == "as":
         return (f"{where}: as is not part of a step. To use an earlier call's answer in a batch, give "
-                "{ \"$from\": 0, \"$at\": \"feature\" } where the value goes.")
+                "\"$0.feature\" (call 0's answer, its key feature) where the value goes.")
     if key in ("when", "then", "else", "try", "choose"):
         return (f"{where}: {key} is not part of a step. A step is {_form(n)}. "
                 "Send only the calls that you want to run.")
@@ -94,9 +94,9 @@ def old_words(key, where, name=None):
 
 
 def _each_old(c, where):
-    """The old loop { each: name, in, steps }: refused."""
-    return (f"{where}: each is now a key of the step, an object with one variable: {LOOP_EXAMPLE}. "
-            "The step runs once for each value, and \"$x\" is the value. Steps inside steps are not part of a step.")
+    """An old loop form ({ each: name, in, steps }, or each: { x: [...] }): refused."""
+    return (f"{where}: each is a list of values, or an earlier call's list as text (\"$0.made.faces\"): {LOOP_EXAMPLE}. "
+            "The step runs once for each value, and \"$each\" is the value (\"$each.area\" one key of it). Steps inside steps are not part of a step.")
 
 
 def _name_ok(n):
@@ -190,30 +190,22 @@ def steps_of(server, c, where, runner="batch"):
             raise Refused(old_words(k, label, name))
     loop = None
     if "each" in c:
-        e = c["each"]
-        if isinstance(e, str):
-            raise Refused(_each_old(c, label))
-        if not isinstance(e, dict) or not e:
-            raise Refused(f"{label}: each is an object with one variable and its list of values: {LOOP_EXAMPLE}.")
-        if len(e) > 1:
-            raise Refused(f"{label}: each takes one variable, not {len(e)} ({', '.join(str(k) for k in e)}). "
-                          "Send one step for each variable, or one each with one list.")
-        var, vals = next(iter(e.items()))
-        if not _name_ok(var):
-            raise Refused(f"{label}: each's variable is a plain name (letters, digits, _; a letter first), not {_show(var)}.")
-        from .chain import is_ref
+        # Owner, 29 Nov: each is a plain list or an earlier call's list as text
+        # ("$0.made.faces"); the value of a pass is always "$each".
+        from .chain import is_text_ref
 
-        if is_ref(vals):
-            if runner == "fast" and "$file" in vals:
-                raise Refused(f"{label}: each.{var}: $file is batch's. In fast, the list comes from an earlier call: {{ \"$from\": 0, \"$at\": \"made.faces\" }}.")
+        vals, var = c["each"], "each"
+        if isinstance(vals, str) and is_text_ref(vals):
+            pass
+        elif isinstance(vals, (dict, str)):
+            raise Refused(_each_old(c, label))
         elif not isinstance(vals, list) or not vals:
-            raise Refused(f"{label}: each.{var} is a list of values, at least one: \"each\": {{ \"{var}\": [15, 45] }}, "
-                          f"or an earlier call's list: {{ \"{var}\": {{ \"$from\": 0, \"$at\": \"made.faces\" }} }}.")
+            raise Refused(f"{label}: each is a list of values, at least one ([15, 45]), or an earlier call's list as text (\"$0.made.faces\"): {LOOP_EXAMPLE}.")
         if isinstance(vals, list) and len(vals) > MAX_EACH:
-            raise Refused(f"{label}: each.{var} has {len(vals)} values. At most {MAX_EACH}: split the step.")
+            raise Refused(f"{label}: each has {len(vals)} values. At most {MAX_EACH}: split the step.")
         loose = _loose_vars(inputs_of(c), var, [])
         if loose:
-            raise Refused(f"{label}: {loose[0]} is not the variable of each (\"${var}\" is). Use \"${var}\" where the value goes.")
+            raise Refused(f"{label}: {loose[0]} is not the value of each. \"$each\" is the value of a pass (\"$each.area\" one key of it).")
         loop = (var, vals)
     if "writeTo" in c:
         if runner != "batch":
@@ -349,15 +341,15 @@ def passes_of(server, name, base, each, where, resolve=None):
 
     if chain.is_ref(vals):
         if resolve is None:
-            raise Refused(f"{where} ({name}): each.{var} is a reference, read only as the step runs.")
+            raise Refused(f"{where} ({name}): each is a reference, read only as the step runs.")
         try:
             vals = resolve(vals)
         except chain.Miss as e:
-            raise Refused(f"{where} ({name}): each.{var}: {e.message}") from None
+            raise Refused(f"{where} ({name}): each: {e.message}") from None
         if not isinstance(vals, list):
-            raise Refused(f"{where} ({name}): each.{var} names {chain.there(vals)}, not a list: give \"$at\" the path of a list.")
+            raise Refused(f"{where} ({name}): each names {chain.there(vals)}, not a list: give the path of a list (\"$0.made.faces\").")
         if len(vals) > MAX_EACH:
-            raise Refused(f"{where} ({name}): each.{var} names a list of {len(vals)}. At most {MAX_EACH} passes: split the step.")
+            raise Refused(f"{where} ({name}): each names a list of {len(vals)}. At most {MAX_EACH} passes: split the step.")
     out = []
     for p, v in enumerate(vals):
         try:

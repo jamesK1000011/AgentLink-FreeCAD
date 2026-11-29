@@ -105,7 +105,7 @@ class Loops(unittest.TestCase):
         self.assertEqual(g["done"], [0])
         self.assertEqual(g["refused"]["call"], 1)
         self.assertEqual(g["notRun"], [2])
-        self.assertIn("pass 1 of 2 (s = 5)", g["refused"]["error"])
+        self.assertIn("pass 1 of 2 (each = 5)", g["refused"]["error"])
         self.assertIn("Pass 0 ran and stays.", g["refused"]["error"])
         self.assertEqual(g["results"][1]["error"]["pass"], 1)
         self.assertEqual([r["n"] for r in g["results"][1]["loop"]["rows"]], [12])
@@ -116,7 +116,7 @@ class Loops(unittest.TestCase):
 
     def test_each_takes_one_variable(self):
         g = flat()
-        self.assertIn("each takes one variable, not 2", words(g["twoVars"]))
+        self.assertIn("each is a list of values", words(g["twoVars"]))
 
 
 def g_seen():
@@ -142,7 +142,7 @@ class OldForms(unittest.TestCase):
         old = flat()["oldBatch"]
         self.assertIn("arguments is the old form", words(old["arguments"]))
         self.assertIn("There is no arguments wrapper", words(old["arguments"]))
-        self.assertIn("$from", words(old["as"]))
+        self.assertIn("\"$0.feature\"", words(old["as"]))
         for k in ("as", "when", "let"):
             self.assertIn(f"{k} is not part of a step", words(old[k]), k)
         for m in (words(old[k]) for k in old):

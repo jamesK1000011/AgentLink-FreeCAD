@@ -65,7 +65,7 @@ class Static(unittest.TestCase):
         os.environ["AGENTLINK_DESC"] = "ste"
         _, tools = self.names()
         d = {t["name"]: t["description"] for t in tools}
-        self.assertIn("$from", d["batch"])
+        self.assertIn("\"$2.bodies[1].name\"", d["batch"])
         self.assertIn('guide_read { topic: "batch" }', d["batch"])
         self.assertNotIn("the full text", d["session_state"])
         r = self.server.handle({"jsonrpc": "2.0", "id": 3, "method": "tools/call", "params": {"name": "batch", "arguments": {}}})
@@ -78,7 +78,7 @@ class Static(unittest.TestCase):
         here = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "agentlink", "guides", "batch.md")
         with open(here, encoding="utf-8") as f:
             g = f.read()
-        for words in ("$from", "$file", 'build: "end"', "lines:", "EchoBatchDelay", "budget", "record", "record_read {"):
+        for words in ('"$2.path"', "$file", 'build: "end"', "lines:", "EchoBatchDelay", "budget", "record", "record_read {"):
             self.assertIn(words, g)
 
 

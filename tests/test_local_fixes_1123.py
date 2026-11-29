@@ -203,7 +203,7 @@ class ConnectText(unittest.TestCase):
                 self.assertNotIn(field, text, field)
         with open(os.path.join(ROOT, "agentlink", "guides", "batch.md"), encoding="utf-8") as f:
             guide = f.read()
-        for field in ("$from", "$file", 'build: "end"', "lines:", "record_read {", "writeTo:", "rollback: true", "The basic form"):
+        for field in ('"$2.path"', "$file", 'build: "end"', "lines:", "record_read {", "writeTo:", "rollback: true", "The basic form"):
             self.assertIn(field, guide, field)
 
     def test_a_batch_refused_whole_says_nothing_ran_and_gives_the_basic_form(self):

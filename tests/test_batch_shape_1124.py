@@ -139,7 +139,7 @@ class BesideTool(unittest.TestCase):
     print(json.dumps(out))
 ''')
         self.assertIn("as is not part of a step", b["as"][1]["refused"]["error"])
-        self.assertIn('{ "$from": 0, "$at": "feature" }', b["as"][1]["refused"]["error"])
+        self.assertIn('"$0.feature"', b["as"][1]["refused"]["error"])
         self.assertIn("input.profile: not a known field", b["profile"][1]["refused"]["error"])
         self.assertIn("arguments is the old form", b["inside"][1]["refused"]["error"])
 

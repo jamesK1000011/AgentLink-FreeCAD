@@ -230,7 +230,7 @@ def _child(case):
 
     design = {"calls": [
         {"tool": "sketch_new", "plane": "XY"},
-        {"tool": "sketch_add", "each": {"x": [10, 30, 50]}, "kind": "circle", "center": ["$x", 0], "radius": 3},
+        {"tool": "sketch_add", "each": [10, 30, 50], "kind": "circle", "center": ["$each", 0], "radius": 3},
         {"tool": "pd_pad", "length": 4}]}
     out = {}
     if case == "design":
@@ -280,7 +280,7 @@ def _child(case):
         out["labels"] = labels()
         out["undoNames"] = list(doc.UndoNames)
     elif case == "dry":
-        out["bad"] = fast({"check": True, "calls": [{"tool": "sketch_add", "each": {"x": [1, 2]}, "kind": "circle", "bogus": 1}]})
+        out["bad"] = fast({"check": True, "calls": [{"tool": "sketch_add", "each": [1, 2], "kind": "circle", "bogus": 1}]})
         out["good"] = fast({"check": True, **design})
         out["seen"] = seen
         out["labels"] = labels()
@@ -343,7 +343,7 @@ def _child(case):
         out["addRun"] = run1({"tool": "sketch_add", "kind": "rectangle", "center": [0, 0], "size": [40, 20]})
         out["itemsRun"] = run1({"tool": "sketch_add", "items": [{"kind": "circle", "center": [0, 0], "radius": 3}]})
         out["badKind"] = run1({"tool": "sketch_add", "kind": "squiggle"})
-        out["eachBatch"] = one("batch", {"calls": [{"tool": "sketch_add", "each": {"x": [15, 45]}, "kind": "circle", "center": ["$x", 15], "radius": 5}]})
+        out["eachBatch"] = one("batch", {"calls": [{"tool": "sketch_add", "each": [15, 45], "kind": "circle", "center": ["$each", 15], "radius": 5}]})
         out["twoBatch"] = one("batch", {"calls": [{"tool": "sketch_add", "kind": "rectangle", "center": [0, 0], "size": [40, 20]},
                                                   {"tool": "sketch_add", "kind": "circle", "center": [5, 5], "radius": 2}]})
         out["conRun"] = run1({"tool": "sketch_constrain", "type": "horizontal", "refs": [0]})
@@ -380,29 +380,29 @@ def _child(case):
         lim = {"type": "object", "properties": {"n": {"type": "number", "maximum": 25}, "sketch": {"type": "string"}}}
         srv.add(Tool("probe_lim", "A change with a limit on n.", lim, probe_change, changes=True))
         out["batch"] = one("batch", {"calls": [{"tool": "probe_faces"},
-                                               {"tool": "probe_change", "each": {"f": {"$from": 0, "$at": "made.faces"}}, "n": "$f.area"},
-                                               {"tool": "probe_req", "sketch": {"$from": 1, "$at": "each"}}]})
+                                               {"tool": "probe_change", "each": "$0.made.faces", "n": "$each.area"},
+                                               {"tool": "probe_req", "sketch": "$1.each"}]})
         out["labelsBatch"] = labels()
         out["what"] = one("batch", {"calls": [{"tool": "probe_faces"},
-                                              {"tool": "probe_change", "each": {"f": {"$from": 0, "$at": "made.faces"}}, "n": "$f.area", "what": ["n"]}]})
-        out["empty"] = one("batch", {"calls": [{"tool": "probe_faces"}, {"tool": "probe_change", "each": {"f": {"$from": 0, "$at": "none"}}, "n": 1},
+                                              {"tool": "probe_change", "each": "$0.made.faces", "n": "$each.area", "what": ["n"]}]})
+        out["empty"] = one("batch", {"calls": [{"tool": "probe_faces"}, {"tool": "probe_change", "each": "$0.none", "n": 1},
                                                {"tool": "probe_change", "n": 99}]})
-        out["notList"] = one("batch", {"calls": [{"tool": "probe_faces"}, {"tool": "probe_change", "each": {"f": {"$from": 0, "$at": "one"}}, "n": 1}]})
-        out["badPath"] = one("batch", {"calls": [{"tool": "probe_faces"}, {"tool": "probe_change", "each": {"f": {"$from": 0, "$at": "made.faces"}}, "n": "$f.volume"}]})
+        out["notList"] = one("batch", {"calls": [{"tool": "probe_faces"}, {"tool": "probe_change", "each": "$0.one", "n": 1}]})
+        out["badPath"] = one("batch", {"calls": [{"tool": "probe_faces"}, {"tool": "probe_change", "each": "$0.made.faces", "n": "$each.volume"}]})
         before = labels()
-        out["limits"] = one("batch", {"calls": [{"tool": "probe_faces"}, {"tool": "probe_lim", "each": {"f": {"$from": 0, "$at": "made.faces"}}, "n": "$f.area"}]})
+        out["limits"] = one("batch", {"calls": [{"tool": "probe_faces"}, {"tool": "probe_lim", "each": "$0.made.faces", "n": "$each.area"}]})
         out["limitsNew"] = [x for x in labels() if x not in before]
         out["expect"] = one("batch", {"calls": [{"tool": "probe_faces"},
-                                                {"tool": "probe_change", "each": {"f": {"$from": 0, "$at": "made.faces"}}, "n": "$f.area", "expect": {"path": "n", "atMost": 15}},
+                                                {"tool": "probe_change", "each": "$0.made.faces", "n": "$each.area", "expect": {"path": "n", "atMost": 15}},
                                                 {"tool": "probe_change", "n": 98}]})
         out["fast"] = fast({"calls": [{"tool": "probe_faces"},
-                                      {"tool": "probe_change", "each": {"f": {"$from": 0, "$at": "made.faces"}}, "n": "$f.area"},
-                                      {"tool": "probe_req", "sketch": {"$from": 1, "$at": "each"}}]})
-        out["fastFile"] = fast({"calls": [{"tool": "probe_change", "each": {"f": {"$file": "x.json"}}, "n": 1}]})
+                                      {"tool": "probe_change", "each": "$0.made.faces", "n": "$each.area"},
+                                      {"tool": "probe_req", "sketch": "$1.each"}]})
+        out["fastFile"] = fast({"calls": [{"tool": "probe_change", "each": {"$file": "x.json"}, "n": 1}]})
         out["check"] = one("batch", {"check": True, "calls": [{"tool": "probe_faces"},
-                                                              {"tool": "probe_change", "each": {"f": {"$from": 0, "$at": "made.faces"}}, "n": "$f.area"}]})
-        out["loose"] = one("batch", {"calls": [{"tool": "probe_change", "each": {"f": [1]}, "n": "$g.area"}]})
-        out["gui"] = one("batch", {"calls": [{"tool": "gui_input", "each": {"f": [1, 2]}, "steps": []}]})
+                                                              {"tool": "probe_change", "each": "$0.made.faces", "n": "$each.area"}]})
+        out["loose"] = one("batch", {"calls": [{"tool": "probe_change", "each": [1], "n": "$g.area"}]})
+        out["gui"] = one("batch", {"calls": [{"tool": "gui_input", "each": [1, 2], "steps": []}]})
     elif case == "expect":
         # 28 Nov ranking item 8: expect on a direct call, a run and a batch.
         out["holds"] = one("probe_change", {"n": 5, "expect": {"path": "n", "equals": 5}})
@@ -437,18 +437,18 @@ def _child(case):
         out["do"] = fast({"do": calls})
         out["batchDo"] = one("batch", {"do": calls})
         del seen[:]
-        out["eachRun"] = run1({"tool": "probe_change", "each": {"x": [15, 45]}, "n": "$x"})
+        out["eachRun"] = run1({"tool": "probe_change", "each": [15, 45], "n": "$each"})
         one("sketch_new", {"plane": "XY"})
-        out["eachBatch"] = one("batch", {"calls": [{"tool": "sketch_add", "each": {"x": [15, 45]}, "sketch": "Sketch", "kind": "circle", "center": ["$x", 15], "radius": 5}]})
-        out["eachFast"] = fast({"calls": [{"tool": "sketch_add", "each": {"x": [3, 4, 5]}, "sketch": "Sketch", "kind": "circle", "center": ["$x", 0], "radius": 1}]})
+        out["eachBatch"] = one("batch", {"calls": [{"tool": "sketch_add", "each": [15, 45], "sketch": "Sketch", "kind": "circle", "center": ["$each", 15], "radius": 5}]})
+        out["eachFast"] = fast({"calls": [{"tool": "sketch_add", "each": [3, 4, 5], "sketch": "Sketch", "kind": "circle", "center": ["$each", 0], "radius": 1}]})
         out["seenEach"] = [[t, a] for t, a in seen if t in ("probe_change", "sketch_add")]
         del seen[:]
         out["twoVars"] = one("batch", {"calls": [{"tool": "probe_change", "each": {"x": [1], "y": [2]}, "n": "$x"}]})
-        out["badLoop"] = one("batch", {"calls": [{"tool": "probe_change", "n": 11}, {"tool": "probe_change", "each": {"s": ["A", 5]}, "sketch": "$s", "n": 12}, {"tool": "probe_change", "n": 13}]})
+        out["badLoop"] = one("batch", {"calls": [{"tool": "probe_change", "n": 11}, {"tool": "probe_change", "each": ["A", 5], "sketch": "$each", "n": 12}, {"tool": "probe_change", "n": 13}]})
         out["labelsLoop"] = labels()
-        out["from"] = one("batch", {"calls": [{"tool": "sketch_new", "name": "FromSk", "plane": "XY"}, {"tool": "probe_req", "sketch": {"$from": 0, "$at": "sketch"}}]})
+        out["from"] = one("batch", {"calls": [{"tool": "sketch_new", "name": "FromSk", "plane": "XY"}, {"tool": "probe_req", "sketch": "$0.sketch"}]})
         out["writeFast"] = fast({"calls": [{"tool": "probe_change", "n": 20, "writeTo": "a.json"}]})
-        out["writeEach"] = one("batch", {"calls": [{"tool": "probe_change", "each": {"x": [1, 2]}, "n": "$x", "writeTo": "a.json"}]})
+        out["writeEach"] = one("batch", {"calls": [{"tool": "probe_change", "each": [1, 2], "n": "$each", "writeTo": "a.json"}]})
         out["writeBatch"] = one("batch", {"calls": [{"tool": "probe_change", "n": 21, "writeTo": "w.json"}]})
         out["writeFile"] = os.path.exists(os.path.join(s.out_dir, "w.json"))
         out["oldBatch"] = {k: one("batch", {"calls": [v]}) for k, v in {"arguments": {"tool": "probe_change", "arguments": {"n": 1}}, "as": {"tool": "probe_change", "n": 1, "as": "r"},
@@ -472,8 +472,8 @@ def _child(case):
         out["batchInRun"] = one("run", {"calls": [{"tool": "batch", "calls": [{"tool": "probe_change", "n": 64}]}]})
         out["fastInRun"] = one("run", {"calls": [{"tool": "fast", "calls": [{"tool": "probe_change", "n": 65}]}]})
         out["approveInRun"] = one("run", {"calls": [{"tool": "approve_code", "path": "x"}]})
-        out["eachCalls"] = one("run", {"calls": [{"tool": "probe_change", "each": {"x": [71, 72]}, "n": "$x"}]})
-        out["eachExtra"] = one("run", {"calls": [{"tool": "probe_change", "each": {"x": [73]}, "n": "$x"}, {"tool": "probe_change", "n": 74}]})
+        out["eachCalls"] = one("run", {"calls": [{"tool": "probe_change", "each": [71, 72], "n": "$each"}]})
+        out["eachExtra"] = one("run", {"calls": [{"tool": "probe_change", "each": [73], "n": "$each"}, {"tool": "probe_change", "n": 74}]})
         out["wrongFirst"] = one("run", {"calls": [{"tool": "probe_change", "arguments": {"n": 1}}, {"tool": "probe_change", "n": 75}]})
         out["labelsEnd"] = labels()
         from agentlink import callshape as _cs
@@ -546,8 +546,8 @@ class FastPath(unittest.TestCase):
             got.update({k: v for k, v in r.items() if k not in ("labels", "seen")})
             self.assertEqual(r["labels"], ["Body"], c)
             self.assertEqual(set(r["seen"]), {"fast"}, c)
-        words = {"arguments": "beside tool", "call": "old form", "as": "$from", "when": "not part of a step", "let": "use each",
-                 "try": "not part of a step", "choose": "not part of a step", "each": "each is now a key of the step", "get": '"tool": "get"'}
+        words = {"arguments": "beside tool", "call": "old form", "as": "\"$0.feature\"", "when": "not part of a step", "let": "use each",
+                 "try": "not part of a step", "choose": "not part of a step", "each": "each is a list of values", "get": '"tool": "get"'}
         for k, w in words.items():
             self.assertTrue(got[k]["isError"], k)
             msg = got[k]["body"]["error"]["message"]
@@ -693,12 +693,12 @@ class Shape(unittest.TestCase):
         class Srv:
             tools = {}
 
-        got = callshape.steps_of(Srv, {"tool": "pd_pad", "length": 4, "each": {"x": [1, 2]}, "sketch": "S"}, "calls.0", "fast")
+        got = callshape.steps_of(Srv, {"tool": "pd_pad", "length": 4, "each": [1, 2], "sketch": "S"}, "calls.0", "fast")
         # A loop is one step (29 Nov): one part, its passes made when it is reached.
         self.assertEqual([p["inputs"] for p in got], [{"length": 4, "sketch": "S"}])
-        self.assertEqual(got[0]["each"], {"var": "x", "values": [1, 2]})
+        self.assertEqual(got[0]["each"], {"var": "each", "values": [1, 2]})
         for bad in ({"let": {"x": 1}}, {"set": 1}, {"tool": "x", "as": "r"}, {"tool": "x", "arguments": {}}, {"tool": "x", "each": {"a": [1], "b": [2]}},
-                    {"tool": "x", "each": {"a": []}}, {"tool": "x", "each": {"a": [1]}, "n": "$b"}, {"tool": "x", "writeTo": "a.json"}):
+                    {"tool": "x", "each": []}, {"tool": "x", "each": {"a": [1]}, "n": "$b"}, {"tool": "x", "writeTo": "a.json"}):
             with self.assertRaises(callshape.Refused, msg=str(bad)):
                 callshape.steps_of(Srv, bad, "calls.0", "fast")
 
@@ -730,12 +730,12 @@ class Loops1129(unittest.TestCase):
         b = run_case("loops1129")["batch"]["body"]
         self.assertEqual(b["done"], [0, 1, 2], b)
         tab = b["results"][1]["result"]
-        self.assertEqual((tab["each"], tab["passes"], tab["of"]), ("f", 3, 3))
+        self.assertEqual((tab["each"], tab["passes"], tab["of"]), ("each", 3, 3))
         self.assertEqual([r["n"] for r in tab["rows"]], [10, 20, 30])
         self.assertEqual([r["pass"] for r in tab["rows"]], [0, 1, 2])
         self.assertEqual(tab["rows"][1]["value"]["pick"], {"facing": [0, 0, -1]})
-        # The call after the loop is call 2, and $from 1 reads the loop's table.
-        self.assertEqual(b["results"][2]["result"]["sketch"], "f")
+        # The call after the loop is call 2, and "$1.each" reads the loop's table.
+        self.assertEqual(b["results"][2]["result"]["sketch"], "each")
         self.assertIn("P30", run_case("loops1129")["labelsBatch"])
 
     def test_what_narrows_each_row(self):
@@ -774,14 +774,14 @@ class Loops1129(unittest.TestCase):
         f = g["fast"]["body"]
         self.assertFalse(g["fast"]["isError"], f)
         self.assertEqual((f["fast"]["ran"], f["fast"]["toolCalls"]), (3, 5))
-        self.assertIn("$file is batch's", g["fastFile"]["body"]["error"]["message"])
+        self.assertIn("each is a list of values", g["fastFile"]["body"]["error"]["message"])
 
     def test_check_leaves_an_answer_loop_to_its_run(self):
         b = run_case("loops1129")["check"]
         self.assertFalse(b["isError"], b)
 
     def test_a_loose_variable_with_a_path_is_refused(self):
-        self.assertIn("$g.area is not the variable of each", run_case("loops1129")["loose"]["body"]["refused"]["error"])
+        self.assertIn("$g.area is not the value of each", run_case("loops1129")["loose"]["body"]["refused"]["error"])
 
     def test_a_step_that_holds_its_call_is_not_looped(self):
         self.assertIn("Send one step for each value", run_case("loops1129")["gui"]["body"]["refused"]["error"])
