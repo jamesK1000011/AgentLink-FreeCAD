@@ -1006,12 +1006,40 @@ def check_input(schema, args, tool=None):
         spec = props.get(k)
         if isinstance(spec, dict) and v is not None:
             number_goes(k, spec, v, props, args)
+            got = anchor_in(spec, v, k)
+            if got is not None:
+                v = args[k] = got  # each anchor taken is in the answer's anchors
             q = quantity_in(spec, v, tool, k)
             if q is not None:
                 read_as.append({"given": f"input.{k}: {v}", "as": q[0], "unit": q[1]})
                 v = args[k] = q[0]
             args[k] = _typed(f"input.{k}", spec, v, tool, k)
     return read_as
+
+
+def anchor_in(spec, v, key):
+    """A number field given an anchor ("Box.maxX + 10"), or a point field
+    ([x, y, z] of numbers) given a point anchor ("Box.top.centre") or items
+    that are anchors: the value as numbers (anchors.py), or None when v holds
+    no anchor or no call gave a document (owner, 29 Nov: a place named by
+    words, the hub does the arithmetic and the answer says it)."""
+    from . import anchors
+
+    def has(x):
+        return isinstance(x, str) and anchors.is_anchor(x)
+
+    t = spec.get("type")
+    point = t == "array" or (t is None and isinstance(v, (list, tuple)))
+    if not (has(v) or (isinstance(v, (list, tuple)) and any(has(x) for x in v))):
+        return None
+    r = anchors.reader()
+    if r is None:
+        return None
+    if t == "number" and has(v):
+        return anchors.number(r, v)
+    if point:
+        return anchors.vec3(r, v, f"input.{key}")
+    return None
 
 
 def quantity_in(spec, v, tool, key):
@@ -1991,7 +2019,18 @@ class Server:
             if "background" in args and "background" not in (tool.schema.get("properties") or {}):
                 asked = args.pop("background") in (True, "true")
             from . import around as _ar
+            from . import anchors as _anchors
 
+            sess0 = self.session
+            top = sess0 is None or getattr(sess0, "batch_now", None) is None
+            if top:
+                # Anchors read the call's own document; a batch's steps add to the batch's list.
+                def _reader(sess=sess0):
+                    from .families.pd_common import AnchorReader
+
+                    return AnchorReader(getattr(sess, "doc", None))
+
+                _anchors.start(_reader if sess0 is not None else None)
             read_as = check_input(tool.schema, args, tool.name)
             if self.guard is not None:
                 with _ar.part("guard"):
@@ -2054,6 +2093,11 @@ class Server:
             if coedit is not None:
                 # An edit the call opened (a cmd_run's sketch) is the agent's.
                 coedit.settle(edit0)
+            took = _anchors.taken() if top else []
+            if took and isinstance(out, dict):
+                # Every anchor the call took, with what it was read as (owner,
+                # 29 Nov: the answer says it, so nothing is a hidden guess).
+                out["anchors"] = took
             if gate is not None:
                 # A job logs its own time when it ends (the call may have
                 # answered before it did).

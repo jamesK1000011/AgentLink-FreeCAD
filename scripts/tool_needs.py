@@ -97,6 +97,9 @@ TRUSTED = {
     # doc_new's sameLabel: the open documents as session_state lists them (labels, unsaved, made by the
     # agent), read from FreeCAD's list of documents and the session's own record. Nothing is set.
     ("doc.py", "same_label_rows"): "reads the open documents and the session's record of what the agent made",
+    # An anchor in a point input ("Box.top.centre"): the call's document read through anchors.py's reader
+    # (bounding boxes and faces of named objects); the anchor is noted on the call's own list. Nothing is set.
+    ("pd_common.py", "anchor_vec3"): "reads named objects' boxes and faces for an anchor; notes it on the call's list",
     ("pd_common.py", "took"): "notes the call's own answer on the session; nothing in a dry reading",
     ("pd_common.py", "note_named"): "notes the call's own answer on the session; nothing in a dry reading",
 }

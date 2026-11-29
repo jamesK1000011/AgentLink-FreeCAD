@@ -18,6 +18,7 @@ Studio Light/parameters/Studio Light.yaml
 agentlink/__init__.py
 agentlink/activity.py
 agentlink/addon_scan.py
+agentlink/anchors.py
 agentlink/annotate.py
 agentlink/appliesnow.py
 agentlink/approvals.py
@@ -335,6 +336,7 @@ tests/_records_help_1.py
 tests/data/freecad-1.1.0-commands.txt
 tests/test_activity_words.py
 tests/test_addon_test.py
+tests/test_anchors_1129.py
 tests/test_answer_records_1128.py
 tests/test_answers_where_1126.py
 tests/test_app_install.py

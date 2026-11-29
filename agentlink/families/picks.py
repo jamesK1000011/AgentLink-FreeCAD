@@ -66,6 +66,12 @@ def number(a, key, default=None, *, gt=None, ge=None, le=None, msg=None, what=No
 
 
 def vec3(v, name, default=None):
+    if v is not None:
+        from .pd_common import anchor_vec3
+
+        got = anchor_vec3(v, name)
+        if got is not None:
+            return got
     if v is None:
         if default is None:
             raise ToolError("invalid_input", f"{name}: [x, y, z], mm.")

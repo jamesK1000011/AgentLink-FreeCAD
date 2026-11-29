@@ -8793,6 +8793,7 @@
   "part_primitive": {
    "group": "model",
    "card": {
+    "hints": ["at also takes an anchor: \"Box.top.max[1].centre\", or [\"Box.maxX + 5\", 0, \"Box.maxZ\"]. A number input takes \"Box.sizeX / 2\". The answer gives each anchor in anchors, with the value read."],
     "does": "Add a FreeCAD Part primitive (mm, degrees)",
     "inputNotes": {
      "kind": {
@@ -40127,6 +40128,7 @@
   "pd_primitive": {
    "group": "feature",
    "card": {
+    "hints": ["at also takes an anchor: \"Box.top.max[1].centre\", or [\"Box.maxX + 5\", 0, \"Box.maxZ\"]. A number input takes \"Box.sizeX / 2\". The answer gives each anchor in anchors, with the value read."],
     "does": "Make a PartDesign primitive.",
     "inputNotes": {
      "body": {

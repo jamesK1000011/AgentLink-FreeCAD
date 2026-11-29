@@ -29,6 +29,9 @@ def short(o):
 
 
 def vec3(a, what):
+    got = anchor_vec3(a, what)
+    if got is not None:
+        return got
     if not (isinstance(a, (list, tuple)) and len(a) == 3 and all(isinstance(x, (int, float)) for x in a)):
         raise ToolError("invalid_input", f"{what}: [x, y, z] in mm.")
     return V(float(a[0]), float(a[1]), float(a[2]))
@@ -933,6 +936,49 @@ def _by_selector(shape, q, body=None, names=()):
     if of is not None:
         descs = _mark_of(shape, descs, of, body, names)
     return facesel.select(descs, q), descs
+
+
+class AnchorReader:
+    """What anchors.py reads from a document: an object by its Name or Label
+    (a Label two objects share is refused with both), its shape's bounding
+    box in the world, and its faces as facesel describes them."""
+
+    def __init__(self, doc):
+        self.doc = doc
+
+    def _obj(self, name):
+        o = self.doc.getObject(name) if self.doc is not None else None
+        if o is None and self.doc is not None:
+            hits = self.doc.getObjectsByLabel(name)
+            if len(hits) > 1:
+                raise ToolError("invalid_input", f"anchor: {len(hits)} objects are labelled {name!r} ({', '.join(h.Name for h in hits)}) — give the name.")
+            o = hits[0] if hits else None
+        if o is None or not hasattr(o, "Shape") or o.Shape.isNull():
+            raise ToolError("not_found", f"anchor: no object with a shape named or labelled {name!r} in {getattr(self.doc, 'Label', 'the document')}.")
+        return o
+
+    def bounds(self, name):
+        o = self._obj(name)
+        b = o.Shape.BoundBox
+        return (b.XMin, b.YMin, b.ZMin), (b.XMax, b.YMax, b.ZMax), o.Label
+
+    def faces(self, name):
+        o = self._obj(name)
+        return word_descs(o.Shape), o.Label
+
+
+def anchor_vec3(v, what):
+    """A point input with an anchor in it, as a FreeCAD Vector; None when v
+    holds none (or no call gave a reader)."""
+    from .. import anchors
+
+    if not (isinstance(v, str) and anchors.is_anchor(v)) and not (isinstance(v, (list, tuple)) and any(anchors.is_anchor(x) for x in v)):
+        return None
+    r = anchors.reader()
+    if r is None:
+        return None
+    got = anchors.vec3(r, v, what)
+    return V(*got) if got is not None else None
 
 
 def word_descs(shape):
