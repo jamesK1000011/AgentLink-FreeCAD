@@ -17,6 +17,7 @@ from .. import resultline as rl
 from ..protocol import ToolError, describe
 from . import picks
 from .. import facesel
+from .. import wordpick
 
 V = FreeCAD.Vector
 PLANES = {"XY": "XY_Plane", "XZ": "XZ_Plane", "YZ": "YZ_Plane"}
@@ -519,6 +520,10 @@ def plane_ref(body, ref, what="plane"):
     system's plane ("LCS.XZ_Plane", or the plane's own name), a whole
     coordinate system (its XY plane), or a face query {at, normal}: the
     (object, [sub]) a property links to, and what it is."""
+    if isinstance(ref, str) and wordpick.is_pick(ref) and not _plane_objects(body, ref, PLANE_TYPES + CSYS_TYPES):
+        # A word pick ("top", "top.max[2]"): a face of the body's solid, as a
+        # face query is. An object with that label wins (FreeCAD's names first).
+        return _face_plane(body, ref, what)
     if isinstance(ref, str):
         key = _plane_key(ref)
         if key:
@@ -567,24 +572,33 @@ def plane_ref(body, ref, what="plane"):
             return (o, [""]), f"{h.Label}.{role}{'' if body.hasObject(h) else out}"
         return (o, [""]), f"{o.Label}{out}"
     if isinstance(ref, dict):
-        tip, shape = tip_shape(body)
-        i, f = find_face(shape, ref, body=body)
-        own, j = face_owner(body, ref, tip, f)
-        # Checked before the sketch is bound to it (decision 5, 23 Nov): a
-        # broken feature, or a face that is not there, gives a lost face.
-        _owner_ok(own, f"Face{j + 1}", what)
-        try:
-            there = own.Shape.getElement(f"Face{j + 1}") is not None
-        except AttributeError:
-            there = True  # a shape with no getElement: nothing to check
-        except Exception:
-            there = False
-        if not there:
-            raise ToolError("invalid_state", f"{what}: {own.Label} has no Face{j + 1} now. Its faces changed. "
-                                             f"Find the face again: {facesel.FORMS}.")
-        return (own, [f"Face{j + 1}"]), f"face at {geo.vec(f.CenterOfMass)}" + ("" if own is tip else f" ({own.Label}'s)")
+        return _face_plane(body, ref, what)
     raise ToolError("invalid_input", f"{what}: XY, XZ, YZ, a datum plane's name (pd_datum_plane makes one), an LCS or its plane (\"LCS.XZ_Plane\"), "
-                                     f"\"Pad.Face3\" as shape_query names it, or a face {{ side: \"+z\" }} or {{ at: [x,y,z], normal: [x,y,z] }}.")
+                                     f"\"Pad.Face3\" as shape_query names it, a face pick (\"top\", \"top.max[1]\"), or a face {{ side: \"+z\" }} or {{ at: [x,y,z], normal: [x,y,z] }}.")
+
+
+def _face_plane(body, ref, what):
+    """plane_ref for a face query or a word pick: the face's owner feature and
+    its face, checked."""
+    tip, shape = tip_shape(body)
+    i, f = find_face(shape, ref, body=body)
+    own, j = face_owner(body, ref, tip, f)
+    # Checked before the sketch is bound to it (decision 5, 23 Nov): a
+    # broken feature, or a face that is not there, gives a lost face.
+    _owner_ok(own, f"Face{j + 1}", what)
+    try:
+        there = own.Shape.getElement(f"Face{j + 1}") is not None
+    except AttributeError:
+        there = True  # a shape with no getElement: nothing to check
+    except Exception:
+        there = False
+    if not there:
+        raise ToolError("invalid_state", f"{what}: {own.Label} has no Face{j + 1} now. Its faces changed. "
+                                         f"Find the face again: {facesel.FORMS}.")
+    said = f"face at {geo.vec(f.CenterOfMass)}" + ("" if own is tip else f" ({own.Label}'s)")
+    if isinstance(ref, str):
+        said = f"{ref!r} read as {own.Label}.Face{j + 1}, {said}"
+    return (own, [f"Face{j + 1}"]), said
 
 
 def _owner_ok(own, sub, what):
@@ -912,6 +926,23 @@ def _by_selector(shape, q, body=None, names=()):
     return facesel.select(descs, q), descs
 
 
+def word_descs(shape):
+    """face_descs with each face's own name (Face1 …), for word picks."""
+    return [dict(d, name=f"Face{i + 1}") for i, d in enumerate(face_descs(shape))]
+
+
+def by_word(shape, q):
+    """The index of the one face a word pick names ("top", "top.max[2]",
+    "z.min[1]": wordpick.py). A pick that names several faces is refused here:
+    this input takes one face."""
+    descs = word_descs(shape)
+    idx, _ = wordpick.resolve(descs, q)
+    if len(idx) != 1:
+        raise ToolError("invalid_input", f"{q!r} names {len(idx)} faces ({', '.join(descs[i]['name'] for i in idx)}); this input takes one face — "
+                                         f"give one place, for example \"{wordpick.parse(q)['word']}.max[1]\".")
+    return idx[0]
+
+
 def find_face(shape, q, tol=0.5, body=None, names=()):
     """The face a query names: at [x,y,z] on it (within tol mm), normal
     [x,y,z] outward there (within 15°); or a selector { side: "+z", of,
@@ -919,6 +950,9 @@ def find_face(shape, q, tol=0.5, body=None, names=()):
     body / names: the body, to read a selector's of."""
     if facesel.is_selector(q):
         i, _ = _by_selector(shape, q, body, names)
+        return i, shape.Faces[i]
+    if wordpick.is_pick(q):
+        i = by_word(shape, q)
         return i, shape.Faces[i]
     if not isinstance(q, dict) or "at" not in q:
         raise ToolError("invalid_input", f"{facesel.FORMS} — not its index or name (they change after edits).")
@@ -960,6 +994,9 @@ def face_pick_said(body, ref):
     when it had a choice, in words (facesel.pick_words; None when it had
     none, or for { at, normal })."""
     _, shape = tip_shape(body)
+    if wordpick.is_pick(ref):
+        i = by_word(shape, ref)
+        return facesel.copyable(face_descs(shape), i, None), f"{ref!r} read as Face{i + 1} of the body's solid"
     if not facesel.is_selector(ref):
         return face_pick(body, ref), None
     i, descs = _by_selector(shape, ref, body)

@@ -149,6 +149,22 @@ def direction_word(q, kind, what):
             raise ToolError("invalid_input", f"{what}: {key} {v.strip()!r} is not a {key} of a{'n' if kind == 'edge' else ''} {kind}. {fix} Nothing was changed.")
 
 
+def _word_pick(q):
+    from .. import wordpick
+
+    return wordpick.is_pick(q)
+
+
+def _by_word(shape, q):
+    """[(name, face)] for a word pick ("top.all", "top.max[1..2]"): wordpick.py
+    over the shape's faces. FreeCAD's own names ("Face8") go through _by_ref."""
+    from .. import wordpick
+    from .pd_common import word_descs
+
+    idx, _ = wordpick.resolve(word_descs(shape), q)
+    return [(f"Face{i + 1}", shape.Faces[i]) for i in idx]
+
+
 def pick(shape, spec, kind, what, legacy=None, is_legacy=None, names=()):
     """[(name, element)] for a spec (above) on shape, each once, in order.
     kind: "face" or "edge" — what the tool takes. legacy(q) -> [(name,
@@ -163,7 +179,9 @@ def pick(shape, spec, kind, what, legacy=None, is_legacy=None, names=()):
             direction_word(q, kind, what)
     out, seen = [], set()
     for q in items:
-        if isinstance(q, str):
+        if isinstance(q, str) and kind == "face" and _word_pick(q):
+            got = _by_word(shape, q)
+        elif isinstance(q, str):
             got = _by_ref(shape, q, kind, what, names)
         elif isinstance(q, dict) and q.get("ref") is None and legacy is not None and (is_legacy is None or is_legacy(q)):
             got = legacy(q)

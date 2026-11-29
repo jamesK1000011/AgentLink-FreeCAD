@@ -404,7 +404,8 @@ class Census(unittest.TestCase):
 # 784: object_set's three property/value refusals went with { property, value } (rename set 10, 24 Nov).
 # 782: sketch_add and sketch_constrain take one shape and one constraint: the refusals for a list that is not a list, or an item that is not an object, are gone (27 Nov).
 # 784: pd_binder refuses a faces list of objects, and a reference that is no face of the object, before it makes the binder (27 Nov).
-TOTAL = {"tools": 394, "steps": 381, "leadingRefusals": 788, "noArgument": 38, "blocked": 108, "needsArguments": 198, "complete": 75, "noCheck": 65}
+# 790: pd_pad and pd_pocket refuse an up_to_face pick that names more than one face (word picks, 29 Nov).
+TOTAL = {"tools": 394, "steps": 381, "leadingRefusals": 790, "noArgument": 38, "blocked": 108, "needsArguments": 198, "complete": 75, "noCheck": 65}
 
 
 class Agreement(unittest.TestCase):

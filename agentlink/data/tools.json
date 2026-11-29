@@ -11856,6 +11856,7 @@
      "With reversed true, the extrusion goes against direction.along"
     ],
     "returns": {
+     "upTo": {"means": "the face extent up_to_face went up to, as FreeCAD names it (\"Face8\")"},
      "result": {
       "means": "the facts of the change that no other key has; the keys beside it"
      },
@@ -11977,7 +11978,7 @@
     "refusalNotes": [
      "On a failure, it refuses with FreeCAD's error; nothing is kept"
     ],
-    "hints": [
+    "hints": ["A face by words: \"top\", \"top.max[2]\", \"top.min[1]\", \"top.all\", \"z.max[1]\". Also bottom, front, rear, left, right, and x, y. The answer names the face it took.", 
      "Query again after a change"
     ]
    },
@@ -12041,7 +12042,7 @@
     {"let": {"taper": "=a.taper"}},
     {"refuse": "taper: degrees, under 90 (positive widens it away from the sketch; extent length only).", "when": "=taper and (not is_number(taper) or abs(taper) >= 90)"},
     {"let": {"up_face": null}},
-    {"when": "=typ == 'up_to_face'", "then": [{"refuse": "extent up_to_face: give face — { side: \"+z\" } or { at: [x,y,z], normal: [x,y,z] } on the body, or \"Face8\" as shape_query names it.", "when": "=a.face is None"}, {"let": {"up_face": "=find_faces(ref_shape(b, tip.Shape), [a.face], ref_names(b, tip))[0]"}}]},
+    {"when": "=typ == 'up_to_face'", "then": [{"refuse": "extent up_to_face: give face — { side: \"+z\" } or { at: [x,y,z], normal: [x,y,z] } on the body, or \"Face8\" as shape_query names it.", "when": "=a.face is None"}, {"let": {"up_faces": "=find_faces(ref_shape(b, tip.Shape), [a.face], ref_names(b, tip))"}}, {"refuse": {"fmt": "face {a.face!r} names {len(up_faces)} faces ({', '.join(up_faces)}); extent up_to_face takes one face. Nothing was changed."}, "when": "=len(up_faces) != 1"}, {"let": {"up_face": "=up_faces[0]"}}]},
     {"let": {"f": "=new(b, 'PartDesign::Pad', 'Pad')"}},
     {"set": {"f.Profile": "=sk"}},
     {"choose": "=typ", "of": {"up_to_face": [{"set": {"f.Type": "UpToFace", "f.UpToFace": "=(tip, [up_face])"}}], "length": [{"set": {"f.Length": "=float(L)"}, "when": "=L is not None"}]}, "else": [{"set": {"f.Type": "=types[typ]"}}]},
@@ -12061,6 +12062,12 @@
     "then": [
      {
       "put": {
+       "upTo": "=up_face"
+      },
+      "when": "=up_face"
+     },
+     {
+      "put": {
        "sketchDof": "=sk.DoF"
       },
       "when": "=get(sk, 'DoF')"
@@ -12074,6 +12081,7 @@
   "pd_pocket": {
    "group": "feature",
    "card": {
+    "hints": ["A face by words: \"top\", \"top.max[2]\", \"top.min[1]\", \"top.all\", \"z.max[1]\". Also bottom, front, rear, left, right, and x, y. The answer names the face it took."],
     "does": "Pocket a closed sketch out of the body.",
     "inputNotes": {
      "body": {
@@ -12162,6 +12170,7 @@
      "With reversed true, the extrusion goes against direction.along"
     ],
     "returns": {
+     "upTo": {"means": "the face extent up_to_face went up to, as FreeCAD names it (\"Face8\")"},
      "result": {
       "means": "the facts of the change that no other key has; the keys beside it"
      },
@@ -12348,7 +12357,7 @@
      "when": "=typ == 'up_to_face'",
      "then": [
       {"refuse": "extent up_to_face: give face — { side: \"+z\" } or { at: [x,y,z], normal: [x,y,z] } on the body, or \"Face8\" as shape_query names it.", "when": "=a.face is None"},
-      {"let": {"up_face": "=find_faces(ref_shape(b, tip.Shape), [a.face], ref_names(b, tip))[0]"}}
+      {"let": {"up_faces": "=find_faces(ref_shape(b, tip.Shape), [a.face], ref_names(b, tip))"}}, {"refuse": {"fmt": "face {a.face!r} names {len(up_faces)} faces ({', '.join(up_faces)}); extent up_to_face takes one face. Nothing was changed."}, "when": "=len(up_faces) != 1"}, {"let": {"up_face": "=up_faces[0]"}}
      ]
     },
     {"let": {"f": "=new(b, 'PartDesign::Pocket', 'Pocket')"}},
@@ -12376,6 +12385,7 @@
     "via": "settle",
     "with": ["=b", "=f", "=tool", "=before"],
     "then": [
+     {"put": {"upTo": "=up_face"}, "when": "=up_face"},
      {"put": {"sketchDof": "=sk.DoF"}, "when": "=get(sk, 'DoF')"},
      {"do": "=not_given(out, a, {'extent': typ, 'length': num_json(f.Length) if typ == 'length' else None, 'sides': 'one', 'length2': num_json(f.Length2) if side == 'two' and typ == 'length' else None, 'reversed': False, 'taper': 0})"}
     ]
@@ -13373,7 +13383,7 @@
     "refusalNotes": [
      "On a failure, it refuses with FreeCAD's error; nothing is kept"
     ],
-    "hints": [
+    "hints": ["edges: { face: \"top\" } takes every edge of that face. A face by words: \"top\", \"top.max[2]\", \"top.min[1]\", \"top.all\", \"z.max[1]\". Also bottom, front, rear, left, right, and x, y. The answer names the face it took.", 
      "Query again after a change"
     ]
    },
@@ -13429,6 +13439,7 @@
   "pd_chamfer": {
    "group": "feature",
    "card": {
+    "hints": ["edges: { face: \"top\" } takes every edge of that face. A face by words: \"top\", \"top.max[2]\", \"top.min[1]\", \"top.all\", \"z.max[1]\". Also bottom, front, rear, left, right, and x, y. The answer names the face it took."],
     "does": "Bevel edges of the body",
     "inputNotes": {
      "body": {
@@ -13604,6 +13615,7 @@
   "pd_draft": {
    "group": "feature",
    "card": {
+    "hints": ["A face by words: \"top\", \"top.max[2]\", \"top.min[1]\", \"top.all\", \"z.max[1]\". Also bottom, front, rear, left, right, and x, y. The answer names the face it took.", "A list of these takes faces on several sides: [\"top.max[1]\", \"rear.all\"]."],
     "does": "Taper faces for moulding.",
     "inputNotes": {
      "body": {
@@ -13812,6 +13824,7 @@
   "pd_thickness": {
    "group": "feature",
    "card": {
+    "hints": ["A face by words: \"top\", \"top.max[2]\", \"top.min[1]\", \"top.all\", \"z.max[1]\". Also bottom, front, rear, left, right, and x, y. The answer names the face it took.", "A list of these takes faces on several sides: [\"top.max[1]\", \"rear.all\"]."],
     "does": "Shell the PartDesign body: open faces and leave walls of a thickness",
     "inputNotes": {
      "body": {
@@ -16007,6 +16020,7 @@
   "sketch_new": {
    "group": "sketch",
    "card": {
+    "hints": ["plane also takes a face by words: \"top\", \"top.max[2]\", \"top.min[1]\", \"top.all\", \"z.max[1]\". Also bottom, front, rear, left, right, and x, y. The answer names the face it took."],
     "does": "Make a new sketch in a body.",
     "inputNotes": {
      "body": {
