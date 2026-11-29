@@ -1949,10 +1949,14 @@ def _guide_index():
 
 
 def _unknown_words(server, u):
-    """A tool name that is not here, with the near names, the tools that do
+    """A tool name that is not here: the tools that call that FreeCAD
+    command (a fact of the tool index), the near names, the tools that do
     what its words say, and a sketch_add kind it names (did-you-mean only)."""
-    from .protocol import close_names, does_hits, kind_hint
+    from .protocol import close_names, does_hits, freecad_command_tools, kind_hint
 
+    fc = freecad_command_tools(server, u)
+    if fc:
+        return f"{u} — FreeCAD's command {u} is called by: {', '.join(fc)}"
     near = close_names(server, u, 3)
     does = does_hits(server, u)
     kh = kind_hint(server, u)

@@ -360,6 +360,12 @@ def _child(case):
         out["batch"] = one("batch", {"calls": [{"tool": "probe_result", "n": 2}, {"tool": "probe_change", "n": 3}, {"tool": "probe_result", "n": 4}]})
         out["fast"] = fast({"calls": [{"tool": "probe_result", "n": 5}, {"tool": "probe_change", "n": 6}, {"tool": "probe_result", "n": 7}]})
         out["fastNone"] = fast({"calls": [{"tool": "probe_change", "n": 8}]})
+    elif case == "fcnames1129":
+        # 29 Nov: a FreeCAD command name sent as a tool name gets the tools that call that command (tool_index commands).
+        out["direct"] = one("Part_CheckGeometry", {})
+        out["batch"] = one("batch", {"calls": [{"tool": "PartDesign_Pad"}]})
+        out["fast"] = fast({"calls": [{"tool": "CheckGeometry"}]})
+        out["other"] = one("no_such_thing_here", {})
     elif case == "loops1129":
         # 29 Nov ranking 53 and 56: a loop over an earlier answer's records; a loop is one step, its answer one table.
         def probe_faces(a):
@@ -773,6 +779,17 @@ class Loops1129(unittest.TestCase):
     def test_a_step_that_holds_its_call_is_not_looped(self):
         self.assertIn("Send one step for each value", run_case("loops1129")["gui"]["body"]["refused"]["error"])
 
+
+
+class FreeCADCommandNames1129(unittest.TestCase):
+    """29 Nov: models call FreeCAD's own command names; the refusal names the tools that call them."""
+
+    def test_direct_batch_and_fast(self):
+        g = run_case("fcnames1129")
+        self.assertIn("FreeCAD's command Part_CheckGeometry is called by: body_check", g["direct"]["body"]["error"]["message"])
+        self.assertIn("FreeCAD's command PartDesign_Pad is called by: pd_pad", g["batch"]["body"]["refused"]["error"])
+        self.assertIn("is called by: body_check", g["fast"]["body"]["error"]["message"])
+        self.assertNotIn("FreeCAD's command", g["other"]["body"]["error"]["message"])
 
 if __name__ == "__main__":
     if len(sys.argv) >= 3 and sys.argv[1] == "child":

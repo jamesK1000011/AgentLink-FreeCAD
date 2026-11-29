@@ -801,6 +801,33 @@ def meant_words(n, names):
     return ""
 
 
+_FC_CMDS = {}
+
+
+def freecad_command_tools(server, u):
+    """The tools that call the FreeCAD command named u, from the tool index's
+    commands (a recorded fact, not a pick; 29 Nov): "Part_CheckGeometry",
+    and the same name without its workbench ("CheckGeometry"). [] when u
+    names no FreeCAD command the index records."""
+    if not _FC_CMDS:
+        try:
+            with open(__import__("os").path.join(__import__("os").path.dirname(__import__("os").path.abspath(__file__)), "data", "tool_index.json"), encoding="utf-8") as f:
+                idx = json.load(f)
+            idx = idx.get("entries", idx)
+            for t, e in idx.items():
+                for c in (e.get("commands") or []) if isinstance(e, dict) else []:
+                    for key in {c.lower(), c.split("_", 1)[-1].lower()}:
+                        _FC_CMDS.setdefault(key, [])
+                        if t not in _FC_CMDS[key]:
+                            _FC_CMDS[key].append(t)
+        except (OSError, ValueError):
+            pass
+        _FC_CMDS.setdefault("", [])
+    if not isinstance(u, str):
+        return []
+    return [t for t in _FC_CMDS.get(u.strip().lower(), []) if t in getattr(server, "tools", {})]
+
+
 def close_names(server, n, k=4):
     """The tool names closest to n: most shared name words first, then the
     closest spelling (pd_pad_create: pd_pad before pd_pocket)."""
@@ -1931,6 +1958,10 @@ class Server:
         if tool is None:
             import difflib
 
+            fc = freecad_command_tools(self, name)
+            if fc:
+                return self.refusal("not_found", f"{name}: no such tool — FreeCAD's command {name} is called by: {', '.join(fc)}. "
+                                                  "tool_find { card: name } gives a card.")
             near = difflib.get_close_matches(str(name), list(self.tools), n=5, cutoff=0.5)
             prefix = str(name).split("_")[0] + "_"
             same = [n for n in self.tools if n.startswith(prefix)][:12] if not near else []
