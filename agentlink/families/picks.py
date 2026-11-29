@@ -330,18 +330,23 @@ def one_of(pool, ref, which, missing, none=None, nocase=False):
     for o in pool:
         if o.Name == ref:
             return o
+    from .. import namesread
+
     for o in pool:
         if o.Label == ref:
+            namesread.note(ref, o, "label")
             return o
     if nocase:
         for o in pool:
             if o.Label.lower() == str(ref).lower():
+                namesread.note(ref, o, "label, other case")
                 return o
     try:
         was = former(getattr(pool[0], "Document", None) if pool else None, ref)
     except Exception:  # noqa: BLE001
         was = None
     if was is not None and was in pool:
+        namesread.note(ref, was, "label before a rename")
         return was
     raise ToolError("not_found", re.sub(r"\{(ref|labels)\}", lambda m: repr(ref) if m[1] == "ref" else labels, missing))
 
@@ -372,7 +377,11 @@ def named(doc, ref, prefer=(BODY,)):
         hits = [x for x in objs if (str(getattr(x, "Label", "")) == ref if exact
                                     else str(getattr(x, "Label", "")).lower() == low or str(getattr(x, "Name", "")).lower() == low)]
         if hits:
-            return next((x for x in hits if getattr(x, "TypeId", "") in prefer), hits[0])
+            from .. import namesread
+
+            o = next((x for x in hits if getattr(x, "TypeId", "") in prefer), hits[0])
+            namesread.note(ref, o)
+            return o
     return None
 
 
@@ -408,11 +417,15 @@ def find(doc, ref, what="object"):
     o = doc.getObject(ref)
     if o is not None:
         return o
+    from .. import namesread
+
     hits = doc.getObjectsByLabel(ref) or [x for x in doc.Objects if x.Label.lower() == ref.lower()]
     if hits:
+        namesread.note(ref, hits[0])
         return hits[0]
     o = former(doc, ref)
     if o is not None:
+        namesread.note(ref, o, "label before a rename")
         return o
     names = ", ".join(x.Label for x in doc.Objects[:30]) or "none"
     raise ToolError("not_found", f"{what} {ref!r}: not here — the objects: {names}.")

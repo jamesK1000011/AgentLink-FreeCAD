@@ -102,6 +102,10 @@ TRUSTED = {
     ("pd_common.py", "anchor_vec3"): "reads named objects' boxes and faces for an anchor; notes it on the call's list",
     ("pd_common.py", "took"): "notes the call's own answer on the session; nothing in a dry reading",
     ("pd_common.py", "note_named"): "notes the call's own answer on the session; nothing in a dry reading",
+    # namesRead (29 Nov): an object found by its Label is noted on the call's own list (agentlink/namesread.py).
+    # Never the document or the window, and nothing in a dry reading.
+    ("namesread.py", "note"): "notes on the call's own list which object a typed name was read as; nothing in a dry reading",
+    ("pd_common.py", "_names_note"): "notes on the call's own list which object a typed name was read as; nothing in a dry reading",
 }
 
 

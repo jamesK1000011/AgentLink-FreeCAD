@@ -2047,6 +2047,9 @@ class Server:
                     return AnchorReader(getattr(sess, "doc", None))
 
                 _anchors.start(_reader if sess0 is not None else None)
+                from . import namesread as _names
+
+                _names.start(id(sess0) if sess0 is not None else None)
             read_as = check_input(tool.schema, args, tool.name)
             if self.guard is not None:
                 with _ar.part("guard"):
@@ -2114,6 +2117,14 @@ class Server:
                 # Every anchor the call took, with what it was read as (owner,
                 # 29 Nov: the answer says it, so nothing is a hidden guess).
                 out["anchors"] = took
+            if top:
+                from . import namesread as _names
+
+                names_read = _names.taken()
+                if names_read and isinstance(out, dict):
+                    # Each typed name read as an object by its Label (owner, 29 Nov:
+                    # the hub says which object it took).
+                    out["namesRead"] = names_read
             if gate is not None:
                 # A job logs its own time when it ends (the call may have
                 # answered before it did).

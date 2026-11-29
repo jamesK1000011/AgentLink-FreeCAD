@@ -178,6 +178,7 @@ agentlink/meshbool.py
 agentlink/meshdist.py
 agentlink/meshformats.py
 agentlink/millsim.py
+agentlink/namesread.py
 agentlink/namestamp.py
 agentlink/needs.py
 agentlink/nexthint.py
@@ -507,6 +508,7 @@ tests/test_millsim.py
 tests/test_model.py
 tests/test_model_more.py
 tests/test_more_families.py
+tests/test_names_read_1129.py
 tests/test_namestamp_1128.py
 tests/test_needs.py
 tests/test_nexthint.py

@@ -111,11 +111,18 @@ def body_of(o):
     return None
 
 
+def _names_note(ref, o, by=None):
+    from .. import namesread
+
+    namesread.note(ref, o, by)
+
+
 def in_body(body, ref, kinds=None, what="feature"):
     """An object of the body by label or name; kinds: TypeId prefixes allowed."""
     items = [o for o in body.Group if kinds is None or any(o.TypeId.startswith(k) for k in kinds)]
     for o in items:
         if ref in (o.Label, o.Name) or o.Label.lower() == str(ref).lower():
+            _names_note(ref, o)
             return o
     raise ToolError("not_found", f"{what} {ref!r}: not in {body.Label} — there: {', '.join(o.Label for o in items) or 'none'}.")
 
@@ -276,6 +283,7 @@ def sketch_of(doc, ref, body=None, session=None):
     for o in sk:
         if ref in (o.Label, o.Name) or o.Label.lower() == str(ref).lower():
             note_named(session, o)
+            _names_note(ref, o)
             return o
     # 24 Nov (Gemma: "Sketch1" for "Sketch 2"): the same ordered, marked
     # list as say-which, and where the names come from.
