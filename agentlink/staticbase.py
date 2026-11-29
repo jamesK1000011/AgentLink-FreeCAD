@@ -116,7 +116,7 @@ _STEP_ITEM = {"type": "object",
               "additionalProperties": True}
 # batch and fast list only calls (27 Nov, QA s1127a F8): the default is the
 # one path a model sees (the first refused call stops, the calls before it
-# stay). The server still takes rollback, stopOnError and check.
+# stay). The server still takes rollback and check.
 LISTED_SCHEMAS = {
     "run": {"type": "object",
             "properties": {"calls": {"type": "array", "minItems": 1, "description": "One call: [step]. Only the first step runs.", "items": copy.deepcopy(_STEP_ITEM)}},

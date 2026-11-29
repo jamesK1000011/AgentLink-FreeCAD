@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: LGPL-2.1-or-later
 # Live window scripts (scripts/live/README.md) replayed by live_run: a
-# script's steps sent as batches (rollback: false, stopOnError: false) or
+# script's steps sent as batches (rollback: false; every step runs: session.runs_all) or
 # call by call (direct), each step's expect checked against the answers,
 # and a pass or fail per step with the failing check's path, what it
 # wanted and what it got. The checks and the path walk need no FreeCAD.
@@ -501,7 +501,7 @@ def run(script, chosen, call, vars_=None, stop_on_fail=False, shot=None, live=No
                     state["pending"] = {k: cur[k] for k in ("i", "pos", "st", "rec", "calls", "answers", "next")}
                     return False
                 return cur["answers"]
-            b = call("batch", {"calls": calls, "rollback": False, "stopOnError": False})
+            b = call("batch", {"calls": calls, "rollback": False})
             if cur.get("taken"):
                 return None
             answers = ((b.get("result") or {}).get("results") or []) if b.get("ok") else []
@@ -528,7 +528,7 @@ def run(script, chosen, call, vars_=None, stop_on_fail=False, shot=None, live=No
             elif nested or p["st"].get("direct"):
                 got = one_by_one(cur, p["next"], nested)
             else:
-                b = call("batch", {"calls": rest, "rollback": False, "stopOnError": False})
+                b = call("batch", {"calls": rest, "rollback": False})
                 if cur.get("taken"):
                     got = None
                 else:

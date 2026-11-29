@@ -83,7 +83,9 @@ class JobStartInABatch(unittest.TestCase):
         return [r.get("isError", False), json.loads(r["content"][0]["text"])]
     def start(tool, **arguments):
         return {"tool": "job_start", "job": tool, "arguments": arguments}
-    b = call("batch", {"calls": [start("body_check"), start("session_state"), start("nosuchtool"), start("view_render")], "rollback": False, "stopOnError": False})
+    import os; os.environ["AGENTLINK_STOP_ON_REFUSAL"] = "0"  # the test setting: every call runs (29 Nov: not the model's)
+    b = call("batch", {"calls": [start("body_check"), start("session_state"), start("nosuchtool"), start("view_render")], "rollback": False})
+    os.environ.pop("AGENTLINK_STOP_ON_REFUSAL")
     alone = call("job_start", {"job": "session_state"})
     print(json.dumps({"batch": b, "alone": alone}))
 ''' % out)

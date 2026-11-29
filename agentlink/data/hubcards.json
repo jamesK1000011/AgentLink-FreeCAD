@@ -362,13 +362,10 @@
      ]
     },
     "path": {
-     "means": "a .json file that holds the calls list, or { calls, rollback, stopOnError }; relative: in the session's folder"
+     "means": "a .json file that holds the calls list, or { calls, rollback }; relative: in the session's folder"
     },
     "rollback": {
      "means": "true: the batch stands or falls as a whole"
-    },
-    "stopOnError": {
-     "means": "false: a refused call does not stop the others"
     },
     "preview": {
      "means": "true: the calls run and answer, and then all of it is taken back, as with rollback"
@@ -570,7 +567,7 @@
     "A file or answer of more than 20 MB is refused.",
     "A reference that cannot be followed refuses that call",
     "The refusal tells the keys or length at the deepest level reached",
-    "It counts for stopOnError and rollback.",
+    "It counts as a refusal for the stop and for rollback.",
     "The old forms (arguments, as, when, let, try, choose, do) are refused."
    ],
    "hints": [

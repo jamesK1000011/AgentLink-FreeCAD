@@ -949,8 +949,8 @@
     "style": "ste",
     "default": true,
     "tools": 6,
-    "chars": 8416,
-    "tokens": 2405,
+    "chars": 8380,
+    "tokens": 2394,
     "estimatedCards": 6
    },
    {
@@ -958,8 +958,8 @@
     "style": "full",
     "default": false,
     "tools": 6,
-    "chars": 20859,
-    "tokens": 5960,
+    "chars": 20776,
+    "tokens": 5936,
     "estimatedCards": 6
    },
    {
@@ -967,8 +967,8 @@
     "style": "ste",
     "default": false,
     "tools": 24,
-    "chars": 30317,
-    "tokens": 8662,
+    "chars": 30281,
+    "tokens": 8652,
     "estimatedCards": 18
    },
    {
@@ -976,16 +976,16 @@
     "style": "full",
     "default": false,
     "tools": 24,
-    "chars": 42512,
-    "tokens": 12146,
+    "chars": 42429,
+    "tokens": 12123,
     "estimatedCards": 18
    }
   ],
   "allHubListed": {
    "tools": 424,
-   "chars": 523657,
+   "chars": 523575,
    "estimatedCards": 28,
-   "tokens": 149616
+   "tokens": 149593
   },
   "base": [
    "session_state",

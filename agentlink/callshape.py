@@ -284,7 +284,7 @@ def run_call(server, params):
     others = [k for k in a if k != "calls"]
     if others:
         return server.refusal("invalid_input", f"run takes only calls, not {', '.join(str(k) for k in others[:4])}. "
-                                               f"Send {RUN_FORM}. batch has rollback and stopOnError. Nothing was run.")
+                                               f"Send {RUN_FORM}. batch has rollback. Nothing was run.")
     calls = a["calls"]
     if not isinstance(calls, list) or not calls:
         return server.refusal("invalid_input", f"run: calls is a list of one step at least. Send {RUN_FORM}. Nothing was run.")

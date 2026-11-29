@@ -410,10 +410,10 @@ Each token number is the estimated size of the `tools/list` answer: the tool nam
 
 | Tool list | Tools listed | Tokens (est.) of the `tools/list` answer |
 |---|---:|---:|
-| static (default), ste | 6 | 2,405 |
-| static, full | 6 | 5,960 |
-| classic, ste | 24 | 8,662 |
-| classic, full | 24 | 12,146 |
+| static (default), ste | 6 | 2,394 |
+| static, full | 6 | 5,936 |
+| classic, ste | 24 | 8,652 |
+| classic, full | 24 | 12,123 |
 <!-- stats:end -->
 
 ## Add-ons

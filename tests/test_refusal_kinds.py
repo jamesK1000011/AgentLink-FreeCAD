@@ -132,7 +132,7 @@ class BatchInAProcess(unittest.TestCase):
         r = srv.handle({"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": name, "arguments": args}})["result"]
         return [r.get("isError", False), json.loads(r["content"][0]["text"])]
     shape = call("batch", {"calls": [{"plane": "XZ", "label": "Odd_label_77"}]})
-    rows = call("batch", {"calls": [{"tool": "sketch_new", "bogus": 1}], "rollback": False, "stopOnError": False})
+    rows = call("batch", {"calls": [{"tool": "sketch_new", "bogus": 1}], "rollback": False})
     print(json.dumps({"shape": shape, "rows": rows}))
 ''' % out)
         err, body = got["shape"]

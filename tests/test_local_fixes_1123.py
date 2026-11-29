@@ -310,7 +310,9 @@ class BatchKeepsWhatRan(unittest.TestCase):
     out["shape"] = call("batch", {"calls": [mk("D"), {"name": "E"}, mk("F")]})
     out["tool"] = call("batch", {"calls": [mk("G"), {"tool": "no_such_tool"}]})
     out["labels"] = labels()
-    out["on"] = call("batch", {"stopOnError": False, "calls": [{"tool": "no_such_tool"}, mk("H")]})
+    os.environ["AGENTLINK_STOP_ON_REFUSAL"] = "0"  # the test setting (29 Nov: not the model's)
+    out["on"] = call("batch", {"calls": [{"tool": "no_such_tool"}, mk("H")]})
+    os.environ.pop("AGENTLINK_STOP_ON_REFUSAL")
     print(json.dumps(out))
 ''')
         b = got["field"][1]

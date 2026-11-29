@@ -99,7 +99,7 @@ class Refused(unittest.TestCase):
         r = flat()["extraKey"]
         self.assertTrue(r["isError"])
         self.assertIn("run takes only calls, not rollback", words(r))
-        self.assertIn("batch has rollback and stopOnError", words(r))
+        self.assertIn("batch has rollback.", words(r))
 
     def test_approvals_batch_and_fast_are_not_steps_of_run(self):
         g = flat()

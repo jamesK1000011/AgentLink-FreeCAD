@@ -267,7 +267,11 @@ def tools(s):
         prev = getattr(s, "live_now", None)
         s.live_now = True
         try:
-            out = ls.run(script, chosen, call, vars_, bool(a.get("stopOnFail", False)), shot if gui else None, live, budget=budget)
+            s.runs_all = True  # the script's batches run every step (tools.stop_on_refusal)
+            try:
+                out = ls.run(script, chosen, call, vars_, bool(a.get("stopOnFail", False)), shot if gui else None, live, budget=budget)
+            finally:
+                s.runs_all = False
         finally:
             s.live_now = prev
             if gui:
@@ -304,7 +308,7 @@ def tools(s):
              "start from exactly that. Without it, a script acts on the document in front. Then its checks fail for reasons that are not the tools'. script: a name "
              "(reset, agentlink, or another found in the scripts/live folders of the installed add-ons). The tool refuses a wrong name, and gives the names there "
              "are. Or the path of a .json file. steps: only these (names or numbers from 0; all by default). A later step run alone acts on the document in front. "
-             "What the steps before it would make is then missing. The calls of each step go to batch (rollback: false, stopOnError: false). When the step is "
+             "What the steps before it would make is then missing. The calls of each step go to batch (rollback: false), and every step runs. When the step is "
              "direct, they go one by one. vars { name: value } and earlier answers fill in $names. A $name that the script declares is kept from the latest answer "
              "that has that key: $next. The tool skips a step that needs a $name not known yet, and tells which. The tool skips two-role steps (role: student, "
              "parallel): they need two agents (ROLES.md). The tool checks every expect: equals, contains, atLeast, atMost, exists, noneContain with ignoreLinesWith. "

@@ -97,7 +97,8 @@ class Run(unittest.TestCase):
         def call(tool, args):
             sent.append((tool, args))
             if tool == "batch":
-                self.assertEqual((args["rollback"], args["stopOnError"]), (False, False))
+                self.assertEqual(args["rollback"], False)
+                self.assertNotIn("stopOnError", args)  # 29 Nov: not the model's; the script run sets session.runs_all
                 return {"tool": "batch", "ok": True, "result": {"results": [one(c["tool"], c["arguments"]) for c in args["calls"]]}}
             return one(tool, args)
 

@@ -38,6 +38,15 @@ NOT_IN_MACROS = {
 NOT_IN_MACROS_PREFIXES = ("history_", "app_", "pref_", "macro_")
 
 
+def stop_on_refusal(s):
+    """Whether a refused call stops a batch: the hub setting
+    AGENTLINK_STOP_ON_REFUSAL (on unless "0"), and off while the hub runs
+    its own script (session.runs_all)."""
+    if getattr(s, "runs_all", False):
+        return False
+    return os.environ.get("AGENTLINK_STOP_ON_REFUSAL", "1").strip() != "0"
+
+
 def in_macros(name):
     """Whether a changing call of this tool is kept for a macro."""
     return name not in NOT_IN_MACROS and not name.startswith(NOT_IN_MACROS_PREFIXES)
@@ -2579,13 +2588,13 @@ def build_server(session, name="freecad-agentlink", version="1.0.0", lean=None):
                 with open(p, encoding="utf-8-sig") as fh:
                     data = _json.load(fh)
             except ValueError as e:
-                raise ToolError("invalid_input", f"path: {f} is not JSON ({e}) — a list [{{ tool, <its inputs> }} …], or {{ calls, rollback, stopOnError }}. Nothing was run.")
+                raise ToolError("invalid_input", f"path: {f} is not JSON ({e}) — a list [{{ tool, <its inputs> }} …], or {{ calls, rollback }}. Nothing was run.")
             if isinstance(data, dict):
                 # Bicycle runs, finding 7: the file's own writeTo and lines (and
                 # start) count too; the call's own win. A file of { calls,
                 # writeTo, lines: "full" } wrote no file.
-                a = {**{k: data[k] for k in ("rollback", "stopOnError", "budget", "build", "title", "writeTo", "lines", "start", "check") if k in data},
-                     **{k: v for k, v in a.items() if k in ("rollback", "stopOnError", "budget", "start", "writeTo", "lines", "path", "build", "title", "check")}}
+                a = {**{k: data[k] for k in ("rollback", "budget", "build", "title", "writeTo", "lines", "start", "check") if k in data},
+                     **{k: v for k, v in a.items() if k in ("rollback", "budget", "start", "writeTo", "lines", "path", "build", "title", "check")}}
                 data = data.get("calls")
             if not isinstance(data, list):
                 raise ToolError("invalid_input", f"path: {f} holds no list of calls — [{{ tool, <its inputs> }} …], or {{ calls: [...] }}. Nothing was run.")
@@ -2693,7 +2702,11 @@ def build_server(session, name="freecad-agentlink", version="1.0.0", lean=None):
         for i, c in enumerate(calls):
             if "bad" not in c and c["tool"] not in server.tools:
                 c["bad"] = {"code": "not_found", "message": f"calls.{i}: no tool named {_unknown_words(server, c['tool'])}. tool_find {{ card: name }} gives a tool's card. The call was not run."}
-        stop = a.get("stopOnError", True)
+        # Owner, 29 Nov: a refusal stops the batch, and that is not the model's
+        # to turn off (the surprise must be observed). The test sets it with
+        # the hub setting AGENTLINK_STOP_ON_REFUSAL (on unless "0"); the hub's
+        # own script runs (dev live scripts) run every step (session.runs_all).
+        stop = stop_on_refusal(s)
         # A long batch is answered in parts. The client drops a call after
         # about 80 s and the watchdog takes one past 120 s for hung and
         # starts FreeCAD again (a 113-call run of quick tools went that way,
@@ -3566,9 +3579,9 @@ def build_server(session, name="freecad-agentlink", version="1.0.0", lean=None):
                       "calls: [step, step]. For one call, use run. For many calls with one short answer, use fast. The answer ends with now: the names in each body as they are, by label. Example: \"now\": { \"Body\": [\"Sketch→Pad\"] }. A refusal has a kind: fixable, retry or stop. fixable: the message names what to change. retry: the error's words name a busy, locked or timed-out state. each: { \"x\": [15, 45] } on a step runs it once for each value, in order. \"$x\" in the inputs is the value, also inside a list; \"$x.area\" is the part of the value at that path. "
                       "The list can be an earlier call's: { \"$from\": 0, \"$at\": \"made.faces\" }. A loop is one step. done, refused, notRun and $from give it one number. "
                       "Its answer is one table: rows [{ pass, value, <its answer> }]. what narrows each row. The old forms (arguments, as, when, let, try, choose, do) are refused. "
-                      "Or path: a .json file that holds that list, or { calls, rollback, stopOnError "
+                      "Or path: a .json file that holds that list, or { calls, rollback "
                       "}. The file is read on this side: a long run of calls stays out of the conversation. A relative path is in the session's folder; files are read where "
-                      "other tools can read. The first refused call stops the others (stopOnError: false runs them all). The calls before it stay: each is its own undo step. "
+                      "other tools can read. The first refused call stops the others. The calls before it stay: each is its own undo step. "
                       "The answer has done (the calls that ran), refused (that call, its code, kind and error) and notRun. They count from 0. "
                       "A refused call that has a status left says so in refused. The status is not_started: it changed nothing; rolled_back; or cleanup_incomplete: parts of its change stay. The status unknown: the document was not read after the take-back. "
                       "A call with a wrong form is refused by itself, in its order. Examples: no tool, an unknown tool, an old form. "
@@ -3604,7 +3617,7 @@ def build_server(session, name="freecad-agentlink", version="1.0.0", lean=None):
                       "takes the same from the answer of call 2 of this batch. Calls count from 0 through the whole list, as start and next count. Only an earlier call that "
                       "ran in this part of the batch; across parts, use writeTo and $file. A reference stands alone as the value ($file or $from, with $at). A reference that "
                       "cannot be followed (no file, no key, no index, a refused call) refuses that call. It tells what is there: the keys or the length at the deepest level "
-                      "reached. That counts as a refusal for stopOnError and rollback. A file or answer of more than 20 MB is refused. The inputs are checked after the "
+                      "reached. That counts as a refusal for the stop and for rollback. A file or answer of more than 20 MB is refused. The inputs are checked after the "
                       "references are filled in. build: \"end\" recomputes once for a run of changes, not after each. The run is consecutive calls of sketch_add, "
                       "sketch_constrain, sketch_edit, sketch_offset or object_set on one document, or tools that an add-on declares safe. During the run, FreeCAD's recompute "
                       "is held (its own Skip recomputes switch). The document is built once at the end. That is before the first other call (a read that needs geometry, a "
@@ -3630,7 +3643,7 @@ def build_server(session, name="freecad-agentlink", version="1.0.0", lean=None):
                       "(what those calls made is not in the document now). The files that calls wrote (written) stay. flattened: how many batches inside the calls ran as part of this one, in order. "
                       "They run with this batch's rollback and budget (theirs are not read). buildFailed: the one recompute left new objects failing (the last build's health names them). Run the calls "
                       "with build left out to see which one breaks it. buildOff: reason alreadyOff, noSwitch or notHeld (error).",
-             obj({"calls": {"type": "array", "items": {"type": "object", "properties": {"tool": {"type": "string"}}, "required": ["tool"], "additionalProperties": True}}, "path": {"type": "string"}, "rollback": {"type": "boolean"}, "stopOnError": {"type": "boolean"}, "budget": {"type": "number", "minimum": 1, "maximum": 100}, "start": {"type": "integer"}, "writeTo": {"type": "string"}, "lines": {"type": "string", "enum": ["all", "refused", "counts", "full"]}, "build": {"type": "string", "enum": ["end", "each"]}, "title": {"type": "string"}, "check": {"type": "boolean"}, "preview": {"type": "boolean"}}), batch),
+             obj({"calls": {"type": "array", "items": {"type": "object", "properties": {"tool": {"type": "string"}}, "required": ["tool"], "additionalProperties": True}}, "path": {"type": "string"}, "rollback": {"type": "boolean"}, "budget": {"type": "number", "minimum": 1, "maximum": 100}, "start": {"type": "integer"}, "writeTo": {"type": "string"}, "lines": {"type": "string", "enum": ["all", "refused", "counts", "full"]}, "build": {"type": "string", "enum": ["end", "each"]}, "title": {"type": "string"}, "check": {"type": "boolean"}, "preview": {"type": "boolean"}}), batch),
         Tool("record_read", "Read back a part of a batch's record or of a writeTo file: an answer that a reply left out. path: the .json file (the batch answer's record, "
                             "or written). at: a dotted path in it, \"results.0.result\" (results count from 0). Changes nothing.",
              obj({"path": {"type": "string"}, "at": {"type": "string"}}, ["path"]), record_read),

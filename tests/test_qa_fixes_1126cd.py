@@ -232,7 +232,7 @@ class Wrapped(unittest.TestCase):
         said = check_input(SCHEMA, a, "tool_find")
         self.assertEqual(a, {"card": "pd_pad"})
         self.assertEqual(said, [{"given": "arguments", "as": "topLevel"}, {"names": ["tool"], "reason": "wrapper"}])
-        a = {"arguments": {"what": "Body.size"}, "rollback": False, "stopOnError": False}
+        a = {"arguments": {"what": "Body.size"}, "rollback": False}
         check_input(GET, a, "get")
         self.assertEqual(a, {"what": "Body.size"})
         a = {"arguments": {"what": "Body.size"}}
