@@ -520,6 +520,11 @@ class Run:
             fc = freecad_command_tools(server, name)
             if fc:
                 raise Stop(where, name, "not_found", f"{name}: no such tool — FreeCAD's command {name} is called by: {', '.join(fc)}.")
+            from .protocol import other_name_words
+
+            other = other_name_words(server, name)
+            if other:
+                raise Stop(where, name, "not_found", f"{name}: no such tool — {other}.")
             from .protocol import hinting
 
             near = difflib.get_close_matches(str(name), list(server.tools), n=3, cutoff=0.5) if hinting() else []

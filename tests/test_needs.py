@@ -49,7 +49,7 @@ from agentlink.protocol import ToolError  # noqa: E402
 # 25 Nov orientation: + axes, on_words, face_pick_said (sketch readers), axes (sketch_more reader).
 # 27 Nov, facts only: optimalBoundingBox is a read (the exact box), so box_of, stats, body_reading and their users read; + thread_change (a changer).
 # 28 Nov, result records: + face_extent, body_has_solid, con_list (sketch readers); new_result and con_brief are gone.
-PIN = "b7d1fd368a9a7bbb830bef5de655b41fff99d6360a8b8c05c9267b2f24962ccb"  # 29 Nov: + prim_sizes (primitives by FreeCAD names)
+PIN = "87c6e8b26875f3af45c72abb59684c138ee90059e553c5fe6df323d32243af86"  # 29 Nov: + face_find, face_name, face_read_as (face names and word picks)
 # Test drive of 20 Nov: holds, element_centre, joint_gap and short_id read; let_go and gap_set change; bom_row reads the material
 # cards (their cache is set on the first read), so it is no reader by the census any more.
 # Bicycle drive of 20 Nov: coupling_teeth, overlap_words, sweep_rest and split_static read; auto_flip changes (it solves).
@@ -61,7 +61,7 @@ PIN = "b7d1fd368a9a7bbb830bef5de655b41fff99d6360a8b8c05c9267b2f24962ccb"  # 29 N
 # 21 Nov, bicycle L5 build: + driven_rows (a reader), attach_edge, held_back, pipe_options (changers).
 # 22 Nov, face selectors: + face_pick (a sketch reader).
 # 25 Nov orientation: + axes, on_words, face_pick_said (sketch), axes (sketch_more); up_frame is not a reader (it makes a placement).
-COUNTS = {"readers": 978, "changers": 165, "families": 37}
+COUNTS = {"readers": 981, "changers": 165, "families": 37}
 
 # The stand-in suites whose cases are run: name -> (stand-in, cases, family files).
 SUITES = {
@@ -76,7 +76,8 @@ SUITES = {
 # 22 Nov, face selectors: pd 214 false, 305 true. sketch_new reads its face (face_pick) before it makes the sketch,
 # so "a face not found" and "a face on an empty body" are now told as the call's refusal.
 # 27 Nov: pd 211 false: sketch_add and sketch_constrain take one shape and one constraint, so three cases of a list that is not a list are gone.
-AT_LEAST = {"pd": (207, 305), "mesh": (133, 48), "td": (61, 73), "cam": (6, 2), "bim": (144, 155)}
+# pd 206 (29 Nov): sketch_new "a face not found" names a face now ("Pad.Face99"); the stand-in finds any name, so that case answers.
+AT_LEAST = {"pd": (206, 305), "mesh": (133, 48), "td": (61, 73), "cam": (6, 2), "bim": (144, 155)}
 
 NUMPY = ("mesh", "td", "cam")
 CHARS_PER_TOKEN = 3.5
@@ -406,7 +407,8 @@ class Census(unittest.TestCase):
 # 784: pd_binder refuses a faces list of objects, and a reference that is no face of the object, before it makes the binder (27 Nov).
 # 790: pd_pad and pd_pocket refuse an up_to_face pick that names more than one face (word picks, 29 Nov).
 # 782: the primitives' size checks moved into primsizes.sizes, a reader (29 Nov).
-TOTAL = {"tools": 394, "steps": 381, "leadingRefusals": 782, "noArgument": 38, "blocked": 108, "needsArguments": 198, "complete": 75, "noCheck": 65}
+# tools 395: face_find, a reader of the faces a description names (29 Nov).
+TOTAL = {"tools": 395, "steps": 382, "leadingRefusals": 782, "noArgument": 38, "blocked": 108, "needsArguments": 199, "complete": 75, "noCheck": 65}
 
 
 class Agreement(unittest.TestCase):

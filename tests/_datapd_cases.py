@@ -51,7 +51,7 @@ EXPECT = {
     ('pd_shaft', 'model call 112'): {'shaft': 'Shaft', 'length': 60.0, 'segments': 3, 'volume': 8953.539},
     ('pd_body_new', 'a name taken'): {'body': 'Body 2', 'step': 1},
     ('sketch_new', 'sketcher call 30'): {'sketch': 'PlateCopy', 'on': 'XY', 'offset': 10.0},
-    ('sketch_new', 'both'): ['refused', 'invalid_input', 'Give plane (XY, XZ, YZ, a datum plane\'s name or "Pad.Face3") or face ({ at: [x,y,z], normal: [x,y,z] } on the body\'s solid), one of them, not both.'],
+    ('sketch_new', 'both'): ['refused', 'invalid_input', 'Give plane (XY, XZ, YZ, a datum plane\'s name or "Pad.Face3") or face ("Pad.Face6" or a word pick: "top", "top.max[1]"), one of them, not both.'],
     # 27 Nov: sketch_add, sketch_constrain and sketch_external take one shape, one constraint, one selector: their answers are checked in tests/test_flat_inputs_1127.py
     ('sketch_offset', 'sketcher call 29'): {'from': [0], 'distance': 1.0, 'added': [3]},
     ('sketch_offset', 'the offset fails'): ['refused', 'failed', 'The offset of -50 mm failed (makeOffset2D: result of offsetting is null!): a distance inward bigger than the profile allows, or a profile crossing itself.'],
@@ -543,14 +543,14 @@ def cases(fc, tmp):
     case("sketch_new", "model call 4", lambda s: fc.body(s, "Tut"), {"body": "Tut", "plane": "XY", "name": "Master"})
     case("sketch_new", "no body", none, {"plane": "XY"})
     case("sketch_new", "neither plane nor face", padded, {})
-    case("sketch_new", "both", padded, {"plane": "XY", "face": {"at": [0, 0, 0]}})
-    case("sketch_new", "sketcher call 23", padded, {"body": "Body", "face": {"at": [0, -20, 2], "normal": [0, 0, 1], "n": 3}, "name": "TopSketch"})
-    case("sketch_new", "a face not found", padded, {"face": {"at": [0, 0, 99], "miss": True}})
-    case("sketch_new", "a face on an empty body", empty, {"face": {"at": [0, 0, 0]}})
+    case("sketch_new", "both", padded, {"plane": "XY", "face": "Pad.Face1"})
+    case("sketch_new", "sketcher call 23", padded, {"body": "Body", "face": "Pad.Face3", "name": "TopSketch"})
+    case("sketch_new", "a face not found", padded, {"face": "Pad.Face99"})
+    case("sketch_new", "a face on an empty body", empty, {"face": "top"})
     case("sketch_new", "sketcher call 30", padded, {"body": "Body", "plane": "XY", "name": "PlateCopy", "offset": 10})
     case("sketch_new", "on a datum plane, flipped, a name taken", patterned, {"plane": "Mid", "flip": True, "name": "Top"})
     case("sketch_new", "on a named face, offset", padded, {"plane": "Pad.Face3", "offset": -2.5})
-    case("sketch_new", "a face, offset", padded, {"face": {"at": [0, 0, 10], "n": 2}, "offset": 4})
+    case("sketch_new", "a face, offset", padded, {"face": "Pad.Face2", "offset": 4})
     case("sketch_new", "plane wrong", padded, {"plane": "XW"})
     case("sketch_new", "it does not attach", padded, {"plane": "XZ"}, invalid={"Sketch001": "Attachment failed: face is not planar"})
     case("sketch_new", "old FreeCAD", padded, {"plane": "YZ"}, old=True)

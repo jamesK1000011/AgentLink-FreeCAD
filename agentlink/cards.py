@@ -44,7 +44,7 @@ SHOWN_AS = (("minimum", "min"), ("maximum", "max"), ("exclusiveMinimum", "over")
             ("multipleOf", "multipleOf"), ("minItems", "minItems"), ("maxItems", "maxItems"))
 RELS = ("excludes", "needs", "with", "overrides", "order")
 # The order of the kinds in an answer.
-ORDER = ("tool", "group", "changes", "does", "freecad", "inputs", "inputNotes", "links", "effects", "returns", "examples",
+ORDER = ("tool", "group", "changes", "does", "freecad", "otherNames", "inputs", "inputNotes", "links", "effects", "returns", "examples",
          "refusals", "refusalNotes", "hints")
 
 
@@ -309,6 +309,12 @@ def serve(t, extra=None, want=None):
         r = refusals(getattr(t, "entry", None))
         if r:
             out["refusals"] = r
+    if "otherNames" in asked:
+        from . import othernames
+
+        on = othernames.for_tool(t.name)
+        if on:
+            out["otherNames"] = on
     if "refusalNotes" in asked and c.get("refusalNotes"):
         out["refusalNotes"] = c["refusalNotes"]
     if c.get("hints") and ("hints" in asked or helplevel.shown("hint")):

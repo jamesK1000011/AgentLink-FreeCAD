@@ -1,0 +1,90 @@
+{
+ "$schema": "othernames.schema.json",
+ "dataVersion": "1.0.0",
+ "licence": "LGPL-2.1-or-later",
+ "about": "Names other CAD software gives to what a tool does, each with its software and the public page it was read on (owner, 29 Nov: a recorded name table is a fact; tool_find and the no-such-tool refusal use it; a card shows it on request as otherNames). Only names read on the page are recorded.",
+ "entries": {
+  "pd_pad": {
+   "names": [
+    {
+     "name": "Extruded Boss/Base",
+     "software": "SOLIDWORKS",
+     "url": "https://help.solidworks.com/2010/english/solidworks/sldworks/legacyhelp/sldworks/Features/HIDD_DVE_END_SPEC_DLG.htm"
+    }
+   ],
+   "source": "the software's own help pages (url on each name), read 29 Nov 2026",
+   "date": "2026-11-29"
+  },
+  "pd_pocket": {
+   "names": [
+    {
+     "name": "Extruded Cut",
+     "software": "SOLIDWORKS",
+     "url": "https://help.solidworks.com/2010/english/solidworks/sldworks/legacyhelp/sldworks/Features/HIDD_DVE_END_SPEC_DLG.htm"
+    }
+   ],
+   "source": "the software's own help pages (url on each name), read 29 Nov 2026",
+   "date": "2026-11-29"
+  },
+  "pd_revolution": {
+   "names": [
+    {
+     "name": "Revolved Boss/Base",
+     "software": "SOLIDWORKS",
+     "url": "https://help.solidworks.com/2017/Japanese/SolidWorks/Sldworks/r_Features_Toolbar.htm"
+    }
+   ],
+   "source": "the software's own help pages (url on each name), read 29 Nov 2026",
+   "date": "2026-11-29"
+  },
+  "pd_groove": {
+   "names": [
+    {
+     "name": "Revolved Cut",
+     "software": "SOLIDWORKS",
+     "url": "https://help.solidworks.com/2017/Japanese/SolidWorks/Sldworks/r_Features_Toolbar.htm"
+    }
+   ],
+   "source": "the software's own help pages (url on each name), read 29 Nov 2026",
+   "date": "2026-11-29"
+  },
+  "pd_pipe": {
+   "names": [
+    {
+     "name": "Sweep",
+     "software": "SOLIDWORKS",
+     "url": "https://help.solidworks.com/2013/English/SolidWorks/Sldworks/c_Features_Top.htm"
+    },
+    {
+     "name": "Swept Cut",
+     "software": "SOLIDWORKS",
+     "url": "https://help.solidworks.com/2017/Japanese/SolidWorks/Sldworks/r_Features_Toolbar.htm"
+    }
+   ],
+   "source": "the software's own help pages (url on each name), read 29 Nov 2026",
+   "date": "2026-11-29"
+  },
+  "pd_loft": {
+   "names": [
+    {
+     "name": "Loft",
+     "software": "SOLIDWORKS",
+     "url": "https://help.solidworks.com/2024/English/SolidWorks/Sldworks/c_Features_Top.htm"
+    }
+   ],
+   "source": "the software's own help pages (url on each name), read 29 Nov 2026",
+   "date": "2026-11-29"
+  },
+  "pd_thickness": {
+   "names": [
+    {
+     "name": "Shell",
+     "software": "SOLIDWORKS",
+     "url": "https://help.solidworks.com/2013/English/SolidWorks/Sldworks/c_Features_Top.htm"
+    }
+   ],
+   "source": "the software's own help pages (url on each name), read 29 Nov 2026",
+   "date": "2026-11-29"
+  }
+ }
+}

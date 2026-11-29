@@ -186,13 +186,13 @@ class WrongTypeForm(unittest.TestCase):
 
         with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "agentlink", "data", "tools.json"), encoding="utf-8") as f:
             sc = json.load(f)["entries"]["sketch_new"]["inputSchema"]
+        # 29 Nov (owner): face is a name or a word pick; the old selector object is refused with the forms
+        check_input(sc, {"face": "Pad.Face6"}, "sketch_new")
         with self.assertRaises(ToolError) as e:
-            check_input(sc, {"face": "Pad1"}, "sketch_new")
+            check_input(sc, {"face": {"side": "+z"}}, "sketch_new")
         m = e.exception.message
-        self.assertIn("input.face: an object, not text.", m)
-        # 22 Nov face selectors: the form names both, side first
-        # the form is the input's own names now (the schema is bare): side first, then at and normal
-        self.assertIn("The form: { side, facing, type, of, largest, at, normal, tol }.", m)
+        self.assertIn("input.face:", m)
+        self.assertIn("Pad.Face6", m)
 
 
 class OutlineBesideBody(unittest.TestCase):

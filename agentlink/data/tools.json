@@ -13210,6 +13210,112 @@
    ],
    "answer": {"fields": {"...": "=st"}}
   },
+  "face_find": {
+   "group": "feature",
+   "card": {
+    "does": "Read the faces of a body's solid that a description names. Each face has its real name (Pad.Face6) for the next call",
+    "inputNotes": {
+     "body": {
+      "means": "the body; may be left out when there is one"
+     },
+     "pick": {
+      "means": "a word pick: the side words of FreeCAD's views, with .max, .min, .all and places counted from 1",
+      "forms": [
+       "\"top\" (the one face facing +Z)",
+       "\"top.all\" (every face facing +Z)",
+       "\"top.max[2]\" (the second highest)",
+       "\"z.max[1]\" (the highest flat face square to Z, either way)",
+       "[\"top.max[1]\", \"rear.all\"]"
+      ]
+     },
+     "facing": {
+      "means": "the flat faces whose outward normal is within 1 degree of this direction [x, y, z]"
+     },
+     "type": {
+      "means": "only the faces of this surface type"
+     },
+     "of": {
+      "means": "only the faces this feature made (a feature's name or label), or the body's name for all"
+     },
+     "largest": {
+      "means": "true keeps only the largest of the faces found",
+      "default": false
+     }
+    },
+    "links": [
+     {"inputs": ["pick", "facing"], "rel": "excludes", "line": "pick names its faces alone: not with facing, type, of or largest"}
+    ],
+    "effects": [
+     "It reads only: nothing changes",
+     "With no input but body, it gives every face",
+     "12 faces at most are listed; count gives all of them"
+    ],
+    "returns": {
+     "matches": {
+      "means": "each face found: { face (its name), center, normal (an axis word, or null when tilted), normalVector, area, type }",
+      "unit": "mm"
+     },
+     "count": {
+      "means": "how many faces were found"
+     },
+     "matchesLeftOut": {
+      "means": "how many found faces are not listed"
+     },
+     "readAs": {
+      "means": "with pick: each pick and the faces it named"
+     }
+    }
+   },
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "body": {
+      "type": "string"
+     },
+     "pick": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       }
+      ]
+     },
+     "facing": {
+      "type": "array",
+      "items": {
+       "type": "number"
+      },
+      "minItems": 3,
+      "maxItems": 3
+     },
+     "type": {
+      "type": "string",
+      "enum": ["plane", "cylinder", "cone", "sphere", "torus", "bspline", "bezier", "revolution", "extrusion", "offset"]
+     },
+     "of": {
+      "type": "string"
+     },
+     "largest": {
+      "type": "boolean"
+     }
+    },
+    "additionalProperties": false
+   },
+   "changes": false,
+   "source": "Agent Link",
+   "date": "2026-11-29",
+   "runner": "steps",
+   "steps": [
+    {"let": {"b": "=body(a.body)"}},
+    {"let": {"st": "=face_find(b, a.get('pick'), a.get('facing'), a.get('type'), a.get('of'), bool(a.get('largest')))"}}
+   ],
+   "answer": {"fields": {"...": "=st"}}
+  },
   "pd_hole": {
    "group": "feature",
    "card": {
@@ -16372,7 +16478,9 @@
   "sketch_new": {
    "group": "sketch",
    "card": {
-    "hints": ["plane also takes a face by words: \"top\", \"top.max[2]\", \"top.min[1]\", \"top.all\", \"z.max[1]\". Also bottom, front, rear, left, right, and x, y. The answer names the face it took."],
+    "hints": [
+     "plane also takes a face by words: \"top\", \"top.max[2]\", \"top.min[1]\", \"top.all\", \"z.max[1]\". Also bottom, front, rear, left, right, and x, y. The answer names the face it took."
+    ],
     "does": "Make a new sketch in a body.",
     "inputNotes": {
      "body": {
@@ -16390,12 +16498,12 @@
       ]
      },
      "face": {
-      "means": "a face of the solid; it must match one face",
+      "means": "a face of the body's solid by its name, or a word pick; it must name one face. face_find finds a face by facing, type or size and gives its name",
       "forms": [
-       "{ side: \"+z\" | \"-z\" | \"+x\" | \"-x\" | \"+y\" | \"-y\", of, largest }",
-       "{ facing: [x,y,z], of, largest }: a tilted flat face, its normal within 1 deg",
-       "{ type: \"cylinder\", of, largest }: the faces of one surface type",
-       "{ at: [x,y,z], normal: [x,y,z] }"
+       "\"Pad.Face6\" (FreeCAD's name)",
+       "\"top\" (the one face facing +Z; also bottom, front, rear, left, right)",
+       "\"top.max[1]\" (the highest face facing +Z; top.min[1] the lowest, top.max[2] the second)",
+       "\"z.max[1]\" (the highest flat face square to Z, either way)"
       ]
      },
      "offset": {
@@ -16438,7 +16546,7 @@
      "Its origin is the foot of the world origin on the face plane, not the face centre",
      "On a standing face, y runs up +Z",
      "On another face, x is along the world axis that lies most in the face, and y is normal × x",
-     "Example: on face { side: \"+z\" } of a 50 x 40 x 4 plate centred on XY, bodyExtent is { x: [-25.0, 25.0], y: [-20.0, 20.0] }",
+     "Example: on face \"top\" of a 50 x 40 x 4 plate centred on XY, bodyExtent is { x: [-25.0, 25.0], y: [-20.0, 20.0] }",
      "An LCS plane is \"LCS.XZ_Plane\"",
      "A whole LCS gives its XY plane",
      "A Part datum plane also works",
@@ -16462,10 +16570,10 @@
       "means": "where the sketch x/y and its origin are in the world"
      },
      "picked": {
-      "means": "which face a side took when more faces face that way"
+      "means": "with a word pick: the pick and the face it was read as"
      },
      "face": {
-      "means": "on a face, the form that picks it again"
+      "means": "on a face: its name (Pad.Face6)"
      },
      "bodyExtent": {
       "means": "the box of the body's solid in the sketch's own frame, { x: [min, max], y: [min, max], normal: [min, max] }",
@@ -16499,65 +16607,7 @@
       "type": "string"
      },
      "face": {
-      "type": "object",
-      "properties": {
-       "side": {
-        "type": "string",
-        "enum": [
-         "+z",
-         "-z",
-         "+x",
-         "-x",
-         "+y",
-         "-y"
-        ]
-       },
-       "facing": {
-        "type": "array",
-        "items": {
-         "type": "number"
-        },
-        "minItems": 3,
-        "maxItems": 3
-       },
-       "type": {
-        "type": "string",
-        "enum": [
-         "plane",
-         "cylinder",
-         "cone",
-         "sphere",
-         "torus",
-         "bspline",
-         "bezier",
-         "revolution",
-         "extrusion",
-         "offset"
-        ]
-       },
-       "of": {
-        "type": "string"
-       },
-       "largest": {
-        "type": "boolean"
-       },
-       "at": {
-        "type": "array",
-        "items": {
-         "type": "number"
-        }
-       },
-       "normal": {
-        "type": "array",
-        "items": {
-         "type": "number"
-        }
-       },
-       "tol": {
-        "type": "number"
-       }
-      },
-      "additionalProperties": false
+      "type": "string"
      },
      "offset": {
       "type": "number"
@@ -16585,23 +16635,121 @@
    "date": "2026-11-16",
    "runner": "steps",
    "steps": [
-    {"let": {"b": "=body(a.body)"}},
-    {"refuse": "Give plane (XY, XZ, YZ, a datum plane's name or \"Pad.Face3\") or face ({ side: \"+z\" } or { at: [x,y,z], normal: [x,y,z] } on the body's solid), one of them, not both.", "when": "=('plane' in a) == ('face' in a)"},
-    {"let": {"pick, picked": "=face_pick_said(b, a.face) if 'face' in a else (None, None)"}},
-    {"let": {"label": "=unique(a.name or 'Sketch')", "sk": "=b.newObject('Sketcher::SketchObject', 'Sketch')"}},
-    {"set": {"sk.Label": "=label"}},
-    {"let": {"sup": "=support_prop(sk)", "link, what": "=plane_ref(b, a.plane if 'plane' in a else a.face, 'plane', True)"}},
-    {"do": "=setprop(sk, sup, [(link[0], link[1][0])])"},
-    {"set": {"sk.MapMode": "=plane_mode(link, what)"}},
-    {"set": {"sk.MapReversed": true}, "when": "=a.reversed"},
-    {"let": {"off": "=float(a.get('offset', 0))", "wrote": "=', '.join([w for w in ['a face sketch is lined up with the world' if 'face' in a else '', 'up' if 'plane' in a and a.get('up') else '', 'offset' if a.get('offset') else ''] if w])"}},
-    {"do": "=doc().recompute()"},
-    {"when": "='face' in a", "then": [{"set": {"sk.AttachmentOffset": "=face_frame(sk.Placement, a.get('up'), holder_pl(sk))"}}, {"do": "=doc().recompute()"}]},
-    {"when": "='plane' in a and a.get('up')", "then": [{"set": {"sk.AttachmentOffset": "=up_frame(sk.Placement, a.up, holder_pl(sk))"}}, {"do": "=doc().recompute()"}]},
-    {"when": "=off", "then": [{"let": {"ao": "=sk.AttachmentOffset"}}, {"set": {"sk.AttachmentOffset": "=placement(ao.Base + ao.Rotation.multVec(V(0, 0, off)), ao.Rotation)"}}, {"do": "=doc().recompute()"}]},
-    {"refuse": {"fmt": "The sketch would not attach to {what}. Nothing was made. A sketch needs a flat face or a plane: pick another face, or plane XY | XZ | YZ with offset. FreeCAD said: {status_words(sk)}"}, "code": "failed", "when": "=not sk.isValid()"},
-    {"let": {"ext": "=body_extent(b, sk)", "fext": "=face_extent(link, sk) if 'face' in a else None", "said": "=face_said(b, link, what) if 'face' in a else what"}},
-    {"do": "=note_sketch(sk, a.get('name'))"}
+    {
+     "let": {
+      "b": "=body(a.body)"
+     }
+    },
+    {
+     "refuse": "Give plane (XY, XZ, YZ, a datum plane's name or \"Pad.Face3\") or face (\"Pad.Face6\" or a word pick: \"top\", \"top.max[1]\"), one of them, not both.",
+     "when": "=('plane' in a) == ('face' in a)"
+    },
+    {
+     "let": {
+      "picked": "=face_read_as(b, a.face) if 'face' in a else None"
+     }
+    },
+    {
+     "let": {
+      "label": "=unique(a.name or 'Sketch')",
+      "sk": "=b.newObject('Sketcher::SketchObject', 'Sketch')"
+     }
+    },
+    {
+     "set": {
+      "sk.Label": "=label"
+     }
+    },
+    {
+     "let": {
+      "sup": "=support_prop(sk)",
+      "link, what": "=plane_ref(b, a.plane if 'plane' in a else a.face, 'plane', True)"
+     }
+    },
+    {
+     "do": "=setprop(sk, sup, [(link[0], link[1][0])])"
+    },
+    {
+     "set": {
+      "sk.MapMode": "=plane_mode(link, what)"
+     }
+    },
+    {
+     "set": {
+      "sk.MapReversed": true
+     },
+     "when": "=a.reversed"
+    },
+    {
+     "let": {
+      "off": "=float(a.get('offset', 0))",
+      "wrote": "=', '.join([w for w in ['a face sketch is lined up with the world' if 'face' in a else '', 'up' if 'plane' in a and a.get('up') else '', 'offset' if a.get('offset') else ''] if w])"
+     }
+    },
+    {
+     "do": "=doc().recompute()"
+    },
+    {
+     "when": "='face' in a",
+     "then": [
+      {
+       "set": {
+        "sk.AttachmentOffset": "=face_frame(sk.Placement, a.get('up'), holder_pl(sk))"
+       }
+      },
+      {
+       "do": "=doc().recompute()"
+      }
+     ]
+    },
+    {
+     "when": "='plane' in a and a.get('up')",
+     "then": [
+      {
+       "set": {
+        "sk.AttachmentOffset": "=up_frame(sk.Placement, a.up, holder_pl(sk))"
+       }
+      },
+      {
+       "do": "=doc().recompute()"
+      }
+     ]
+    },
+    {
+     "when": "=off",
+     "then": [
+      {
+       "let": {
+        "ao": "=sk.AttachmentOffset"
+       }
+      },
+      {
+       "set": {
+        "sk.AttachmentOffset": "=placement(ao.Base + ao.Rotation.multVec(V(0, 0, off)), ao.Rotation)"
+       }
+      },
+      {
+       "do": "=doc().recompute()"
+      }
+     ]
+    },
+    {
+     "refuse": {
+      "fmt": "The sketch would not attach to {what}. Nothing was made. A sketch needs a flat face or a plane: pick another face, or plane XY | XZ | YZ with offset. FreeCAD said: {status_words(sk)}"
+     },
+     "code": "failed",
+     "when": "=not sk.isValid()"
+    },
+    {
+     "let": {
+      "ext": "=body_extent(b, sk)",
+      "fext": "=face_extent(link, sk) if 'face' in a else None",
+      "said": "=face_said(b, link, what) if 'face' in a else what"
+     }
+    },
+    {
+     "do": "=note_sketch(sk, a.get('name'))"
+    }
    ],
    "answer": {
     "via": "finish",
@@ -16616,8 +16764,8 @@
      "body": "=b.Label",
      "on": "=on_words(said, world_pl(sk)) if 'face' in a else what",
      "face": {
-      "when": "=pick",
-      "value": "=pick"
+      "when": "='face' in a",
+      "value": "=face_name(link)"
      },
      "picked": {
       "when": "=picked",
@@ -17053,7 +17201,7 @@
     },
     "hints": [
      "Example: a plate on XY is centred: { \"tool\": \"sketch_add\", \"kind\": \"rectangle\", \"center\": [0, 0], \"size\": [50, 40] }, padded 4",
-     "On its top, sketch_new { face: { side: \"+z\" } } answers bodyExtent { x: [-25.0, 25.0], y: [-20.0, 20.0] }",
+     "On its top, sketch_new { face: \"top\" } answers bodyExtent { x: [-25.0, 25.0], y: [-20.0, 20.0] }",
      "A block on one corner takes corner [x min, y min]: kind rectangle, corner [-25, -20], size [10, 10]",
      "Then pd_pad { length: 6 } makes the block",
      "Use corner to start a shape at an edge of the body (sketch_new gives bodyExtent)"
@@ -42559,11 +42707,12 @@
       ]
      },
      "face": {
-      "means": "a face; a face by its name is text in plane",
+      "means": "a face of the body's solid by its name, or a word pick; it must name one face. face_find finds a face by facing, type or size and gives its name",
       "forms": [
-       "{ side, feature }",
-       "{ facing: [x,y,z], feature }",
-       "{ at: [x,y,z], normal: [x,y,z], feature }"
+       "\"Pad.Face6\" (FreeCAD's name)",
+       "\"top\" (the one face facing +Z; also bottom, front, rear, left, right)",
+       "\"top.max[1]\" (the highest face facing +Z; top.min[1] the lowest, top.max[2] the second)",
+       "\"z.max[1]\" (the highest flat face square to Z, either way)"
       ]
      },
      "offset": {
@@ -42685,7 +42834,7 @@
       "type": "string"
      },
      "face": {
-      "type": "object"
+      "type": "string"
      },
      "offset": {
       "type": "number"
@@ -42728,31 +42877,210 @@
    "family": "sketch_more",
    "runner": "steps",
    "steps": [
-    {"let": {"sk": "=sketch_of(a.sketch)"}},
-    {"let": {"b": "=first([p for p in sk.InList if p.TypeId == 'PartDesign::Body'])"}},
-    {"refuse": {"fmt": "{sk.Label} is in no body: this tool attaches a sketch of a body."}, "code": "invalid_state", "when": "=b is None"},
-    {"refuse": "up: with plane or face, not with edge or repair.", "when": "=a.get('up') and (a.get('edge') is not None or a.get('repair'))"},
-    {"refuse": "up, or rotate: both turn the sketch about its normal.", "when": "=a.get('up') and 'rotate' in a"},
-    {"when": "=a.get('edge') is not None or a.get('repair')", "then": [{"refuse": "edge or repair: not with plane or face.", "when": "='plane' in a or 'face' in a"}, {"let": {"extra": "=attach_edge(sk, b, a)"}}, {"answer": {"via": "finish", "with": ["sketch_attach", "$fields"], "late": true, "fields": {"axes": "=axes(world_pl(sk))", "...state": "=state(sk)", "...extra": "=extra"}}}]},
-    {"refuse": {"fmt": "Give plane (XY, XZ, YZ, a datum plane's name or \"Pad.Face3\") or face {{ at: [x,y,z], normal: [x,y,z] }}, one of them, not both."}, "when": "=('plane' in a) == ('face' in a)"},
-    {"let": {"link, what": "=plane_ref(b, a['plane'] if 'plane' in a else a['face'], 'plane')"}},
-    {"let": {"owner": "=link[0]", "moved": "=False", "order": "=list(b.Group)"}},
-    {"when": "=has(owner, 'isDerivedFrom') and owner.isDerivedFrom('PartDesign::Feature') and sk in order and owner in order and order.index(owner) >= order.index(sk)", "then": [{"let": {"built": "=[o for o in sk.InList if o is not b and o is not owner and b.hasObject(o) and o.isDerivedFrom('PartDesign::Feature')]"}}, {"refuse": {"fmt": "{owner.Label} (whose face it is) is built after {sk.Label}{', and ' + ', '.join([u.Label for u in built]) + ' is built from ' + sk.Label if built else ''}: attaching would make the sketch hang on a later feature (a cyclic support). Attach to an earlier face or plane, or make a new sketch on that face (sketch_new {{ face }})."}, "code": "invalid_state", "when": "=built or owner in sk.InListRecursive"}, {"try": [{"do": ["=b.removeObject(sk)", "=b.insertObject(sk, owner, True)"]}], "except": [{"refuse": {"fmt": "{sk.Label} comes before {owner.Label} in {b.Label} and could not be moved after it ({error}): make a new sketch on that face (sketch_new {{ face }})."}, "code": "failed"}]}, {"let": {"moved": "=True"}}]},
-    {"do": "=setprop(sk, support_prop(sk), [(link[0], link[1][0])])"},
-    {"set": {"sk.MapMode": "FlatFace", "sk.MapReversed": "=bool(a.get('reversed', False))"}},
-    {"let": {"off": "=float(a.get('offset', 0))", "rot": "=float(a.get('rotate', 0))"}},
-    {"set": {"sk.AttachmentOffset": "=placement(V(0, 0, off), rotation(V(0, 0, 1), rot))"}},
-    {"when": "=a.get('up')", "then": [{"do": "=doc().recompute()"}, {"set": {"sk.AttachmentOffset": "=up_off(sk, a.up)"}}]},
-    {"do": "=doc().recompute()"},
-    {"refuse": {"fmt": "{sk.Label} would not attach to {what}: {sk.getStatusString()} — it stays where it was. A sketch needs a flat face or a plane."}, "code": "failed", "when": "=not sk.isValid()"},
-    {"let": {"extra": "={'sketch': sk.Label, 'on': what, 'support': (link[0].Label + '.' + link[1][0]) if link[1][0] else link[0].Label, 'offset': off, 'rotate': rot}"}},
-    {"put": {"up": "=a.up"}, "into": "extra", "when": "=a.get('up')"},
-    {"put": {"moved": "=link[0].Label"}, "into": "extra", "when": "=moved"},
-    {"do": "=doc().recompute()"},
-    {"let": {"bad": "=broken(doc())"}},
-    {"refuse": {"fmt": "That breaks {bad[0]['object']}: {bad[0]['error']} — nothing was kept. sketch_state reads the sketch as it is; a feature built on it needs its profile closed."}, "code": "failed", "when": "=bad"}
+    {
+     "let": {
+      "sk": "=sketch_of(a.sketch)"
+     }
+    },
+    {
+     "let": {
+      "b": "=first([p for p in sk.InList if p.TypeId == 'PartDesign::Body'])"
+     }
+    },
+    {
+     "refuse": {
+      "fmt": "{sk.Label} is in no body: this tool attaches a sketch of a body."
+     },
+     "code": "invalid_state",
+     "when": "=b is None"
+    },
+    {
+     "refuse": "up: with plane or face, not with edge or repair.",
+     "when": "=a.get('up') and (a.get('edge') is not None or a.get('repair'))"
+    },
+    {
+     "refuse": "up, or rotate: both turn the sketch about its normal.",
+     "when": "=a.get('up') and 'rotate' in a"
+    },
+    {
+     "when": "=a.get('edge') is not None or a.get('repair')",
+     "then": [
+      {
+       "refuse": "edge or repair: not with plane or face.",
+       "when": "='plane' in a or 'face' in a"
+      },
+      {
+       "let": {
+        "extra": "=attach_edge(sk, b, a)"
+       }
+      },
+      {
+       "answer": {
+        "via": "finish",
+        "with": [
+         "sketch_attach",
+         "$fields"
+        ],
+        "late": true,
+        "fields": {
+         "axes": "=axes(world_pl(sk))",
+         "...state": "=state(sk)",
+         "...extra": "=extra"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "refuse": {
+      "fmt": "Give plane (XY, XZ, YZ, a datum plane's name or \"Pad.Face3\") or face (\"Pad.Face6\" or a word pick: \"top\", \"top.max[1]\"), one of them, not both."
+     },
+     "when": "=('plane' in a) == ('face' in a)"
+    },
+    {
+     "let": {
+      "link, what": "=plane_ref(b, a['plane'] if 'plane' in a else a['face'], 'plane')"
+     }
+    },
+    {
+     "let": {
+      "owner": "=link[0]",
+      "moved": "=False",
+      "order": "=list(b.Group)"
+     }
+    },
+    {
+     "when": "=has(owner, 'isDerivedFrom') and owner.isDerivedFrom('PartDesign::Feature') and sk in order and owner in order and order.index(owner) >= order.index(sk)",
+     "then": [
+      {
+       "let": {
+        "built": "=[o for o in sk.InList if o is not b and o is not owner and b.hasObject(o) and o.isDerivedFrom('PartDesign::Feature')]"
+       }
+      },
+      {
+       "refuse": {
+        "fmt": "{owner.Label} (whose face it is) is built after {sk.Label}{', and ' + ', '.join([u.Label for u in built]) + ' is built from ' + sk.Label if built else ''}: attaching would make the sketch hang on a later feature (a cyclic support). Attach to an earlier face or plane, or make a new sketch on that face (sketch_new {{ face }})."
+       },
+       "code": "invalid_state",
+       "when": "=built or owner in sk.InListRecursive"
+      },
+      {
+       "try": [
+        {
+         "do": [
+          "=b.removeObject(sk)",
+          "=b.insertObject(sk, owner, True)"
+         ]
+        }
+       ],
+       "except": [
+        {
+         "refuse": {
+          "fmt": "{sk.Label} comes before {owner.Label} in {b.Label} and could not be moved after it ({error}): make a new sketch on that face (sketch_new {{ face }})."
+         },
+         "code": "failed"
+        }
+       ]
+      },
+      {
+       "let": {
+        "moved": "=True"
+       }
+      }
+     ]
+    },
+    {
+     "do": "=setprop(sk, support_prop(sk), [(link[0], link[1][0])])"
+    },
+    {
+     "set": {
+      "sk.MapMode": "FlatFace",
+      "sk.MapReversed": "=bool(a.get('reversed', False))"
+     }
+    },
+    {
+     "let": {
+      "off": "=float(a.get('offset', 0))",
+      "rot": "=float(a.get('rotate', 0))"
+     }
+    },
+    {
+     "set": {
+      "sk.AttachmentOffset": "=placement(V(0, 0, off), rotation(V(0, 0, 1), rot))"
+     }
+    },
+    {
+     "when": "=a.get('up')",
+     "then": [
+      {
+       "do": "=doc().recompute()"
+      },
+      {
+       "set": {
+        "sk.AttachmentOffset": "=up_off(sk, a.up)"
+       }
+      }
+     ]
+    },
+    {
+     "do": "=doc().recompute()"
+    },
+    {
+     "refuse": {
+      "fmt": "{sk.Label} would not attach to {what}: {sk.getStatusString()} — it stays where it was. A sketch needs a flat face or a plane."
+     },
+     "code": "failed",
+     "when": "=not sk.isValid()"
+    },
+    {
+     "let": {
+      "extra": "={'sketch': sk.Label, 'on': what, 'support': (link[0].Label + '.' + link[1][0]) if link[1][0] else link[0].Label, 'offset': off, 'rotate': rot}"
+     }
+    },
+    {
+     "put": {
+      "up": "=a.up"
+     },
+     "into": "extra",
+     "when": "=a.get('up')"
+    },
+    {
+     "put": {
+      "moved": "=link[0].Label"
+     },
+     "into": "extra",
+     "when": "=moved"
+    },
+    {
+     "do": "=doc().recompute()"
+    },
+    {
+     "let": {
+      "bad": "=broken(doc())"
+     }
+    },
+    {
+     "refuse": {
+      "fmt": "That breaks {bad[0]['object']}: {bad[0]['error']} — nothing was kept. sketch_state reads the sketch as it is; a feature built on it needs its profile closed."
+     },
+     "code": "failed",
+     "when": "=bad"
+    }
    ],
-   "answer": {"via": "finish", "with": ["sketch_attach", "$fields"], "late": true, "fields": {"axes": "=axes(world_pl(sk))", "attachment": "=attachment(sk)", "...state": "=state(sk)", "...extra": "=extra"}}
+   "answer": {
+    "via": "finish",
+    "with": [
+     "sketch_attach",
+     "$fields"
+    ],
+    "late": true,
+    "fields": {
+     "axes": "=axes(world_pl(sk))",
+     "attachment": "=attachment(sk)",
+     "...state": "=state(sk)",
+     "...extra": "=extra"
+    }
+   }
   },
   "sketch_validate": {
    "group": "sketch",

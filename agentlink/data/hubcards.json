@@ -217,7 +217,7 @@
      "means": "the hits (tool, group, does), best first; with card: the cards"
     },
     "card": {
-     "means": "a card: does, inputs, inputNotes, links, effects, returns, examples; refusals, refusalNotes and hints when what names them"
+     "means": "a card: does, freecad, inputs, inputNotes, links, effects, returns, examples; refusals, refusalNotes, otherNames (names other CAD software gives the tool, each with its source) and hints when what names them"
     },
     "results": {
      "means": "one entry per search of queries"

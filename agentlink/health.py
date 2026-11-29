@@ -18,7 +18,8 @@
 #     a call that is not a sketch tool's are passed over;
 #   - shapes the call recomputed: valid, closed, solid count, self-
 #     intersection (small shapes only), overlap with the other parts, with
-#     the overlap's size;
+#     the overlap's size, and the gap to a part closer than GAP_MAX mm that
+#     it does not overlap (0: they touch), with the two nearest points;
 #   - what a family adds for its own objects (register: the assembly
 #     solver's status, CalculiX's lines);
 #   - the window: an open dialog, the task panel's warning labels, the status
@@ -94,6 +95,7 @@ FACES_SELF = 200      # the self-intersection check (BOP) up to this many faces
 FACES_OVERLAP = 300   # a pair's common volume when both have at most this many
 OVERLAP_S = 0.6       # seconds the overlap pass may start pairs for
 MAX_PAIRS = 24        # pairs tried for overlap
+GAP_MAX = 1.0         # mm: a pair closer than this with no shared volume gets its gap (0: they touch)
 MAX_SKETCHES = 60     # read from attributes: cheap
 SKETCHES_BEFORE = 300 # sketches whose reading is kept from before the call
 MAX_SHAPES = 12       # and the time budget ends it sooner
@@ -891,9 +893,31 @@ def _common(sa, sb):
     return vol, box
 
 
+def _gap(sa, sb):
+    """{ gap mm, nearest [[x, y, z], [x, y, z]] } of two parts with no shared
+    volume, from FreeCAD's distToShape; None past GAP_MAX or when it
+    cannot be read. gap 0: they touch."""
+    try:
+        d, pairs, _info = sa.distToShape(sb)
+    except Exception:
+        return None
+    d = float(d)
+    if d > GAP_MAX:
+        return None
+    rec = {"gap": round(d, 3)}
+    try:
+        p, q = pairs[0]
+        rec["nearest"] = [[round(p.x, 2), round(p.y, 2), round(p.z, 2)], [round(q.x, 2), round(q.y, 2), round(q.z, 2)]]
+    except Exception:
+        pass
+    return rec
+
+
 def overlaps(changed, parts, deadline, doc_name=None, keys=None, counts=None):
     """Changed parts against the other visible parts: [{ a, b, volume, box
-    [x, y, z] mm, line }], and what was left unchecked. Parts inside an
+    [x, y, z] mm, line }] for a shared volume, [{ a, b, gap, nearest }] for
+    a pair closer than GAP_MAX mm that shares none, and what was left
+    unchecked. Parts inside an
     assembly are left to asm_check, which knows a screw's thread from an
     overlap. keys: { part name: its shape key } of the parts the call left
     as they were (their shapes are kept between calls, _still). counts: a
@@ -928,7 +952,7 @@ def overlaps(changed, parts, deadline, doc_name=None, keys=None, counts=None):
                 eb = _entry(b, doc_name, None if b.Name in names or keys is None else keys.get(b.Name))
                 # Made from one another (a copy, a filter's pieces, a mesh
                 # made solid): they lie where their source does.
-                if not eb["ok"] or not _near(ba, eb["box"]) or b in a.OutListRecursive or b in a.InListRecursive:
+                if not eb["ok"] or not _near(ba, eb["box"], GAP_MAX) or b in a.OutListRecursive or b in a.InListRecursive:
                     counts["skipped"] += 1
                     continue
                 sb = eb["shape"]
@@ -952,7 +976,12 @@ def overlaps(changed, parts, deadline, doc_name=None, keys=None, counts=None):
                     continue
                 tried += 1
                 counts["checked"] += 1
-                vol, bb = _common(sa, sb)
+                vol, bb = _common(sa, sb) if _near(ba, eb["box"]) else (0.0, None)
+                if vol <= 1e-3:
+                    g = _gap(sa, sb)
+                    if g is not None:
+                        out.append({"a": _label(a), "b": _label(b), **g})
+                    continue
                 if vol > 1e-3:
                     box = [round(bb.XLength, 2), round(bb.YLength, 2), round(bb.ZLength, 2)] if bb is not None else [0, 0, 0]
                     out.append({"a": _label(a), "b": _label(b), "volume": round(vol, 2), "box": box,
@@ -1275,7 +1304,10 @@ def check(session, tool, m, args=None):
         except Exception:
             hits, skipped = [], []
         for x in hits:
-            measured.append({"parts": [x["a"], x["b"]], "sharedVolume": x["volume"], "box": x["box"]})
+            if "gap" in x:
+                measured.append({"parts": [x["a"], x["b"]], "gap": x["gap"], **({"nearest": x["nearest"]} if x.get("nearest") else {})})
+            else:
+                measured.append({"parts": [x["a"], x["b"]], "sharedVolume": x["volume"], "box": x["box"]})
         if skipped:
             unchecked += [{"check": "sharedVolume", **x} for x in skipped[:MAX_LIST]]
             if len(skipped) > MAX_LIST:

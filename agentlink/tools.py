@@ -1988,6 +1988,11 @@ def _unknown_words(server, u):
     fc = freecad_command_tools(server, u)
     if fc:
         return f"{u} — FreeCAD's command {u} is called by: {', '.join(fc)}"
+    from .protocol import other_name_words
+
+    other = other_name_words(server, u)
+    if other:
+        return f"{u} — {other}"
     from .protocol import hinting
 
     if not hinting():

@@ -47,6 +47,8 @@ agentlink/data/guide_words.schema.json
 agentlink/data/hubcards.json
 agentlink/data/nexthint.json
 agentlink/data/nexthint.schema.json
+agentlink/data/othernames.json
+agentlink/data/othernames.schema.json
 agentlink/data/readers.json
 agentlink/data/readers.schema.json
 agentlink/data/ste.json
@@ -182,6 +184,7 @@ agentlink/nexthint.py
 agentlink/once.py
 agentlink/options.py
 agentlink/orient.py
+agentlink/othernames.py
 agentlink/outputs.py
 agentlink/overlay.py
 agentlink/panel.py
@@ -417,6 +420,7 @@ tests/test_export_mesh_1118.py
 tests/test_ext.py
 tests/test_ext_root_addon.py
 tests/test_extstate.py
+tests/test_face_find_1129.py
 tests/test_face_selectors.py
 tests/test_facepick.py
 tests/test_factsonly_1127.py
@@ -514,6 +518,7 @@ tests/test_once.py
 tests/test_options.py
 tests/test_orient_1122.py
 tests/test_orient_words_1125.py
+tests/test_othernames_1129.py
 tests/test_outcome_exit_1122.py
 tests/test_outputs.py
 tests/test_overlay.py

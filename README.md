@@ -315,7 +315,7 @@ How it works inside: [docs/workflow/approvals.md](https://github.com/jamesK10000
 ## What the agent can do
 
 <!-- tools:begin (scripts/tool_summary.py) -->
-Agent Link itself declares 424 tools in 33 groups; a FreeCAD build without a workbench (FEM, CAM …)
+Agent Link itself declares 425 tools in 33 groups; a FreeCAD build without a workbench (FEM, CAM …)
 serves fewer, and each installed add-on adds its own groups.
 By default the client lists only six tools; the agent finds any other tool with `tool_find` and calls it by name.
 With `AGENTLINK_TOOLLIST=classic`, groups marked *lean* are listed from the start, and the agent turns on the rest with `tool_groups`.
@@ -329,7 +329,7 @@ With `AGENTLINK_TOOLLIST=classic`, groups marked *lean* are listed from the star
 | `model` | 27 | Part modelling: primitives, booleans, move/rotate/mirror/scale/arrays, fillets and chamfers, offset and shell, extrude, revolve, loft, sweep. |
 | `measure` | 6 | Find faces and edges (the references other tools take), measure between them, sections, mass properties, clearance. |
 | `sketch` | 22 | PartDesign bodies and sketches: geometry, constraints, the solver's reading (DoF, conflicts, closed wires) and edits. |
-| `feature` | 28 | PartDesign features (pad, pocket, revolve, hole, fillet, chamfer, draft, shell, patterns, loft, pipe, datum planes) and the body's feature history. |
+| `feature` | 29 | PartDesign features (pad, pocket, revolve, hole, fillet, chamfer, draft, shell, patterns, loft, pipe, datum planes) and the body's feature history. |
 | `param` | 6 | Named parameters in a Params spreadsheet, and properties or named sketch constraints bound to expressions over them. |
 | `sheet` | 12 | Spreadsheets: any cell read and written (values, expressions, aliases, units), formatting, rows and columns, CSV import and export, and design tables (configurations) that drive a part. |
 | `material` | 4 | Materials: search FreeCAD's library and the printing filaments, read a card's figures, set what each body is made of. |
@@ -404,7 +404,7 @@ proven on a test model    ░░░░░░░░░░░░░░░░░░
 
 Known gaps: 9 tools are not proven, 8 more are proven live only and 5 more headless only. The main reasons: a program, a FreeCAD version or a printer that the test Mac does not have; a step that needs the person (a restart, an install, a go); or not tested yet. Each tool and its reason: [What is not covered, and why](https://github.com/jamesK1000011/AgentLink-FreeCAD/blob/main/docs/stats/STATS.md#what-is-not-covered-and-why). Not in V1 and not counted: 10 tools of private add-ons (Home-FreeCAD, agentlink-collab), cookbook format 2 and PrintLoop. In V1 but not counted: developer tools (8 tools: Porting), not FreeCAD functions.
 
-Tools: 424 in Agent Link (core), 636 with all add-ons installed (`library_pack` in this count is callable but not listed).
+Tools: 425 in Agent Link (core), 637 with all add-ons installed (`library_pack` in this count is callable but not listed).
 
 Each token number is the estimated size of the `tools/list` answer: the tool names, descriptions and input schemas that the client loads into the agent's context at the start of a session. The server instructions, the guides and the tool answers are not in it. Estimate: 3.5 characters for each token.
 

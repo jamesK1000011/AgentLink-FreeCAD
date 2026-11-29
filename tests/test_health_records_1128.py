@@ -225,6 +225,35 @@ class Stubbed(unittest.TestCase):
             health.overlaps = was
         self.assertEqual(h["measured"], [{"parts": ["A", "B"], "sharedVolume": 12.5, "box": [1.0, 2.0, 3.0]}])
 
+    def test_a_gap_is_measured_numbers(self):
+        was = health.overlaps
+        health.overlaps = lambda *a, **k: ([{"a": "Lid", "b": "Box", "gap": 0.2, "nearest": [[0, 0, 10.2], [0, 0, 10]]},
+                                            {"a": "Lid", "b": "Pin", "gap": 0.0}], [])
+        try:
+            d = Doc()
+            h = self.run_call(d, lambda: [Body(d, "Lid", Shape()), Body(d, "Box", Shape())])
+        finally:
+            health.overlaps = was
+        self.assertEqual(h["measured"], [{"parts": ["Lid", "Box"], "gap": 0.2, "nearest": [[0, 0, 10.2], [0, 0, 10]]},
+                                         {"parts": ["Lid", "Pin"], "gap": 0.0}])
+        self.assertIsNot(h.get("fault"), True)
+
+    def test_gap_reads_freecads_distance_and_stops_past_the_limit(self):
+        class P:
+            def __init__(self, x, y, z):
+                self.x, self.y, self.z = x, y, z
+
+        class S:
+            def __init__(self, d):
+                self.d = d
+
+            def distToShape(self, other):
+                return self.d, [(P(0, 0, 10.004), P(0, 0, 10))], []
+
+        self.assertEqual(health._gap(S(0.25), None), {"gap": 0.25, "nearest": [[0, 0, 10.0], [0, 0, 10]]})
+        self.assertEqual(health._gap(S(0.0), None)["gap"], 0.0)
+        self.assertIsNone(health._gap(S(health.GAP_MAX + 0.5), None))
+
     def test_an_addons_lines_stay_text_under_its_name(self):
         health.register("fam", lambda s, t, changed: [{"line": "Assembly: solved"}])
         try:

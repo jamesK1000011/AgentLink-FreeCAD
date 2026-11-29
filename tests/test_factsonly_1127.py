@@ -1228,7 +1228,7 @@ class QaS1127e(unittest.TestCase):
         # H7: the solid a zero-change feature put, measured
         self.assertIn("tool_span(feat, body, sk, pl)", pdc)
         # H11: sketch_attach's face has its form
-        self.assertIn("a face by its name is text in plane", entries()["sketch_attach"]["card"]["inputNotes"]["face"]["means"])
+        self.assertIn("face_find", entries()["sketch_attach"]["card"]["inputNotes"]["face"]["means"])  # 29 Nov: a name or a word pick
         # H12: fast names the health fact
         self.assertIn("health_first", source("fastpath.py"))
         # H14: doc_new says the other documents of that label

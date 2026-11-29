@@ -23,7 +23,7 @@
    "fill": [
     {
      "arg": "plane",
-     "what": "XY, XZ, YZ; or, in place of plane, face: { side: \"+z\" } or { at, normal }",
+     "what": "XY, XZ, YZ; or, in place of plane, face: \"top\" or a face name (\"Pad.Face6\")",
      "keep": true
     }
    ],

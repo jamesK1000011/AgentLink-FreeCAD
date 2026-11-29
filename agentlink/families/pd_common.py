@@ -864,6 +864,61 @@ def ray_faces(body, at, toward):
             "hits": hits[:RAY_HITS], **({"hitsLeftOut": len(hits) - RAY_HITS} if len(hits) > RAY_HITS else {})}
 
 
+FIND_ROWS = 12
+
+
+def face_find(body, pick=None, facing=None, type=None, of=None, largest=False):
+    """The faces of a body's solid that a description names, each with its
+    real name, so the next call can pass the name (owner, 29 Nov: a mirror
+    tool takes face names; finding a face by what it is comes first, here).
+    pick: a word pick ("top", "top.all", "z.max[1]", wordpick.py); facing
+    [x, y, z]: the flat faces whose outward normal is within 1 deg of it;
+    type: one surface type (cylinder …); of: only the faces a feature made;
+    largest: only the largest. Nothing given: every face. It reads only."""
+    from .. import orient
+
+    tip, shape = tip_shape(body)
+    who = tip.Label if re.match(r"^[A-Za-z_][A-Za-z0-9_]*$", str(tip.Label)) else tip.Name
+    if pick is not None and any(x is not None and x is not False for x in (facing, type, of)) or (pick is not None and largest):
+        raise ToolError("invalid_input", "pick: not with facing, type, of or largest — a word pick names its faces alone.")
+    read_as = None
+    if pick is not None:
+        descs = word_descs(shape)
+        idx, read_as = wordpick.resolve(descs, pick)
+    else:
+        descs = face_descs(shape)
+        if of is not None:
+            descs = _mark_of(shape, descs, of, body)
+        idx = [i for i, f in enumerate(descs) if of is None or of in (f.get("owners") or ())]
+        if facing is not None:
+            d = [float(c) for c in vec3(facing, "facing")]
+            k = math.sqrt(sum(c * c for c in d))
+            if k < 1e-9:
+                raise ToolError("invalid_input", "facing: a direction [x, y, z], not zero.")
+            cos = math.cos(math.radians(facesel.FACING_DEG))
+            idx = [i for i in idx if descs[i].get("type") == "plane" and descs[i].get("normal") is not None
+                   and sum(a * b / k for a, b in zip(descs[i]["normal"], d)) >= cos * (math.sqrt(sum(c * c for c in descs[i]["normal"])) or 1.0)]
+        if type is not None:
+            idx = [i for i in idx if descs[i].get("type") == type]
+        if largest and idx:
+            top = max(descs[i]["area"] for i in idx)
+            idx = [i for i in idx if descs[i]["area"] >= top - facesel.TIE]
+    rows = []
+    for i in idx[:FIND_ROWS]:
+        f = descs[i]
+        n = f.get("normal")
+        rows.append({"face": f"{who}.Face{i + 1}", "center": [round(c, 3) + 0.0 for c in f["center"]],
+                     "normal": orient.axis_word(tuple(n)) if n is not None else None,
+                     "normalVector": [round(c, 4) + 0.0 for c in n] if n is not None else None,
+                     "area": round(float(f["area"]), 3), "type": f.get("type")})
+    out = {"body": body.Label, "matches": rows, "count": len(idx)}
+    if len(idx) > FIND_ROWS:
+        out["matchesLeftOut"] = len(idx) - FIND_ROWS
+    if read_as:
+        out["readAs"] = read_as
+    return out
+
+
 def extrude_direction(feat):
     """A pad's or pocket's FreeCAD Direction as an axis word, and its
     Reversed: { along: "+Z", reversed: false }; a hole's drill direction
@@ -1056,6 +1111,24 @@ def face_pick_said(body, ref):
         return face_pick(body, ref), None
     i, descs = _by_selector(shape, ref, body)
     return facesel.copyable(descs, i, ref), facesel.pick_words(descs, i, ref)
+
+
+def face_name(link):
+    """The real name of the face a plane_ref link holds: "Pad.Face6"."""
+    o, subs = link[0], link[1]
+    sub = subs[0] if subs else ""
+    who = o.Label if re.match(r"^[A-Za-z_][A-Za-z0-9_]*$", str(o.Label)) else o.Name
+    return f"{who}.{sub}" if sub else who
+
+
+def face_read_as(body, ref):
+    """For a word pick: "'top.max[1]' read as Face6 of the body's solid";
+    None for a face name."""
+    if not wordpick.is_pick(ref):
+        return None
+    _, shape = tip_shape(body)
+    i = by_word(shape, ref)
+    return f"{ref!r} read as Face{i + 1} of the body's solid"
 
 
 EDGE_KEYS = ("near", "face", "all", "kind", "tol")

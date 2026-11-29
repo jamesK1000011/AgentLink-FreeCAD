@@ -448,6 +448,9 @@ SCHEMAS = {
 # 29 Nov (owner): the primitives take FreeCAD's property names flat beside kind
 # (agentlink/primsizes.py; rule R5, no alias). The whole schema is the data's.
 FLAT_1129 = ("pd_primitive", "part_primitive")
+# 29 Nov (owner): sketch_new's and sketch_attach's face is a face name or a
+# word pick, text; finding a face by what it is went to face_find.
+FACE_1129 = ("sketch_new", "sketch_attach")
 
 
 def _data_schema(name):
@@ -506,6 +509,8 @@ def schema(name, old):
             return [words(v) for v in x] if isinstance(x, list) else x
 
         new = words(new)
+    if name in FACE_1129:
+        new["properties"]["face"] = {"type": "string"}
     # the keys in the order the entry keeps them
     return {k: new[k] for k in old}
 

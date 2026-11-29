@@ -214,6 +214,13 @@ def score(words, name, e, description="", group="", about="", named=None):
     for c in e.get("commands") or []:
         cmd_words |= command_tokens(c)
     cmd_text = " ".join(c.lower() for c in e.get("commands") or [])
+    try:
+        from . import othernames as _other
+
+        other_words = _other.all_words(name)
+        other_sets = [_other.words_of(r["name"]) for r in _other.for_tool(name)]
+    except Exception:  # noqa: BLE001 - no table: no other names
+        other_words, other_sets = set(), []
     # "G-code" is found by gcode too.
     plain = str(description or "")
     lead_text = first_sentence(plain, 160)
@@ -234,6 +241,8 @@ def score(words, name, e, description="", group="", about="", named=None):
             best = max(best, 7)
         elif len(w) > 3 and any(x.startswith(w) or (len(x) > 3 and w.startswith(x)) for x in idx_words):
             best = max(best, 5)
+        if w in other_words:
+            best = max(best, 7)
         if w in cmd_words:
             best = max(best, 6)
         elif len(w) > 3 and w in cmd_text:
@@ -272,6 +281,10 @@ def score(words, name, e, description="", group="", about="", named=None):
     # calls that command first (s1129a QA fix 8: "Hole" ranked an add-on's hole tool above
     # pd_hole). A fact of FreeCAD's command names, not a guess.
     if words and any(set(words) == command_name_words(c) for c in e.get("commands") or []):
+        total += COMMAND_BONUS
+    # The search is another CAD program's recorded name for the tool
+    # ("shell": SOLIDWORKS Shell is pd_thickness), from data/othernames.json.
+    elif words and any(set(words) == ws for ws in other_sets):
         total += COMMAND_BONUS
     return matched, total
 

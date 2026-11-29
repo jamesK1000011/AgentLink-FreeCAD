@@ -1808,7 +1808,7 @@ def tools(session):
     helpers = {"doc": doc, "finish": lambda tool, read, recompute=True: picks.finish(s, tool, read, recompute=recompute),
                "snapshot": lambda tool: s.snapshot(tool), "steps": lambda: len(s.steps), "unique": lambda label, *own: s.unique(label, *own),
                "body": lambda ref: pc.pd_body(doc(), ref), "sketch_of": lambda ref, b=None: pc.sketch_of(doc(), ref, b, s), "note_sketch": lambda sk, asked=None: pc.note_made_sketch(s, sk, asked), "status_words": pc.status_words, "body_of": pc.body_of,
-               "body_reading": pc.body_reading, "broken": pc.newly_broken, "plane_ref": lambda *x: pc.plane_ref(*x), "face_pick": lambda *x: pc.face_pick(*x), "face_pick_said": lambda *x: pc.face_pick_said(*x), "support_prop": pc.support_prop, "plane_mode": pc.plane_mode,
+               "body_reading": pc.body_reading, "broken": pc.newly_broken, "plane_ref": lambda *x: pc.plane_ref(*x), "face_pick": lambda *x: pc.face_pick(*x), "face_pick_said": lambda *x: pc.face_pick_said(*x), "face_read_as": lambda *x: pc.face_read_as(*x), "face_name": pc.face_name, "support_prop": pc.support_prop, "plane_mode": pc.plane_mode,
                "version": lambda: ".".join(FreeCAD.Version()[:3]),
                # FreeCAD's own
                "V": V, "placement": FreeCAD.Placement, "setprop": setattr, "vec2": pc.vec2, "is_tuple": lambda x: isinstance(x, tuple),

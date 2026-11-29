@@ -828,6 +828,19 @@ def freecad_command_tools(server, u):
     return [t for t in _FC_CMDS.get(u.strip().lower(), []) if t in getattr(server, "tools", {})]
 
 
+def other_name_words(server, u):
+    """"SOLIDWORKS's Shell is pd_thickness" when u is another CAD program's
+    recorded name for a tool here (data/othernames.json, each with a
+    public source): a fact, said at every help level. "" otherwise."""
+    try:
+        from . import othernames
+
+        hits = othernames.named(u, getattr(server, "tools", {}))
+    except Exception:  # noqa: BLE001 - no table: nothing to say
+        return ""
+    return "; ".join(f"{r['software']}'s {r['name']} is {t}" for t, r in hits[:3])
+
+
 def close_names(server, n, k=4):
     """The tool names closest to n: most shared name words first, then the
     closest spelling (pd_pad_create: pd_pad before pd_pocket)."""
@@ -1988,7 +2001,10 @@ class Server:
 
             fc = freecad_command_tools(self, name)
             fc_words = f"FreeCAD's command {name} is called by: {', '.join(fc)}. " if fc else ""
-            if fc and not hinting():
+            other = other_name_words(self, name)
+            if other:
+                fc_words += f"{other}. "
+            if (fc or other) and not hinting():
                 return self.refusal("not_found", f"{name}: no such tool — {fc_words}tool_find {{ card: name }} gives a card.")
             if len(self.tools) <= 30:
                 return self.refusal("not_found", f"{name}: no such tool — the tools: {', '.join(self.tools)}.{meant_words(str(name), self.tools)}")
