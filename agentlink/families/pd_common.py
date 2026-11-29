@@ -1267,6 +1267,17 @@ def settle(session, body, feat, tool, before=None, must_change=None, hint="", se
         except Exception:  # noqa: BLE001 - a reading only
             pass
     keep = {}
+    # The body rebuilt before this call's own change (FreeCAD rebuilds a
+    # feature when its sketch leaves edit, as the window does): the volume
+    # the last answer gave and the volume this call started from (28 Nov,
+    # owner: match FreeCAD; say it, measured).
+    vols = session.__dict__.setdefault("_body_volumes", {}) if session is not None else {}
+    bkey = getattr(body, "Name", None) or getattr(body, "Label", None)
+    was = vols.get(bkey)
+    if before is not None and was is not None and abs(was - before) > max(0.01, 1e-7 * abs(before)):
+        out["rebuiltBefore"] = {"volumeWas": rl.n2(was), "volumeBefore": rl.n2(before)}
+    if "volume" in out and bkey:
+        vols[bkey] = out["volume"]
     if before is not None and "volume" in out:
         delta = out["volume"] - before
         out["volumeChange"] = round(delta, 2) + 0.0  # never "-0.0"

@@ -3286,6 +3286,10 @@
      "mass_kg": {
       "means": "bar mass",
       "unit": "kg"
+     },
+     "rebuiltBefore": {
+      "means": "when the volume this call started from is not the last answer's: { volumeWas, volumeBefore } (the body was rebuilt in between)",
+      "unit": "mm³"
      }
     }
    },
@@ -11964,6 +11968,10 @@
      },
      "direction": {
       "means": "FreeCAD's Direction of the extrusion as an axis word, and reversed: { along, reversed }"
+     },
+     "rebuiltBefore": {
+      "means": "when the volume this call started from is not the last answer's: { volumeWas, volumeBefore } (the body was rebuilt in between)",
+      "unit": "mm³"
      }
     },
     "refusalNotes": [
@@ -12266,6 +12274,10 @@
      },
      "direction": {
       "means": "FreeCAD's Direction of the extrusion as an axis word, and reversed: { along, reversed }"
+     },
+     "rebuiltBefore": {
+      "means": "when the volume this call started from is not the last answer's: { volumeWas, volumeBefore } (the body was rebuilt in between)",
+      "unit": "mm³"
      }
     },
     "refusalNotes": [
@@ -12507,6 +12519,10 @@
      "made": {
       "means": "the flat faces the feature made, largest first (8 at most): { face, normal, offset, area, at }; madeLeftOut counts the rest",
       "unit": "mm"
+     },
+     "rebuiltBefore": {
+      "means": "when the volume this call started from is not the last answer's: { volumeWas, volumeBefore } (the body was rebuilt in between)",
+      "unit": "mm³"
      }
     },
     "refusalNotes": [
@@ -12699,6 +12715,10 @@
      "made": {
       "means": "the flat faces the feature made, largest first (8 at most): { face, normal, offset, area, at }; madeLeftOut counts the rest",
       "unit": "mm"
+     },
+     "rebuiltBefore": {
+      "means": "when the volume this call started from is not the last answer's: { volumeWas, volumeBefore } (the body was rebuilt in between)",
+      "unit": "mm³"
      }
     },
     "refusalNotes": [
@@ -13097,6 +13117,10 @@
      },
      "direction": {
       "means": "the way the hole drills, as an axis word, and reversed: { along, reversed }"
+     },
+     "rebuiltBefore": {
+      "means": "when the volume this call started from is not the last answer's: { volumeWas, volumeBefore } (the body was rebuilt in between)",
+      "unit": "mm³"
      }
     },
     "refusalNotes": [
@@ -13340,6 +13364,10 @@
      "made": {
       "means": "the flat faces the feature made, largest first (8 at most): { face, normal, offset, area, at }; madeLeftOut counts the rest",
       "unit": "mm"
+     },
+     "rebuiltBefore": {
+      "means": "when the volume this call started from is not the last answer's: { volumeWas, volumeBefore } (the body was rebuilt in between)",
+      "unit": "mm³"
      }
     },
     "refusalNotes": [
@@ -13505,6 +13533,10 @@
      "made": {
       "means": "the flat faces the feature made, largest first (8 at most): { face, normal, offset, area, at }; madeLeftOut counts the rest",
       "unit": "mm"
+     },
+     "rebuiltBefore": {
+      "means": "when the volume this call started from is not the last answer's: { volumeWas, volumeBefore } (the body was rebuilt in between)",
+      "unit": "mm³"
      }
     },
     "refusalNotes": [
@@ -13715,6 +13747,10 @@
      "made": {
       "means": "the flat faces the feature made, largest first (8 at most): { face, normal, offset, area, at }; madeLeftOut counts the rest",
       "unit": "mm"
+     },
+     "rebuiltBefore": {
+      "means": "when the volume this call started from is not the last answer's: { volumeWas, volumeBefore } (the body was rebuilt in between)",
+      "unit": "mm³"
      }
     },
     "refusalNotes": [
@@ -13900,6 +13936,10 @@
      "made": {
       "means": "the flat faces the feature made, largest first (8 at most): { face, normal, offset, area, at }; madeLeftOut counts the rest",
       "unit": "mm"
+     },
+     "rebuiltBefore": {
+      "means": "when the volume this call started from is not the last answer's: { volumeWas, volumeBefore } (the body was rebuilt in between)",
+      "unit": "mm³"
      }
     },
     "refusalNotes": [
@@ -14089,6 +14129,10 @@
      "made": {
       "means": "the flat faces the feature made, largest first (8 at most): { face, normal, offset, area, at }; madeLeftOut counts the rest",
       "unit": "mm"
+     },
+     "rebuiltBefore": {
+      "means": "when the volume this call started from is not the last answer's: { volumeWas, volumeBefore } (the body was rebuilt in between)",
+      "unit": "mm³"
      }
     },
     "refusalNotes": [
@@ -14326,6 +14370,10 @@
      "made": {
       "means": "the flat faces the feature made, largest first (8 at most): { face, normal, offset, area, at }; madeLeftOut counts the rest",
       "unit": "mm"
+     },
+     "rebuiltBefore": {
+      "means": "when the volume this call started from is not the last answer's: { volumeWas, volumeBefore } (the body was rebuilt in between)",
+      "unit": "mm³"
      }
     },
     "refusalNotes": [
@@ -14556,6 +14604,10 @@
      "made": {
       "means": "the flat faces the feature made, largest first (8 at most): { face, normal, offset, area, at }; madeLeftOut counts the rest",
       "unit": "mm"
+     },
+     "rebuiltBefore": {
+      "means": "when the volume this call started from is not the last answer's: { volumeWas, volumeBefore } (the body was rebuilt in between)",
+      "unit": "mm³"
      }
     },
     "refusalNotes": [
@@ -14770,6 +14822,10 @@
      "made": {
       "means": "the flat faces the feature made, largest first (8 at most): { face, normal, offset, area, at }; madeLeftOut counts the rest",
       "unit": "mm"
+     },
+     "rebuiltBefore": {
+      "means": "when the volume this call started from is not the last answer's: { volumeWas, volumeBefore } (the body was rebuilt in between)",
+      "unit": "mm³"
      }
     },
     "refusalNotes": [
@@ -15006,6 +15062,10 @@
      "made": {
       "means": "the flat faces the feature made, largest first (8 at most): { face, normal, offset, area, at }; madeLeftOut counts the rest",
       "unit": "mm"
+     },
+     "rebuiltBefore": {
+      "means": "when the volume this call started from is not the last answer's: { volumeWas, volumeBefore } (the body was rebuilt in between)",
+      "unit": "mm³"
      }
     },
     "refusalNotes": [
@@ -15279,6 +15339,10 @@
      "made": {
       "means": "the flat faces the feature made, largest first (8 at most): { face, normal, offset, area, at }; madeLeftOut counts the rest",
       "unit": "mm"
+     },
+     "rebuiltBefore": {
+      "means": "when the volume this call started from is not the last answer's: { volumeWas, volumeBefore } (the body was rebuilt in between)",
+      "unit": "mm³"
      }
     },
     "refusalNotes": [
@@ -17514,6 +17578,10 @@
      },
      "made": {
       "means": "a fillet or chamfer: { kind: arc | line, ids, cornerPoint, namedConstraintsGone: [names] }"
+     },
+     "rebuiltBefore": {
+      "means": "when the volume this call started from is not the last answer's: { volumeWas, volumeBefore } (the body was rebuilt in between)",
+      "unit": "mm³"
      }
     },
     "hints": [
@@ -24046,6 +24114,10 @@
      },
      "windowless": {
       "means": "true when there is no window"
+     },
+     "rebuiltBefore": {
+      "means": "when the volume this call started from is not the last answer's: { volumeWas, volumeBefore } (the body was rebuilt in between)",
+      "unit": "mm³"
      }
     }
    },
@@ -30543,6 +30615,10 @@
      },
      "health": {
       "means": "Health of the shapes"
+     },
+     "rebuiltBefore": {
+      "means": "when the volume this call started from is not the last answer's: { volumeWas, volumeBefore } (the body was rebuilt in between)",
+      "unit": "mm³"
      }
     }
    },
@@ -30607,6 +30683,10 @@
      },
      "made": {
       "means": "what was made"
+     },
+     "rebuiltBefore": {
+      "means": "when the volume this call started from is not the last answer's: { volumeWas, volumeBefore } (the body was rebuilt in between)",
+      "unit": "mm³"
      }
     }
    },
@@ -30762,6 +30842,10 @@
      },
      "health": {
       "means": "health"
+     },
+     "rebuiltBefore": {
+      "means": "when the volume this call started from is not the last answer's: { volumeWas, volumeBefore } (the body was rebuilt in between)",
+      "unit": "mm³"
      }
     }
    },
@@ -38994,6 +39078,10 @@
      },
      "replaced": {
       "means": "answer of replace"
+     },
+     "rebuiltBefore": {
+      "means": "when the volume this call started from is not the last answer's: { volumeWas, volumeBefore } (the body was rebuilt in between)",
+      "unit": "mm³"
      }
     }
    },
@@ -39730,6 +39818,10 @@
      "made": {
       "means": "the flat faces the feature made, largest first (8 at most): { face, normal, offset, area, at }; madeLeftOut counts the rest",
       "unit": "mm"
+     },
+     "rebuiltBefore": {
+      "means": "when the volume this call started from is not the last answer's: { volumeWas, volumeBefore } (the body was rebuilt in between)",
+      "unit": "mm³"
      }
     }
    },
@@ -40122,6 +40214,10 @@
      "made": {
       "means": "the flat faces the feature made, largest first (8 at most): { face, normal, offset, area, at }; madeLeftOut counts the rest",
       "unit": "mm"
+     },
+     "rebuiltBefore": {
+      "means": "when the volume this call started from is not the last answer's: { volumeWas, volumeBefore } (the body was rebuilt in between)",
+      "unit": "mm³"
      }
     }
    },
@@ -40256,6 +40352,10 @@
      "made": {
       "means": "the flat faces the feature made, largest first (8 at most): { face, normal, offset, area, at }; madeLeftOut counts the rest",
       "unit": "mm"
+     },
+     "rebuiltBefore": {
+      "means": "when the volume this call started from is not the last answer's: { volumeWas, volumeBefore } (the body was rebuilt in between)",
+      "unit": "mm³"
      }
     }
    },
@@ -40710,6 +40810,10 @@
      "made": {
       "means": "the flat faces the feature made, largest first (8 at most): { face, normal, offset, area, at }; madeLeftOut counts the rest",
       "unit": "mm"
+     },
+     "rebuiltBefore": {
+      "means": "when the volume this call started from is not the last answer's: { volumeWas, volumeBefore } (the body was rebuilt in between)",
+      "unit": "mm³"
      }
     }
    },
