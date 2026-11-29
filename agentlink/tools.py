@@ -1957,6 +1957,11 @@ def _unknown_words(server, u):
     fc = freecad_command_tools(server, u)
     if fc:
         return f"{u} — FreeCAD's command {u} is called by: {', '.join(fc)}"
+    from .protocol import hinting
+
+    if not hinting():
+        # The hub's own picks are hints (owner, 29 Nov): help level 1 and up.
+        return f"{u} — tool_find {{ words }} finds tools by what they do, or by FreeCAD's command name"
     near = close_names(server, u, 3)
     does = does_hits(server, u)
     kh = kind_hint(server, u)

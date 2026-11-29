@@ -520,7 +520,9 @@ class Run:
             fc = freecad_command_tools(server, name)
             if fc:
                 raise Stop(where, name, "not_found", f"{name}: no such tool — FreeCAD's command {name} is called by: {', '.join(fc)}.")
-            near = difflib.get_close_matches(str(name), list(server.tools), n=3, cutoff=0.5)
+            from .protocol import hinting
+
+            near = difflib.get_close_matches(str(name), list(server.tools), n=3, cutoff=0.5) if hinting() else []
             raise Stop(where, name, "not_found", f"{name}: no such tool{' — near: ' + ', '.join(near) if near else ''} (tool_find finds tools).")
         if name in BLOCKED or getattr(tool, "alias_of", None) in BLOCKED or (name.startswith("history_") and name not in READ_HISTORY):
             raise Stop(where, name, "refused", f"{name} does not run in a fast block (another runner, the person's OK or settings, the window's "

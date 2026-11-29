@@ -1959,23 +1959,28 @@ class Server:
             import difflib
 
             fc = freecad_command_tools(self, name)
-            if fc:
-                return self.refusal("not_found", f"{name}: no such tool — FreeCAD's command {name} is called by: {', '.join(fc)}. "
-                                                  "tool_find { card: name } gives a card.")
+            fc_words = f"FreeCAD's command {name} is called by: {', '.join(fc)}. " if fc else ""
+            if fc and not hinting():
+                return self.refusal("not_found", f"{name}: no such tool — {fc_words}tool_find {{ card: name }} gives a card.")
+            if len(self.tools) <= 30:
+                return self.refusal("not_found", f"{name}: no such tool — the tools: {', '.join(self.tools)}.{meant_words(str(name), self.tools)}")
+            # The hub's own picks (near names by spelling, a word match on the
+            # descriptions, a sketch_add kind) are hints: help level 1 and up
+            # (owner, 29 Nov). The facts level says how to find the tool.
+            facts = "tool_find { words } finds tools by what they do, or by FreeCAD's command name; tool_groups lists them all"
+            if not hinting():
+                return self.refusal("not_found", f"{name}: no such tool — {facts}.")
             near = difflib.get_close_matches(str(name), list(self.tools), n=5, cutoff=0.5)
             prefix = str(name).split("_")[0] + "_"
             same = [n for n in self.tools if n.startswith(prefix)][:12] if not near else []
-            if len(self.tools) <= 30:
-                hint = f"the tools: {', '.join(self.tools)}"
-            else:
-                hint = f"near: {', '.join(near)}" if near else (f"its family: {', '.join(same)}" if same else "tool_groups lists them all")
+            hint = f"near: {', '.join(near)}" if near else (f"its family: {', '.join(same)}" if same else "tool_groups lists them all")
             does = does_hits(self, name)
             if does:
                 hint += f". The tools that do what its words say: {'; '.join(does)}. tool_find {{ card: name }} gives a card"
             kh = kind_hint(self, name)
             if kh:
                 hint = kh + ". Also " + hint
-            return self.refusal("not_found", f"{name}: no such tool — {hint}.{meant_words(str(name), self.tools)}")
+            return self.refusal("not_found", f"{name}: no such tool — {fc_words}{hint}.{meant_words(str(name), self.tools)}")
         t0 = time.time()
         tool = tool.for_call(args)
         read_as = []

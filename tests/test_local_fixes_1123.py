@@ -101,6 +101,8 @@ class SketchKindNames(unittest.TestCase):
     def test_a_made_up_name_points_to_sketch_add_with_a_worked_item(self):
         got = run('''
     out = {}
+    import os
+    os.environ["AGENTLINK_HELP_LEVEL"] = "1"  # the sketch_add kind pointer is a hint (owner, 29 Nov)
     for n in ("sketch_rectangle", "circle", "Sketcher_CreateCircle", "sketch_spline", "draw_rounded_rectangle", "sketch_polyline", "pd_zzz"):
         out[n] = call(n, {})[1]["error"]["message"]
     from agentlink import protocol

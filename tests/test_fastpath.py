@@ -310,7 +310,11 @@ def _child(case):
     elif case == "names":
         # Live, 22 Nov: a local model put the client's prefixed name inside a batch.
         out["prefixed"] = one("batch", {"calls": [{"tool": "agentlink_tool_find", "words": "pad"}]})
+        out["unknownFacts"] = one("batch", {"calls": [{"tool": "agentlink_pd_pad_create"}]})
+        # Near names are hints (owner, 29 Nov): help level 1 and up.
+        os.environ["AGENTLINK_HELP_LEVEL"] = "1"
         out["unknown"] = one("batch", {"calls": [{"tool": "agentlink_pd_pad_create"}]})
+        del os.environ["AGENTLINK_HELP_LEVEL"]
         out["toolread"] = fast({"calls": [{"tool": "get", "what": "body_check"}]})
     elif case == "safety":
         # No Python, no other runner: a step is a tool step and nothing else.
@@ -501,6 +505,9 @@ class FastPath(unittest.TestCase):
         self.assertEqual(got["unknown"]["body"]["refused"]["code"], "not_found")
         msg = got["unknown"]["body"]["results"][0]["error"]["message"]
         self.assertIn("near: pd_pad", msg)
+        facts = got["unknownFacts"]["body"]["results"][0]["error"]["message"]
+        self.assertNotIn("near:", facts)
+        self.assertIn("tool_find { words } finds tools", facts)
         self.assertIn('{ "tool": "body_check" }', got["toolread"]["body"]["error"]["message"])
 
     def test_design_block_runs_each_call_through_the_server(self):
@@ -789,7 +796,7 @@ class FreeCADCommandNames1129(unittest.TestCase):
         self.assertIn("FreeCAD's command Part_CheckGeometry is called by: body_check", g["direct"]["body"]["error"]["message"])
         self.assertIn("FreeCAD's command PartDesign_Pad is called by: pd_pad", g["batch"]["body"]["refused"]["error"])
         self.assertIn("is called by: body_check", g["fast"]["body"]["error"]["message"])
-        self.assertNotIn("FreeCAD's command", g["other"]["body"]["error"]["message"])
+        self.assertNotIn("is called by", g["other"]["body"]["error"]["message"])
 
 if __name__ == "__main__":
     if len(sys.argv) >= 3 and sys.argv[1] == "child":
