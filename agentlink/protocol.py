@@ -1047,10 +1047,36 @@ def number_goes(k, spec, v, props, args):
 _PY = {"string": (str,), "number": (int, float), "integer": (int,), "boolean": (bool,), "array": (list,), "object": (dict,)}
 
 
-def _form(spec):
+FORM_CHARS = 220
+
+
+def _form(spec, tool=None, key=None):
     """The field's form from its card, for a refusal of the wrong type
-    (owner, 22 Nov: show the form, do not guess): its own description, or
-    an object's fields. "" when the card has neither."""
+    (owner, 22 Nov: show the form, do not guess): its own description, the
+    card's inputNotes (forms, or means with its unit; 29 Nov: the card
+    shape of 28 Nov moved the words there, and the form had gone empty),
+    or an object's fields. "" when the card has none of them."""
+    has_props = spec.get("type") == "object" and isinstance(spec.get("properties"), dict) and spec["properties"]
+    if not (isinstance(spec.get("description"), str) and spec["description"].strip()) and not has_props and tool and key:
+        try:
+            from . import cards as _cards
+
+            n = _cards.input_note(tool, key)
+        except Exception:  # noqa: BLE001 - a card that cannot be read gives no form
+            n = None
+        if isinstance(n, dict):
+            forms = [str(x) for x in n.get("forms") or [] if str(x).strip()]
+            if forms:
+                text = "; ".join(forms)
+            elif isinstance(n.get("means"), str) and n["means"].strip():
+                text = n["means"].strip()
+            else:
+                text = ""
+            if text:
+                if n.get("unit") and n["unit"] not in text:
+                    text += f" ({n['unit']})"
+                text = text if len(text) <= FORM_CHARS else text[:FORM_CHARS - 1] + "…"
+                return " The form: " + text + ("" if text.endswith(("…", ".")) else ".")
     d = spec.get("description")
     if isinstance(d, str) and d.strip():
         d = d.strip()
@@ -1184,7 +1210,7 @@ def _typed(where, spec, v, tool=None, key=None):
         if not ok and t == "integer" and isinstance(v, float) and v.is_integer():
             v, ok = int(v), True
         if not ok:
-            raise ToolError("invalid_input", f"{where}: {_said(t)}, not {_kind(v)}.{_form(spec)}")
+            raise ToolError("invalid_input", f"{where}: {_said(t)}, not {_kind(v)}.{_form(spec, tool, key)}")
     if "enum" in spec and v not in spec["enum"]:
         lowered = {str(e).lower(): e for e in spec["enum"]}
         if isinstance(v, str) and v.lower() in lowered:

@@ -133,6 +133,31 @@ def hub_cards():
 _UNITS = {}
 
 
+_NOTES = {}
+
+
+def input_note(tool, key):
+    """The card's inputNotes record of a tool's input ({ means, unit, forms,
+    values, … }), or None. Read once from tools.json and the hub cards."""
+    if not _NOTES:
+        import json
+        import os
+
+        base = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data")
+        for fn in ("tools.json", HUB):
+            try:
+                with open(os.path.join(base, fn), encoding="utf-8") as f:
+                    for name, e in json.load(f)["entries"].items():
+                        notes = ((e.get("card") if isinstance(e, dict) and isinstance(e.get("card"), dict) else e) or {}).get("inputNotes") or {}
+                        for k, n in notes.items():
+                            if isinstance(n, dict):
+                                _NOTES[(name, k)] = n
+            except (OSError, ValueError, KeyError):
+                pass
+        _NOTES[None] = None
+    return _NOTES.get((tool, key))
+
+
 def input_unit(tool, key):
     """The unit that the card of the tool gives for an input (inputNotes
     unit), or None: the words of a limit refusal carry it."""
