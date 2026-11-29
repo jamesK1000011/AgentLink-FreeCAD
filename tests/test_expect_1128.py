@@ -101,5 +101,21 @@ class Calls(unittest.TestCase):
         self.assertIn("The call was not run.", b["refused"]["error"])
 
 
+
+
+class OneIndexRule(unittest.TestCase):
+    """29 Nov (owner): a list place is [1], counting from 1, in an expect path too."""
+
+    def test_places_from_1(self):
+        body = {"made": {"faces": ["Face3", "Face4"]}, "steps": [{"ok": True}, {"ok": True}]}
+        got = expectkey.check(body, expectkey.form([{"path": "made.faces[2]", "equals": "Face4"}, {"path": "steps[*].ok", "equals": True}]))
+        self.assertTrue(all(r["holds"] for r in got), got)
+        self.assertEqual(got[0]["path"], "made.faces[2]")
+        for old in ("made.faces.0", "made.faces[0]", "made.faces.-1"):
+            with self.assertRaises(ToolError) as e:
+                expectkey.form({"path": old, "exists": True})
+            self.assertIn("a list place is [1], counting from 1", e.exception.message)
+
+
 if __name__ == "__main__":
     unittest.main()

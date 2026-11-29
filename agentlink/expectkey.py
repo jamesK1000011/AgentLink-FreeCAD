@@ -49,7 +49,40 @@ def form(v):
         other = [k for k in e if k not in ("path", "ignoreLinesWith") and k not in livescript.CHECKS]
         if other:
             raise ToolError("invalid_input", f"expect[{i}].{', '.join(other)}: not a part of a check. " + words)
+        walk_path(e["path"], i)
     return items
+
+
+def walk_path(path, i=0):
+    """A check's path as the walk reads it. One rule for every index (owner,
+    29 Nov): a list place is [1], counting from 1, no minus; [*] is every
+    item. A bare number between dots is refused with the [1] form."""
+    import re
+
+    parts = [x for x in re.split(r"\.(?![^\[]*\])", path.strip()) if x != ""]
+    out, told = [], []
+    for part in parts:
+        head, *rest = re.split(r"\[", part)
+        if re.fullmatch(r"-?\d+", head):
+            told.append(f"[{int(head) + 1}]" if not head.startswith("-") else "[n]")
+            out.append(None)
+            continue
+        if head:
+            out.append(head)
+            told.append(("." if told else "") + head)
+        for r in rest:
+            r = r.rstrip("]")
+            if r == "*":
+                out.append("*")
+                told.append("[*]")
+            elif re.fullmatch(r"\d+", r) and int(r) >= 1:
+                out.append(str(int(r) - 1))
+                told.append(f"[{r}]")
+            else:
+                raise ToolError("invalid_input", f"expect[{i}].path {path!r}: a list place is [1], counting from 1 (no minus), or [*] for every item.")
+    if None in out:
+        raise ToolError("invalid_input", f"expect[{i}].path {path!r}: a list place is [1], counting from 1 (no minus): {''.join(told)!r}.")
+    return ".".join(out)
 
 
 def take(tool, args):
@@ -77,8 +110,8 @@ def _short(got):
 def check(body, checks):
     """[{ path, holds, wanted, got }] for each check against the answer."""
     out = []
-    for e in checks or []:
-        found = livescript.walk(body, e["path"])
+    for i, e in enumerate(checks or []):
+        found = livescript.walk(body, walk_path(e["path"], i))
         ok, wanted, got = livescript.check_one(found, e)
         out.append({"path": e["path"], "holds": bool(ok), "wanted": wanted, "got": _short(got)})
     return out
