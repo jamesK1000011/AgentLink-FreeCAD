@@ -1247,7 +1247,9 @@ def settle(session, body, feat, tool, before=None, must_change=None, hint="", se
                 head = {k: out[k] for k in ("feature", "type") if k in out}
                 out = {**head, "where": out["where"], **{k: v for k, v in out.items() if k not in head and k != "where"}}
     out = with_changed(session, body, out, before)
-    if feat is not None:
+    if feat is not None and out.get("volumeChange") != 0:
+        # A feature that changed no volume made no face (live, 28 Nov: a
+        # hole that missed listed the body's bottom face, which lies on its tool).
         made, left, unread = made_faces(feat)
         if made:
             out["made"] = made
@@ -1255,6 +1257,7 @@ def settle(session, body, feat, tool, before=None, must_change=None, hint="", se
             out["madeLeftOut"] = left
         if unread:
             out["madeNotRead"] = unread
+    if feat is not None:
         ext = extrude_direction(feat)
         if ext:
             out["direction"] = ext

@@ -3169,7 +3169,7 @@ def build_server(session, name="freecad-agentlink", version="1.0.0", lean=None):
                         if _prof is not None:
                             _prof.disable()
                             _prof = None
-                        checks_row, miss = None, kinded({"code": _ee.code, "message": f"calls.{first + i} ({c['tool']}): {_ee.message} The call was not run."})
+                        checks_row, miss = None, kinded({"code": _ee.code, "message": f"calls.{first + i} ({c['tool']}): {_ee.message.replace(' Nothing was run.', '')} The call was not run."})
                 if miss is None:
                     r = server.call({"name": c["tool"], "arguments": args})
                     if _prof is not None:
