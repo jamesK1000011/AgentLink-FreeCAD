@@ -219,6 +219,7 @@ agentlink/toolindex.py
 agentlink/tools.py
 agentlink/usage.py
 agentlink/window_watch.py
+agentlink/wordpick.py
 agentlink/workbench.py
 agentlink_headless.py
 agentlink_state.py
@@ -520,6 +521,7 @@ tests/test_part_hardening.py
 tests/test_partial_and_link_binds_1122.py
 tests/test_path_keys.py
 tests/test_paths.py
+tests/test_picks_1129.py
 tests/test_pipe_1120.py
 tests/test_porting.py
 tests/test_porting_v2_1128.py
