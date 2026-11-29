@@ -416,7 +416,9 @@ class Run:
     def __init__(self, server, session, dry=False, budget=None):
         self.server, self.s, self.dry = server, session, dry
         self.steps_taken = 0
-        self.calls = 0           # the calls so far: also the number of the next one
+        self.calls = 0           # the calls so far: also the number of the next one (a loop is one)
+        self.tool_calls = 0      # the tool calls made (each pass of a loop is one)
+        self.loop_on = False     # inside a loop's passes: their answers go to its table
         self.rows = []           # each call: {step, tool, ok, result | error}
         self.answers = {}        # call index -> { ok, tool, answer, size }: what $from takes from
         self.values = {}
@@ -454,12 +456,60 @@ class Run:
             name = st.get("tool") if isinstance(st, dict) and isinstance(st.get("tool"), str) else None
             raise Stop(where, name, "invalid_input", e.words) from None
         for p in parts:
-            self.call(p["tool"], p["inputs"], f"calls.{self.calls}")
+            if p.get("each") is not None:
+                self.loop(p, f"calls.{self.calls}")
+            else:
+                self.call(p["tool"], p["inputs"], f"calls.{self.calls}")
             if self.dry and self.calls > MAX_DRY_CALLS:
                 return
 
+    def loop(self, p, where):
+        """A loop is one step (owner, 29 Nov): one call number; its passes run
+        in order, and its answer, for a later $from, is one table (ranking 53, 56)."""
+        name, ea, idx = p["tool"], p["each"], self.calls
+        if self.dry and chain.is_ref(ea["values"]):
+            # Its list is an earlier call's answer: known only as it runs.
+            self.calls += 1
+            if len(self.notes) < 40:
+                self.notes.append({"step": where, "reason": "each reads an earlier answer as it runs"})
+            return
+        base = self.refs(p["inputs"], where, name, idx)
+        try:
+            passes = callshape.passes_of(self.server, name, base, ea, where,
+                                         lambda v: chain.resolve(v, _no_file, self.answers, idx, 0))
+        except callshape.Refused as e:
+            raise Stop(where, name, "invalid_input", e.words if "no pass" in e.words.lower() else e.words + " No pass was run.") from None
+        if not self.dry:
+            from . import keep
+
+            if name in callshape.NOT_IN_LOOP or keep.is_heavy(name):
+                raise Stop(where, name, "refused", f"{name} does not run in a loop of a fast block (a loop runs all its passes inside one call): "
+                                                   "send one step for each value, or call it on its own.")
+        rows = []
+        self.loop_on = True
+        try:
+            for k, (v, a) in enumerate(passes):
+                try:
+                    body = self.call(name, a, f"{where} pass {k}", in_loop=True)
+                except Stop as e:
+                    e.where = where  # the step; the pass is in the words
+                    if self.dry:
+                        e.words = f"pass {k} of {len(passes)} ({ea['var']} = {callshape._show(v)}): {e.words}"
+                    else:
+                        err, _tab = callshape.loop_refusal(name, ea["var"], k, v, {"message": e.words}, rows, len(passes))
+                        e.words = err["message"]
+                    self.calls += 1  # the loop is a step that ran, as a refused call is
+                    raise
+                rows.append(callshape.loop_row(k, v, body))
+        finally:
+            self.loop_on = False
+        self.calls += 1
+        if not self.dry:
+            tab = callshape.loop_table(name, ea["var"], rows, len(passes))
+            self.answers[idx] = {"ok": True, "tool": name, "answer": tab, "size": 0}
+
     # a call
-    def call(self, name, args, where):
+    def call(self, name, args, where, in_loop=False):
         server = self.server
         tool = server.tools.get(name)
         if tool is None:
@@ -471,14 +521,16 @@ class Run:
             raise Stop(where, name, "refused", f"{name} does not run in a fast block (another runner, the person's OK or settings, the window's "
                                                "input and dialogs, jobs, the history or a restart): call it on its own.")
         idx = self.calls
-        args = self.refs(args, where, name, idx)
-        self.calls += 1
-        if self.calls > MAX_CALLS and not self.dry:
+        if not in_loop:
+            args = self.refs(args, where, name, idx)
+            self.calls += 1
+        self.tool_calls += 1
+        if self.tool_calls > MAX_CALLS and not self.dry:
             raise Stop(where, name, "invalid_input", f"more than {MAX_CALLS} calls in one block: split it.")
         if self.dry:
             self._dry_call(tool, args, where)
-            return
-        if self.budget is not None and self.calls > 1 and time.time() - self.t0 > self.budget:
+            return None
+        if self.budget is not None and self.tool_calls > 1 and time.time() - self.t0 > self.budget:
             raise Stop(where, name, "invalid_input", f"out of time: no call starts after {self.budget:g} s (a client waits about 80 s). "
                                                      "The block was taken back whole: split it into shorter blocks.")
         self.fill(tool, args, where)
@@ -491,7 +543,7 @@ class Run:
             raise
         except Exception:  # noqa: BLE001
             pass
-        self.on_call(where, tool, args)
+        return self.on_call(where, tool, args)
 
     def refs(self, args, where, name, idx):
         """args with each { "$from": n, "$at": path } put at the answer of
@@ -568,7 +620,7 @@ class Run:
 
     def _dry_call(self, tool, args, where):
         name = tool.name
-        if self.calls > MAX_DRY_CALLS:
+        if self.tool_calls > MAX_DRY_CALLS:
             if len(self.notes) < 40:
                 self.notes.append({"step": where, "reason": "limit", "limit": MAX_DRY_CALLS})
             return
@@ -783,14 +835,26 @@ def precheck_calls(server, calls, first=0):
         if t is None:
             continue
         args = c.get("arguments") or {}
-        if _chain.has_refs(args):
+        ea = c.get("each")
+        if _chain.has_refs(args) or (ea is not None and _chain.is_ref(ea.get("values"))):
             changed = changed or bool(getattr(t, "changes", False))
             continue  # $from / $file: known only as it runs
-        a = copy.deepcopy(args)
-        try:
-            check_input(t.schema, a, t.name)
-        except ToolError as e:
-            return ToolError(e.code, f"calls.{first + i} ({t.name}): {_said(e.message)} Read before the batch ran (check: true). Nothing was run.")
+        if ea is not None:
+            # A loop is one step: each pass's inputs are read (callshape.passes_of).
+            from . import callshape as _cs
+
+            try:
+                passes = [a for _v, a in _cs.passes_of(server, t.name, args, ea, f"calls.{first + i}")]
+            except _cs.Refused as e:
+                return ToolError("invalid_input", f"{e.words} Read before the batch ran (check: true). Nothing was run.")
+        else:
+            passes = [args]
+        for pa in passes:
+            try:
+                check_input(t.schema, copy.deepcopy(pa), t.name)
+            except ToolError as e:
+                return ToolError(e.code, f"calls.{first + i} ({t.name}): {_said(e.message)} Read before the batch ran (check: true). Nothing was run.")
+        a = copy.deepcopy(passes[0]) if passes else copy.deepcopy(args)
         try:
             changing = bool(t.for_call(a).changes_for(a))
         except Exception:  # noqa: BLE001
@@ -818,6 +882,8 @@ def _summary(run, ok, secs, v0, v1, cp=None):
     whose health has a fault or no reading (the first, then how many;
     warnings has each)."""
     out = {"ran" if ok else "refused": run.calls, "seconds": round(secs, 1)}
+    if getattr(run, "tool_calls", run.calls) != run.calls:
+        out["toolCalls"] = run.tool_calls  # a loop is one step; each of its passes is a tool call
     if v0 is not None and v1 is not None and abs(v1 - v0) > 1e-6:
         out["volume"] = {"from": v0, "to": v1, "unit": "mm³"}
     # What the calls' own health readings say: no claim for a reading that is not there (27 Nov review, A1).
@@ -916,7 +982,7 @@ def _run(server, session, steps, a):
             before = {o.Name for o in doc.Objects} if changing and doc is not None else None
         except Exception:  # noqa: BLE001
             before = None
-        mine.update(i=run.calls - 1, tool=name)
+        mine.update(i=run.calls if run.loop_on else run.calls - 1, tool=name)
         s.batch_now = mine
         r = server.call({"name": name, "arguments": copy.deepcopy(args)})
         try:
@@ -941,7 +1007,8 @@ def _run(server, session, steps, a):
             st = Stop(where, name, err.get("code", "failed"), strip_kind(err.get("message")) or f"{name} was refused", body)
             st.kind = err.get("kind")
             raise st
-        run.answers[run.calls - 1] = {"ok": True, "tool": name, "answer": body, "size": len(r["content"][0]["text"])}
+        if not run.loop_on:
+            run.answers[run.calls - 1] = {"ok": True, "tool": name, "answer": body, "size": len(r["content"][0]["text"])}
         if isinstance(body, dict) and body.get("expectHeld") is False:
             # A step's expect that does not hold stops the block, as in a batch (agentlink/expectkey.py).
             miss = [x for x in body.get("expected") or [] if not x.get("holds")]

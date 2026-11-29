@@ -155,8 +155,9 @@ class SketchAdd(unittest.TestCase):
         g = hub()
         self.assertFalse(g["twoBatch"]["isError"], g["twoBatch"])
         self.assertEqual([r["result"]["kind"] for r in g["twoBatch"]["body"]["results"]], ["rectangle", "circle"])
-        self.assertEqual(g["eachBatch"]["body"]["done"], [0, 1])
-        self.assertEqual([r["result"]["center"] for r in g["eachBatch"]["body"]["results"]], [[15, 15], [45, 15]])
+        # A loop is one step (owner, 29 Nov): one table, a row per pass.
+        self.assertEqual(g["eachBatch"]["body"]["done"], [0])
+        self.assertEqual([r["center"] for r in g["eachBatch"]["body"]["results"][0]["result"]["rows"]], [[15, 15], [45, 15]])
         kinds = [a["kind"] for _t, a in g["seenSketch"] if a.get("kind") in KINDS]
         self.assertEqual(sorted(kinds), ["circle", "circle", "circle", "rectangle", "rectangle"])
         self.assertTrue(all("items" not in a for _t, a in g["seenSketch"] if a.get("kind") in KINDS))

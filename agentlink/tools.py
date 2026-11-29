@@ -2621,13 +2621,25 @@ def build_server(session, name="freecad-agentlink", version="1.0.0", lean=None):
                 continue
             # A loop's values checked against the inputs' limits before its first
             # pass runs (ranking item 54, 28 Nov): no loop stops half done on one.
-            off = _cs.off_limits(server, parts, len(fixed)) if len(parts) > 1 else None
-            if off:
-                bad_call(len(fixed), parts[0]["tool"], "invalid_input", off)
+            # A loop is one step (owner, 29 Nov): one call number; a list given
+            # as it is is read now, one from an earlier answer when it is reached.
+            ea = parts[0].get("each")
+            if ea is not None and isinstance(ea["values"], list):
+                try:
+                    _cs.passes_of(server, parts[0]["tool"], parts[0]["inputs"], ea, f"calls.{len(fixed)}")
+                except _cs.Refused as e:
+                    bad_call(len(fixed), parts[0]["tool"], "invalid_input", e.words)
+                    continue
+            if ea is not None and plain_name(server, parts[0]["tool"]) in _cs.NOT_IN_LOOP:
+                bad_call(len(fixed), parts[0]["tool"], "invalid_input",
+                         f"calls.{len(fixed)} ({parts[0]['tool']}): a loop runs all its passes inside one call, and {parts[0]['tool']} holds its call "
+                         "(a menu, a dialog or a job). Send one step for each value.")
                 continue
             for part in parts:
                 i = len(fixed)
                 one = {"tool": part["tool"], "arguments": part["inputs"]}
+                if part.get("each") is not None:
+                    one["each"] = part["each"]
                 if part["writeTo"] is not None:
                     # This call's whole answer to a file of its own (chain.py).
                     words = _chain.to_name(part["writeTo"], i)
@@ -2693,7 +2705,8 @@ def build_server(session, name="freecad-agentlink", version="1.0.0", lean=None):
         # is full each new step pushes the oldest off, so the count stops
         # moving and a rollback by it undid nothing while saying it had.
         limit = FreeCAD.ParamGet("User parameter:BaseApp/Preferences/Document").GetInt("MaxUndoSize", 20) if FreeCAD else 20
-        changing = sum(1 for c in calls if getattr(server.tools.get(c["tool"]), "changes", False))
+        changing = sum((len(c["each"]["values"]) if isinstance((c.get("each") or {}).get("values"), list) else 1)
+                       for c in calls if getattr(server.tools.get(c["tool"]), "changes", False))
         if rollback and changing > limit:
             raise ToolError("invalid_input", f"{changing} changing calls, but FreeCAD keeps only {limit} undo steps, so the batch could not be taken back whole: split it, or leave rollback out (what ran then stays). Nothing was run.")
         start = s.doc
@@ -2846,6 +2859,7 @@ def build_server(session, name="freecad-agentlink", version="1.0.0", lean=None):
     def _batch_run(calls, start, made, results, limit, rollback, stop, undo_count, mine, preview=False):
         import json as _json
 
+        from . import callshape as _cs
         from . import chain as _chain
         from . import hold as _hold
         from . import paths as _paths_mod
@@ -3025,7 +3039,7 @@ def build_server(session, name="freecad-agentlink", version="1.0.0", lean=None):
                     from . import jobs as _jobs, keep as _keep
 
                     _t = server.tools.get(c["tool"])
-                    heavy_read = bool(_t is not None and _keep.is_heavy(c["tool"]) and _jobs.eligible(_t, c.get("arguments") or {}, s))
+                    heavy_read = bool(_t is not None and not c.get("each") and _keep.is_heavy(c["tool"]) and _jobs.eligible(_t, c.get("arguments") or {}, s))
                 except Exception:
                     heavy_read = False
                 # No call is held back on a guess of its time (no prejudging, 18
@@ -3114,6 +3128,24 @@ def build_server(session, name="freecad-agentlink", version="1.0.0", lean=None):
                         args = _chain.resolve(args, read_file, answers, first + i, first)
                     except _chain.Miss as e:
                         miss = kinded({"code": e.code, "message": f"calls.{first + i} ({c['tool']}): {e.message} The call was not run."})
+                loop_passes = loop_exp = None
+                if c.get("each") and miss is None:
+                    # The loop's passes, made and checked before the first runs
+                    # (ranking 53 and 54): its list may be an earlier call's answer.
+                    try:
+                        loop_passes = _cs.passes_of(server, c["tool"], args, c["each"], f"calls.{first + i}",
+                                                    lambda v: _chain.resolve(v, read_file, answers, first + i, first))
+                    except _cs.Refused as e:
+                        miss = kinded({"code": "invalid_input", "message": e.words if "no pass" in e.words.lower() else f"{e.words} No pass was run."})
+                    if loop_passes is not None and miss is None:
+                        from . import keep as _keep2
+
+                        if _keep2.is_heavy(c["tool"]):
+                            miss = kinded({"code": "invalid_input", "message": f"calls.{first + i} ({c['tool']}): {c['tool']} is a heavy read, which runs as a job "
+                                                                              "on its own; a loop runs all its passes inside one call. Send one step for each value. No pass was run."})
+                        elif rollback and getattr(server.tools.get(c["tool"]), "changes", False) and made + len(loop_passes) > limit:
+                            miss = kinded({"code": "invalid_input", "message": f"calls.{first + i} ({c['tool']}): {len(loop_passes)} passes that change the document, past the "
+                                                                              f"{limit} undo steps FreeCAD keeps, so the batch could not be taken back whole. Split it, or leave rollback out. No pass was run."})
                 held = False
                 if hold is not None and miss is None:
                     t = server.tools.get(c["tool"])
@@ -3170,7 +3202,31 @@ def build_server(session, name="freecad-agentlink", version="1.0.0", lean=None):
                             _prof.disable()
                             _prof = None
                         checks_row, miss = None, kinded({"code": _ee.code, "message": f"calls.{first + i} ({c['tool']}): {_ee.message.replace(' Nothing was run.', '')} The call was not run."})
-                if miss is None:
+                if miss is None and loop_passes is not None:
+                    # One step: every pass through the normal call, one table back.
+                    server.__dict__.pop("_want_row", None)
+
+                    def _pass_call(pa, _name=c["tool"]):
+                        pr = server.call({"name": _name, "arguments": pa})
+                        try:
+                            pb = _json.loads(pr["content"][0]["text"])
+                        except Exception:  # noqa: BLE001
+                            pb = {}
+                        return not pr.get("isError"), pb
+
+                    from . import expectkey as _expk_l, selectwhat as _selw_l
+
+                    l_ok, l_body, loop_exp = _cs.run_passes(c["tool"], c["each"]["var"], loop_passes, _pass_call, want_row, checks_row,
+                                                            lambda b, w: _selw_l.apply(c["tool"], b, w), _expk_l.check, _expk_l.put, _expk_l.held)
+                    want_row = checks_row = None
+                    r = {"content": [{"type": "text", "text": _json.dumps(l_body, ensure_ascii=False, default=str)}], "isError": not l_ok}
+                    if _prof is not None:
+                        _prof.disable()
+                    mine["serverCallMs"] = int((time.time() - _t_sc) * 1000)
+                    text = r["content"][0]["text"]
+                    body = l_body
+                    ok = l_ok
+                elif miss is None:
                     r = server.call({"name": c["tool"], "arguments": args})
                     if _prof is not None:
                         _prof.disable()
@@ -3218,7 +3274,15 @@ def build_server(session, name="freecad-agentlink", version="1.0.0", lean=None):
 
                     exp_recs = _expk2.check(body, checks_row)
                     shown = _expk2.put(shown, exp_recs)
+                if loop_exp is not None:
+                    # A pass whose expect did not hold stopped the loop: the batch stops as at any expect.
+                    from . import expectkey as _expk4
+
+                    exp_recs = loop_exp
+                    shown = _expk4.put(shown, exp_recs)
                 row = {"tool": c.get("tool"), "ok": ok, **({"result": shown} if ok else {"error": kinded(body.get("error"))})}
+                if not ok and isinstance(body, dict) and isinstance(body.get("loop"), dict):
+                    row["loop"] = body["loop"]  # the passes that ran before the refused one, and stay
                 if ok and c.get("to"):
                     # The answer to its own file; the reply keeps where and its shape.
                     try:
@@ -3462,8 +3526,9 @@ def build_server(session, name="freecad-agentlink", version="1.0.0", lean=None):
              obj({"job": {"type": "string"}, "arguments": {"type": "object"}, "wait": {"type": "boolean"}}, ["job"]), job_start),
         Tool("batch", "Run many calls in one request, and get a full answer for each call. The calls run one at a time, in order: a call sees what the calls before it made. "
                       "A call is a step: the tool's name in tool, and its inputs beside it. Example: { \"tool\": \"pd_pad\", \"sketch\": \"Sketch\", \"length\": 6 }. "
-                      "calls: [step, step]. For one call, use run. For many calls with one short answer, use fast. The answer ends with now: the names in each body as they are, by label. Example: \"now\": { \"Body\": [\"Sketch→Pad\"] }. A refusal has a kind: fixable, retry or stop. fixable: the message names what to change. retry: the error's words name a busy, locked or timed-out state. each: { \"x\": [15, 45] } on a step runs it once for each value, in order. \"$x\" in the inputs is the value, also inside a list. "
-                      "Each pass is one call: done, refused, notRun and $from count it. The old forms (arguments, as, when, let, try, choose, do) are refused. "
+                      "calls: [step, step]. For one call, use run. For many calls with one short answer, use fast. The answer ends with now: the names in each body as they are, by label. Example: \"now\": { \"Body\": [\"Sketch→Pad\"] }. A refusal has a kind: fixable, retry or stop. fixable: the message names what to change. retry: the error's words name a busy, locked or timed-out state. each: { \"x\": [15, 45] } on a step runs it once for each value, in order. \"$x\" in the inputs is the value, also inside a list; \"$x.area\" is the part of the value at that path. "
+                      "The list can be an earlier call's: { \"$from\": 0, \"$at\": \"made.faces\" }. A loop is one step. done, refused, notRun and $from give it one number. "
+                      "Its answer is one table: rows [{ pass, value, <its answer> }]. what narrows each row. The old forms (arguments, as, when, let, try, choose, do) are refused. "
                       "Or path: a .json file that holds that list, or { calls, rollback, stopOnError "
                       "}. The file is read on this side: a long run of calls stays out of the conversation. A relative path is in the session's folder; files are read where "
                       "other tools can read. The first refused call stops the others (stopOnError: false runs them all). The calls before it stay: each is its own undo step. "

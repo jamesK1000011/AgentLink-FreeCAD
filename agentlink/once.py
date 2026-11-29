@@ -265,9 +265,18 @@ def thin_reply(session, tool, out, tools=None):
         name = getattr(tool, "name", tool)
         if name == "batch" and isinstance(out, dict):
             for row in out.get("results") or []:
-                if isinstance(row, dict) and row.get("ok") and isinstance(row.get("result"), dict):
+                if isinstance(row, dict) and isinstance(row.get("result") or row.get("loop"), dict):
                     t = (tools or {}).get(row.get("tool"), row.get("tool"))
-                    thin(st, t, row["result"])
+                    res = row.get("result") if row.get("ok") else row.get("loop")
+                    if not isinstance(res, dict):
+                        continue
+                    if isinstance(res.get("rows"), list) and "each" in res:
+                        # A loop's table (one step, 29 Nov): each pass's answer in order.
+                        for r2 in res["rows"]:
+                            if isinstance(r2, dict):
+                                thin(st, t, r2)
+                    elif row.get("ok"):
+                        thin(st, t, res)
         return thin(st, tool, out)
     except Exception:
         return out

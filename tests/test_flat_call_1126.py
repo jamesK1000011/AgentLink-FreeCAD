@@ -82,9 +82,14 @@ class SameCalls(unittest.TestCase):
 class Loops(unittest.TestCase):
     def test_each_gives_one_call_for_each_value_in_run_batch_and_fast(self):
         g = flat()
-        self.assertEqual([r["result"]["n"] for r in g["eachRun"]["body"]["results"]], [15, 45])
-        self.assertEqual(g["eachBatch"]["body"]["done"], [0, 1])
-        self.assertEqual(g["eachFast"]["body"]["fast"]["ran"], 3)
+        # A loop is one step (owner, 29 Nov): one call number, one table, a row per pass.
+        rows = g["eachRun"]["body"]["results"][0]["result"]["rows"]
+        self.assertEqual([r["n"] for r in rows], [15, 45])
+        self.assertEqual([r["value"] for r in rows], [15, 45])
+        self.assertEqual(g["eachBatch"]["body"]["done"], [0])
+        self.assertEqual(g["eachBatch"]["body"]["results"][0]["result"]["passes"], 2)
+        self.assertEqual(g["eachFast"]["body"]["fast"]["ran"], 1)
+        self.assertEqual(g["eachFast"]["body"]["fast"]["toolCalls"], 3)
 
     def test_the_variable_is_set_as_a_scalar_and_inside_a_list(self):
         seen = {(t, json.dumps(a, sort_keys=True)) for t, a in g_seen()}
@@ -97,9 +102,13 @@ class Loops(unittest.TestCase):
 
     def test_a_second_pass_that_is_refused_keeps_the_first(self):
         g = flat()["badLoop"]["body"]
-        self.assertEqual(g["done"], [0, 1])
-        self.assertEqual(g["refused"]["call"], 2)
-        self.assertEqual(g["notRun"], [3])
+        self.assertEqual(g["done"], [0])
+        self.assertEqual(g["refused"]["call"], 1)
+        self.assertEqual(g["notRun"], [2])
+        self.assertIn("pass 1 of 2 (s = 5)", g["refused"]["error"])
+        self.assertIn("Pass 0 ran and stays.", g["refused"]["error"])
+        self.assertEqual(g["results"][1]["error"]["pass"], 1)
+        self.assertEqual([r["n"] for r in g["results"][1]["loop"]["rows"]], [12])
         labels = flat()["labelsLoop"]
         self.assertIn("P11", labels)
         self.assertIn("P12", labels)

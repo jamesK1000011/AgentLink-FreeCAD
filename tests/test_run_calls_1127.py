@@ -115,14 +115,15 @@ class Refused(unittest.TestCase):
 
 class Loop(unittest.TestCase):
     def test_each_on_the_single_step_runs_the_passes_as_a_batch(self):
+        # A loop is one step (owner, 29 Nov): one call, its answer one table.
         b = flat()["eachCalls"]["body"]
-        self.assertEqual([r["result"]["n"] for r in b["results"]], [71, 72])
-        self.assertEqual(b["done"], [0, 1])
+        self.assertEqual([r["n"] for r in b["results"][0]["result"]["rows"]], [71, 72])
+        self.assertEqual(b["done"], [0])
         self.assertNotIn("notice", b)
 
     def test_each_with_more_steps_runs_the_first_step_only(self):
         b = flat()["eachExtra"]["body"]
-        self.assertEqual([r["result"]["n"] for r in b["results"]], [73])
+        self.assertEqual([r["n"] for r in b["results"][0]["result"]["rows"]], [73])
         self.assertIn("notice", b)
 
 

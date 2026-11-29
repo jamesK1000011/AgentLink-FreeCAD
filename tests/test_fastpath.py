@@ -360,6 +360,39 @@ def _child(case):
         out["batch"] = one("batch", {"calls": [{"tool": "probe_result", "n": 2}, {"tool": "probe_change", "n": 3}, {"tool": "probe_result", "n": 4}]})
         out["fast"] = fast({"calls": [{"tool": "probe_result", "n": 5}, {"tool": "probe_change", "n": 6}, {"tool": "probe_result", "n": 7}]})
         out["fastNone"] = fast({"calls": [{"tool": "probe_change", "n": 8}]})
+    elif case == "loops1129":
+        # 29 Nov ranking 53 and 56: a loop over an earlier answer's records; a loop is one step, its answer one table.
+        def probe_faces(a):
+            return {"result": {"faces": 3}, "made": {"faces": [{"pick": {"facing": [0, 0, 1]}, "area": 10}, {"pick": {"facing": [0, 0, -1]}, "area": 20},
+                                                                {"pick": {"facing": [1, 0, 0]}, "area": 30}]}, "none": [], "one": {"area": 1}}
+
+        srv.add(Tool("probe_faces", "A read whose answer lists records.", num, probe_faces))
+        lim = {"type": "object", "properties": {"n": {"type": "number", "maximum": 25}, "sketch": {"type": "string"}}}
+        srv.add(Tool("probe_lim", "A change with a limit on n.", lim, probe_change, changes=True))
+        out["batch"] = one("batch", {"calls": [{"tool": "probe_faces"},
+                                               {"tool": "probe_change", "each": {"f": {"$from": 0, "$at": "made.faces"}}, "n": "$f.area"},
+                                               {"tool": "probe_req", "sketch": {"$from": 1, "$at": "each"}}]})
+        out["labelsBatch"] = labels()
+        out["what"] = one("batch", {"calls": [{"tool": "probe_faces"},
+                                              {"tool": "probe_change", "each": {"f": {"$from": 0, "$at": "made.faces"}}, "n": "$f.area", "what": ["n"]}]})
+        out["empty"] = one("batch", {"calls": [{"tool": "probe_faces"}, {"tool": "probe_change", "each": {"f": {"$from": 0, "$at": "none"}}, "n": 1},
+                                               {"tool": "probe_change", "n": 99}]})
+        out["notList"] = one("batch", {"calls": [{"tool": "probe_faces"}, {"tool": "probe_change", "each": {"f": {"$from": 0, "$at": "one"}}, "n": 1}]})
+        out["badPath"] = one("batch", {"calls": [{"tool": "probe_faces"}, {"tool": "probe_change", "each": {"f": {"$from": 0, "$at": "made.faces"}}, "n": "$f.volume"}]})
+        before = labels()
+        out["limits"] = one("batch", {"calls": [{"tool": "probe_faces"}, {"tool": "probe_lim", "each": {"f": {"$from": 0, "$at": "made.faces"}}, "n": "$f.area"}]})
+        out["limitsNew"] = [x for x in labels() if x not in before]
+        out["expect"] = one("batch", {"calls": [{"tool": "probe_faces"},
+                                                {"tool": "probe_change", "each": {"f": {"$from": 0, "$at": "made.faces"}}, "n": "$f.area", "expect": {"path": "n", "atMost": 15}},
+                                                {"tool": "probe_change", "n": 98}]})
+        out["fast"] = fast({"calls": [{"tool": "probe_faces"},
+                                      {"tool": "probe_change", "each": {"f": {"$from": 0, "$at": "made.faces"}}, "n": "$f.area"},
+                                      {"tool": "probe_req", "sketch": {"$from": 1, "$at": "each"}}]})
+        out["fastFile"] = fast({"calls": [{"tool": "probe_change", "each": {"f": {"$file": "x.json"}}, "n": 1}]})
+        out["check"] = one("batch", {"check": True, "calls": [{"tool": "probe_faces"},
+                                                              {"tool": "probe_change", "each": {"f": {"$from": 0, "$at": "made.faces"}}, "n": "$f.area"}]})
+        out["loose"] = one("batch", {"calls": [{"tool": "probe_change", "each": {"f": [1]}, "n": "$g.area"}]})
+        out["gui"] = one("batch", {"calls": [{"tool": "gui_input", "each": {"f": [1, 2]}, "steps": []}]})
     elif case == "expect":
         # 28 Nov ranking item 8: expect on a direct call, a run and a batch.
         out["holds"] = one("probe_change", {"n": 5, "expect": {"path": "n", "equals": 5}})
@@ -469,7 +502,9 @@ class FastPath(unittest.TestCase):
         self.assertFalse(got["got"]["isError"], got["got"])
         body = got["got"]["body"]
         # One short line, with the real names of what was made.
-        self.assertEqual(body["fast"]["ran"], 5, body)
+        # A loop is one step (29 Nov): 3 steps ran, as 5 tool calls.
+        self.assertEqual(body["fast"]["ran"], 3, body)
+        self.assertEqual(body["fast"]["toolCalls"], 5, body)
         self.assertEqual(body["fast"]["healthFaults"], 0, body)
         self.assertNotIn("healthFirst", body["fast"])
         self.assertLessEqual(set(body), {"fast", "values", "warnings", "filled", "checkpoint", "record", "ms", "made", "checks", "now"})
@@ -483,7 +518,7 @@ class FastPath(unittest.TestCase):
         # The record holds each call's whole answer, by its step.
         rec = got["record"]
         self.assertTrue(rec["fast"])
-        self.assertEqual([r["step"] for r in rec["results"]], ["calls.0", "calls.1", "calls.2", "calls.3", "calls.4"])
+        self.assertEqual([r["step"] for r in rec["results"]], ["calls.0", "calls.1 pass 0", "calls.1 pass 1", "calls.1 pass 2", "calls.2"])
         self.assertEqual(rec["results"][-1]["result"]["pad"], "Pad")
 
     def test_terse_answer_is_shorter_than_single_calls(self):
@@ -565,7 +600,8 @@ class FastPath(unittest.TestCase):
         self.assertIn("Nothing was run", msg)
         self.assertEqual(got["bad"]["body"]["error"]["status"], "not_started")
         self.assertFalse(got["good"]["isError"], got["good"])
-        self.assertEqual((got["good"]["body"]["fast"]["check"], got["good"]["body"]["fast"]["calls"]), (True, 5), got["good"])
+        # A loop is one step (29 Nov): 3 steps, 5 tool calls.
+        self.assertEqual((got["good"]["body"]["fast"]["check"], got["good"]["body"]["fast"]["calls"]), (True, 3), got["good"])
         self.assertEqual([t for t, _a in got["seen"]], ["fast", "fast"])
         self.assertEqual(got["labels"], ["Body"])
 
@@ -645,7 +681,9 @@ class Shape(unittest.TestCase):
             tools = {}
 
         got = callshape.steps_of(Srv, {"tool": "pd_pad", "length": 4, "each": {"x": [1, 2]}, "sketch": "S"}, "calls.0", "fast")
-        self.assertEqual([p["inputs"] for p in got], [{"length": 4, "sketch": "S"}] * 2)
+        # A loop is one step (29 Nov): one part, its passes made when it is reached.
+        self.assertEqual([p["inputs"] for p in got], [{"length": 4, "sketch": "S"}])
+        self.assertEqual(got[0]["each"], {"var": "x", "values": [1, 2]})
         for bad in ({"let": {"x": 1}}, {"set": 1}, {"tool": "x", "as": "r"}, {"tool": "x", "arguments": {}}, {"tool": "x", "each": {"a": [1], "b": [2]}},
                     {"tool": "x", "each": {"a": []}}, {"tool": "x", "each": {"a": [1]}, "n": "$b"}, {"tool": "x", "writeTo": "a.json"}):
             with self.assertRaises(callshape.Refused, msg=str(bad)):
@@ -668,6 +706,72 @@ class Shape(unittest.TestCase):
         self.assertEqual(fastpath.with_unit("x", "mm"), "x")
         self.assertIsNone(fastpath.what_words("Body.Edge7.length"))
         self.assertTrue(fastpath.what_words("Body"))
+
+
+
+class Loops1129(unittest.TestCase):
+    """29 Nov ranking 53 and 56 (owner: a loop is one step): a loop's list from an
+    earlier answer, "$f.path" into each value, one table as the loop's answer."""
+
+    def test_a_loop_over_an_earlier_answer_is_one_step_with_a_table(self):
+        b = run_case("loops1129")["batch"]["body"]
+        self.assertEqual(b["done"], [0, 1, 2], b)
+        tab = b["results"][1]["result"]
+        self.assertEqual((tab["each"], tab["passes"], tab["of"]), ("f", 3, 3))
+        self.assertEqual([r["n"] for r in tab["rows"]], [10, 20, 30])
+        self.assertEqual([r["pass"] for r in tab["rows"]], [0, 1, 2])
+        self.assertEqual(tab["rows"][1]["value"]["pick"], {"facing": [0, 0, -1]})
+        # The call after the loop is call 2, and $from 1 reads the loop's table.
+        self.assertEqual(b["results"][2]["result"]["sketch"], "f")
+        self.assertIn("P30", run_case("loops1129")["labelsBatch"])
+
+    def test_what_narrows_each_row(self):
+        tab = run_case("loops1129")["what"]["body"]["results"][1]["result"]
+        for r in tab["rows"]:
+            self.assertLessEqual(set(r), {"pass", "value", "n", "health"}, r)
+
+    def test_an_empty_list_runs_no_pass(self):
+        b = run_case("loops1129")["empty"]["body"]
+        self.assertEqual(b["done"], [0, 1, 2], b)
+        self.assertEqual(b["results"][1]["result"]["passes"], 0)
+        self.assertEqual(b["results"][1]["result"]["rows"], [])
+
+    def test_a_reference_that_is_not_a_list_or_a_path_not_there_is_refused_before_pass_0(self):
+        g = run_case("loops1129")
+        self.assertIn("names an object with the keys: area, not a list", g["notList"]["body"]["refused"]["error"])
+        self.assertIn("No pass was run", g["notList"]["body"]["refused"]["error"])
+        self.assertIn("pass 0", g["badPath"]["body"]["refused"]["error"])
+        self.assertIn("no key 'volume'", g["badPath"]["body"]["refused"]["error"])
+
+    def test_the_values_are_checked_against_the_limits_before_pass_0(self):
+        g = run_case("loops1129")
+        self.assertIn("calls.1 pass 2 (probe_lim): input.n: up to 25", g["limits"]["body"]["refused"]["error"])
+        self.assertIn("no pass of this loop runs", g["limits"]["body"]["refused"]["error"])
+        self.assertEqual(g["limitsNew"], [])
+
+    def test_expect_stops_at_the_first_pass_that_does_not_hold(self):
+        b = run_case("loops1129")["expect"]["body"]
+        self.assertEqual(b["refused"]["code"], "expectNotHeld", b)
+        self.assertEqual(b["refused"]["expected"][0]["pass"], 1)
+        self.assertEqual([r["n"] for r in b["results"][1]["result"]["rows"]], [10, 20])
+        self.assertEqual(b["notRun"], [2])
+
+    def test_fast_counts_a_loop_as_one_step(self):
+        g = run_case("loops1129")
+        f = g["fast"]["body"]
+        self.assertFalse(g["fast"]["isError"], f)
+        self.assertEqual((f["fast"]["ran"], f["fast"]["toolCalls"]), (3, 5))
+        self.assertIn("$file is batch's", g["fastFile"]["body"]["error"]["message"])
+
+    def test_check_leaves_an_answer_loop_to_its_run(self):
+        b = run_case("loops1129")["check"]
+        self.assertFalse(b["isError"], b)
+
+    def test_a_loose_variable_with_a_path_is_refused(self):
+        self.assertIn("$g.area is not the variable of each", run_case("loops1129")["loose"]["body"]["refused"]["error"])
+
+    def test_a_step_that_holds_its_call_is_not_looped(self):
+        self.assertIn("Send one step for each value", run_case("loops1129")["gui"]["body"]["refused"]["error"])
 
 
 if __name__ == "__main__":

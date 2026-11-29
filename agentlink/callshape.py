@@ -14,11 +14,15 @@ Three keys of a step are the step's own and are never a tool's input:
 tool, each and writeTo (RESERVED).
 
   * each: { "x": [15, 45] } runs the step once for each value, in order.
-    "$x" in the inputs (also inside a list) is that value. One variable.
-    Each pass is one call. A writeTo does not go with each.
+    "$x" in the inputs (also inside a list) is that value; "$x.edge" is the
+    part of the value at that dotted path. One variable. The list can be an
+    earlier call's answer: { "$from": 0, "$at": "made.faces" } (batch also
+    takes $file), read when the step is reached (ranking 53, 29 Nov).
+    A loop is one step (owner, 29 Nov): it has one call number, and its
+    answer is one table, one row per pass (ranking 56); what narrows each
+    row. A writeTo does not go with each.
   * writeTo: a .json file for the call's whole answer. A batch step only.
-  * In run, each runs the step as a batch of its passes (the answer is
-    batch's), as before 27 Nov.
+  * In run, each runs the step as a batch of that one step.
 
 The old forms are refused with the new form in the words (rule R5: no
 alias, nothing is read silently): { tool, arguments }, { call, … }, do,
@@ -41,7 +45,7 @@ RUN_EXAMPLE = '{ "tool": "pd_pad", "sketch": "Sketch", "length": 6 }'
 RUN_FORM = 'run { "calls": [ ' + RUN_EXAMPLE + ' ] }'
 LOOP_EXAMPLE = '{ "tool": "sketch_add", "each": { "x": [15, 45] }, "kind": "circle", "center": ["$x", 15], "radius": 5 }'
 _NAME = re.compile(r"^[A-Za-z][A-Za-z0-9_]*$")
-_VAR = re.compile(r"^\$[A-Za-z_][A-Za-z0-9_]*$")
+_VAR = re.compile(r"^\$([A-Za-z_][A-Za-z0-9_]*)(?:\.(\S+))?$")
 
 
 def card_fields(server, name):
@@ -110,9 +114,17 @@ def _show(v):
 
 
 def put_in(v, var, value):
-    """v with every string "$var" put at value (a new copy)."""
+    """v with every string "$var" put at value, and "$var.a.0" at the part
+    of value at that path (a new copy). A path that is not in value raises
+    chain.Miss."""
     if isinstance(v, str):
-        return copy.deepcopy(value) if v == f"${var}" else v
+        if v == f"${var}":
+            return copy.deepcopy(value)
+        if v.startswith(f"${var}."):
+            from . import chain
+
+            return copy.deepcopy(chain.at(value, v[len(var) + 2:], f"the value of ${var}"))
+        return v
     if isinstance(v, list):
         return [put_in(x, var, value) for x in v]
     if isinstance(v, dict):
@@ -122,7 +134,8 @@ def put_in(v, var, value):
 
 def _loose_vars(v, var, out):
     if isinstance(v, str):
-        if _VAR.match(v) and v != f"${var}":
+        m = _VAR.match(v)
+        if m and m.group(1) != var:
             out.append(v)
     elif isinstance(v, list):
         for x in v:
@@ -188,9 +201,15 @@ def steps_of(server, c, where, runner="batch"):
         var, vals = next(iter(e.items()))
         if not _name_ok(var):
             raise Refused(f"{label}: each's variable is a plain name (letters, digits, _; a letter first), not {_show(var)}.")
-        if not isinstance(vals, list) or not vals:
-            raise Refused(f"{label}: each.{var} is a list of values, at least one: \"each\": {{ \"{var}\": [15, 45] }}.")
-        if len(vals) > MAX_EACH:
+        from .chain import is_ref
+
+        if is_ref(vals):
+            if runner == "fast" and "$file" in vals:
+                raise Refused(f"{label}: each.{var}: $file is batch's. In fast, the list comes from an earlier call: {{ \"$from\": 0, \"$at\": \"made.faces\" }}.")
+        elif not isinstance(vals, list) or not vals:
+            raise Refused(f"{label}: each.{var} is a list of values, at least one: \"each\": {{ \"{var}\": [15, 45] }}, "
+                          f"or an earlier call's list: {{ \"{var}\": {{ \"$from\": 0, \"$at\": \"made.faces\" }} }}.")
+        if isinstance(vals, list) and len(vals) > MAX_EACH:
             raise Refused(f"{label}: each.{var} has {len(vals)} values. At most {MAX_EACH}: split the step.")
         loose = _loose_vars(inputs_of(c), var, [])
         if loose:
@@ -204,9 +223,9 @@ def steps_of(server, c, where, runner="batch"):
             raise Refused(f"{label}: writeTo does not go with each: every pass would write the same file. Send one step for each file.")
     base = inputs_of(c)
     if loop is None:
-        return [{"tool": name, "inputs": copy.deepcopy(base), "writeTo": c.get("writeTo") if "writeTo" in c else None, "pass": None, "of": None}]
-    var, vals = loop
-    return [{"tool": name, "inputs": put_in(copy.deepcopy(base), var, v), "writeTo": None, "pass": i, "of": len(vals)} for i, v in enumerate(vals)]
+        return [{"tool": name, "inputs": copy.deepcopy(base), "writeTo": c.get("writeTo") if "writeTo" in c else None, "each": None}]
+    # A loop is one step (owner, 29 Nov): one part, its passes made when it is reached.
+    return [{"tool": name, "inputs": copy.deepcopy(base), "writeTo": None, "each": {"var": loop[0], "values": copy.deepcopy(loop[1])}}]
 
 
 NOT_IN_RUN = ("approve_file", "approve_code", "run", "batch", "fast")
@@ -284,7 +303,7 @@ def run_call(server, params):
             return server.refusal("invalid_input", f"run: {name} is not a step of run. A step of run is one tool's call. Call {name} by its own name. Nothing was run.")
         return server.refusal("not_allowed", f"run: {name} takes only a direct call from the client, which asks the person first. "
                                               f"A step of run, batch or fast cannot call it. Call {name} by its own name. Nothing was approved.")
-    if parts[0]["pass"] is not None:
+    if parts[0]["each"] is not None:
         r = server.call({"name": "batch", "arguments": {"calls": [step]}})
     else:
         r = server.call({"name": parts[0]["tool"], "arguments": parts[0]["inputs"]})
@@ -306,7 +325,98 @@ def off_limits(server, parts, first):
             if not isinstance(spec, dict) or has_refs(v) or isinstance(v, bool) or not isinstance(v, (int, float, list)):
                 continue
             try:
-                _limits(f"calls.{first} pass {p} ({part['tool']}): input.{k}", spec, v, part["tool"], k)
+                at = first if isinstance(first, str) else f"calls.{first}"
+                _limits(f"{at} pass {p} ({part['tool']}): input.{k}", spec, v, part["tool"], k)
             except _TE as e:
                 return e.message.rstrip(".") + " (no pass of this loop runs)."
     return None
+
+
+# ---- a loop as one step (owner, 29 Nov; ranking 53 and 56) -----------------------------------
+
+# Steps that hold the call in a menu's or dialog's loop, or run as a job:
+# a loop runs all its passes inside one call, so these go one step a value.
+NOT_IN_LOOP = ("gui_input", "dialog_answer", "job_start")
+
+
+def passes_of(server, name, base, each, where, resolve=None):
+    """[(value, inputs)] for each pass of a loop step, or Refused. each:
+    { var, values }; values a list, or a reference that resolve(v) reads
+    now (an earlier call's answer, a file). Every pass's inputs are made
+    and checked against the limits before the first pass runs."""
+    var, vals = each["var"], each["values"]
+    from . import chain
+
+    if chain.is_ref(vals):
+        if resolve is None:
+            raise Refused(f"{where} ({name}): each.{var} is a reference, read only as the step runs.")
+        try:
+            vals = resolve(vals)
+        except chain.Miss as e:
+            raise Refused(f"{where} ({name}): each.{var}: {e.message}") from None
+        if not isinstance(vals, list):
+            raise Refused(f"{where} ({name}): each.{var} names {chain.there(vals)}, not a list: give \"$at\" the path of a list.")
+        if len(vals) > MAX_EACH:
+            raise Refused(f"{where} ({name}): each.{var} names a list of {len(vals)}. At most {MAX_EACH} passes: split the step.")
+    out = []
+    for p, v in enumerate(vals):
+        try:
+            out.append((v, put_in(copy.deepcopy(base), var, v)))
+        except chain.Miss as e:
+            raise Refused(f"{where} ({name}) pass {p}: {e.message}") from None
+    words = off_limits(server, [{"tool": name, "inputs": a} for _v, a in out], where) if out else None
+    if words:
+        raise Refused(words)
+    return out
+
+
+def loop_row(p, value, body):
+    """One row of a loop's table: the pass, its value, then its answer."""
+    row = {"pass": p, "value": value}
+    if isinstance(body, dict):
+        row.update({k: v for k, v in body.items() if k not in row})
+    else:
+        row["answer"] = body
+    return row
+
+
+def loop_table(name, var, rows, n):
+    """A loop's answer: one row per pass, in order (ranking 56)."""
+    return {"result": f"{name}: {len(rows)} of {n} passes", "each": var, "passes": len(rows), "of": n, "rows": rows}
+
+
+def loop_refusal(name, var, p, value, err, rows, n):
+    """The error of a loop stopped at pass p: the pass's own error, which
+    pass and value, and the passes before it, which ran and stay."""
+    err = dict(err) if isinstance(err, dict) else {"code": "failed", "message": str(err)}
+    msg = (err.get("message") or f"{name} was refused").rstrip()
+    if not msg.endswith("."):
+        msg += "."
+    ran = (f" Passes 0 to {p - 1} ran and stay." if p > 1 else " Pass 0 ran and stays.") if p else " No pass ran before it."
+    err["message"] = f"pass {p} of {n} ({var} = {_show(value)}): {msg}{ran}"
+    err["pass"] = p
+    return err, loop_table(name, var, rows, n)
+
+
+def run_passes(name, var, passes, call, want=None, checks=None, narrow=None, check=None, put=None, held=None):
+    """Run a loop's passes in order. call(inputs) -> (ok, body). Returns
+    (ok, answer, expect records or None): ok answer is the table; a refused
+    pass gives (False, { error, loop }). want: what, applied to each row
+    (narrow); checks: expect, checked on each pass (check, put, held): the
+    loop stops after the first pass whose check does not hold."""
+    rows, n = [], len(passes)
+    for p, (v, args) in enumerate(passes):
+        ok, body = call(args)
+        if not ok:
+            err, tab = loop_refusal(name, var, p, v, (body or {}).get("error") if isinstance(body, dict) else body, rows, n)
+            return False, {"error": err, "loop": tab}, None
+        shown = narrow(body, want) if want is not None and narrow is not None else body
+        recs = None
+        if checks is not None and check is not None:
+            recs = check(body, checks)
+            shown = put(shown, recs)
+        rows.append(loop_row(p, v, shown))
+        if recs is not None and not held(recs):
+            tab = loop_table(name, var, rows, n)
+            return True, tab, [dict(r, **{"pass": p}) for r in recs]
+    return True, loop_table(name, var, rows, n), None
