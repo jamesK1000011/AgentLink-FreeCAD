@@ -190,6 +190,7 @@ agentlink/paths.py
 agentlink/person_ok.py
 agentlink/pointfiles.py
 agentlink/porting.py
+agentlink/primsizes.py
 agentlink/protocol.py
 agentlink/quit_guard.py
 agentlink/refusal.py
@@ -526,6 +527,7 @@ tests/test_pipe_1120.py
 tests/test_porting.py
 tests/test_porting_v2_1128.py
 tests/test_pref_import.py
+tests/test_primsizes_1129.py
 tests/test_protocol.py
 tests/test_qa1128c_fixes.py
 tests/test_qa_fixes_1126cd.py

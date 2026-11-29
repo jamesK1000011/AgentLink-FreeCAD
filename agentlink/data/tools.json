@@ -43416,7 +43416,7 @@
       "means": "true when the new document is in front in the window"
      },
      "sameLabel": {
-      "means": "The other open documents with the same label, as label (name)"
+      "means": "The other open documents with the same label: [{ label, name, unsaved, byAgent }]"
      }
     },
     "hints": [

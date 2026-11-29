@@ -446,7 +446,9 @@ def element(shape, sub, owner):
     kind, i = m.group(1), int(m.group(2))
     have = {"Face": len(shape.Faces), "Edge": len(shape.Edges), "Vertex": len(shape.Vertexes)}[kind]
     if not 1 <= i <= have:
-        raise ToolError("not_found", f"{owner}.{sub}: {owner} has {have} {kind.lower()}{'s' if have != 1 else ''} — shape_query finds them again after a change renumbers them.")
+        span = f": {kind}1 to {kind}{have}" if have > 1 else (f": {kind}1" if have == 1 else "")
+        raise ToolError("not_found", f"{owner}.{sub}: no such {kind.lower()}. {owner} has {have} {kind.lower()}{'s' if have != 1 else ''}{span} "
+                                     "(FreeCAD counts from 1) — shape_query finds them again after a change renumbers them.")
     return shape.getElement(sub)
 
 

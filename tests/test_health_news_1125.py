@@ -184,7 +184,7 @@ class NextHintsSwitch(unittest.TestCase):
         s, server = make(doc_of(body_with("Body", sk), sk))
         facts_reader(self, s)
         got, _ = call(server, "pd_pad", {"length": 3})
-        self.assertIn("options", got["health"])
+        self.assertNotIn("options", got["health"] if isinstance(got["health"], dict) else {})  # s1129a QA fix 6
         os.environ[nexthint.ENV] = "0"
         for _ in range(2):
             got, _ = call(server, "pd_pad", {"length": 3})

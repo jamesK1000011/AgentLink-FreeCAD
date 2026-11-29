@@ -294,6 +294,18 @@ def same_label(d, base=None):
         return []
 
 
+def same_label_rows(s, d, base=None):
+    """same_label as records, from session_state's documents list: { label,
+    name, unsaved, byAgent } (s1129a QA fix 2: the agent's own unsaved
+    copies with the same label were not told apart from others). [] when none."""
+    try:
+        want = {str(d.Label)} | ({str(base)} if base else set())
+        return [{k: r[k] for k in ("label", "name", "unsaved", "byAgent") if k in r}
+                for r in s.documents_state() if r.get("name") != d.Name and str(r.get("label")) in want]
+    except Exception:  # noqa: BLE001 - not read: not said
+        return []
+
+
 def errors(doc):
     out = []
     for o in doc.Objects:
@@ -1265,7 +1277,7 @@ def tools(session):
         "recompute_scoped": lambda objs: picks.recompute_scoped(s.doc, objs),
         # documents
         "new_doc": new_doc, "open_doc": lambda p: FreeCAD.openDocument(p), "close_doc": close_doc,
-        "listed_docs": lambda: FreeCAD.listDocuments(), "same_label": same_label, "doc_hits": doc_hits, "own_doc": own_doc, "doc_names": doc_names, "open_labels": open_labels,
+        "listed_docs": lambda: FreeCAD.listDocuments(), "same_label": lambda d, base=None: same_label_rows(s, d, base), "doc_hits": doc_hits, "own_doc": own_doc, "doc_names": doc_names, "open_labels": open_labels,
         "unsaved": unsaved, "touched_marks": touched_marks, "current_name": current_name, "back_to": back_to, "recent_files": recent_files, "open_at": open_at,
         "unit_of": unit_of, "verify_units": verify_units, "is_changed": is_changed, "unchanged": unchanged, "free_name": free_name, "agent_file": agent_file, "note_agent_file": note_agent_file, "saved": saved, "modified_state": modified_state, "lost_links": lost_links,
         # files

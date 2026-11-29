@@ -410,14 +410,11 @@ def push(session, out):
     try:
         if getattr(session, "batch_now", None) is not None or not isinstance(out, dict) or not enabled() or not nexthint.on():
             return out
-        ln = line(remember(session, build(session)))
-        if not ln:
-            return out
-        h = out.get("health")
-        if isinstance(h, dict):
-            h["options"] = ln
-        else:
-            out["options"] = ln
+        # Kept on the session (pick still takes them; session_state lists
+        # them), but not put in a changing call's answer (s1129a QA fix 6:
+        # 166 option lines, about 26,600 characters, no pick in any run, and
+        # their why copied into calls 4 times).
+        remember(session, build(session))
     except Exception:  # noqa: BLE001
         pass
     return out

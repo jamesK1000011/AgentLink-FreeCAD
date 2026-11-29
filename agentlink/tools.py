@@ -769,11 +769,11 @@ class Session:
         import time as _t
 
         docs = self.documents_state()
-        bodies = [self._body_row(o) for o in self.bodies()]
+        bodies = [self._body_row(o) for o in self.bodies()] + self.empty_body_rows()
         mine = self.doc.Name in self.agent_docs
         got = {"at": _t.strftime("%H:%M"), "where": getattr(self, "where", "hidden"), "documents": docs,
                "agentDocument": self.doc.Name,
-               "bodies": [{k: b[k] for k in ("name", "volume", "box", "bounds", "placement") if k in b} for b in bodies[:8]]}
+               "bodies": [{k: b[k] for k in ("name", "volume", "box", "bounds", "placement", "solids", "empty") if k in b} for b in bodies[:8]]}
         if len(bodies) > 8:
             got["moreBodies"] = len(bodies) - 8
         opts = self._options_state().get("options")
@@ -814,7 +814,7 @@ class Session:
         returned is not built, so toolsChanged and options are not used up)."""
         return [
             (("document", "label", "freecad"), lambda: {"document": self.doc.Name, "label": self.doc.Label, "freecad": ".".join(FreeCAD.Version()[:3])}),
-            (("bodies",), lambda: {"bodies": [self._body_row(o) for o in self.bodies()]}),
+            (("bodies",), lambda: {"bodies": [self._body_row(o) for o in self.bodies()] + self.empty_body_rows()}),
             (("documents",), lambda: {"documents": self.documents_state()}),
             (("hidden", "assemblies"), self._hidden_state),
             (("step",), lambda: {"step": len(self.steps)}),
@@ -933,6 +933,22 @@ class Session:
         """A PartDesign Body set to hold several solids on purpose
         (AllowCompound true)."""
         return getattr(o, "TypeId", "") == "PartDesign::Body" and bool(getattr(o, "AllowCompound", False))
+
+    def empty_body_rows(self):
+        """The PartDesign bodies that hold no solid yet, shown: { name, solids:
+        0, empty: true } each (s1129a QA fix 3: a new body was left out of
+        bodies, and the model made more bodies). A fact of the document."""
+        out = []
+        try:
+            for o in self.doc.Objects:
+                if getattr(o, "TypeId", "") != "PartDesign::Body" or getattr(o, "Visibility", True) is False:
+                    continue
+                if self._solid(o):
+                    continue
+                out.append({"name": o.Label, "solids": 0, "empty": True})
+        except Exception:  # noqa: BLE001 - a reading only
+            return out
+        return out
 
     def _body_row(self, o):
         """One body for session_state: its stats, and with more than one
@@ -2947,6 +2963,18 @@ def build_server(session, name="freecad-agentlink", version="1.0.0", lean=None):
                 bad = [first + j for j, r in enumerate(rows) if isinstance(r, dict) and not r.get("ok")]
                 if bad:
                     out["refusedCalls"] = bad
+            go = out.get("goOn")
+            if go:
+                # First in the answer, in words (s1129a QA fix 2: goOn was given in
+                # 9 runs and read in none; the whole list was sent again from doc_new).
+                ks = go["kept"]
+                span = f"Call {ks[0]}" if len(ks) == 1 else f"Calls {ks[0]}–{ks[-1]}" if ks == list(range(ks[0], ks[-1] + 1)) else "Calls " + ", ".join(map(str, ks))
+                docs = go.get("documentsMade")
+                line = f"{span} ran and stay{'s' if len(ks) == 1 else ''}" + (f" (document {', '.join(docs)} is open)" if docs else "") + f". The batch stopped at call {go['start']}."
+                rest = list(out.items())
+                out.clear()  # in place: the caller keeps this dict
+                out["stays"] = line
+                out.update(rest)
             return out
 
         def stopped(out):

@@ -149,6 +149,16 @@ def query_words(find):
     return list(dict.fromkeys(norm(w) for w in (kept or raw)))
 
 
+COMMAND_BONUS = 20
+
+
+def command_name_words(cmd):
+    """The words of a command's name past its workbench: PartDesign_Hole →
+    {hole}; Part_CheckGeometry → {check, geometry}."""
+    tail = str(cmd).split("_", 1)[-1]
+    return {norm(p.lower()) for p in re.findall(r"[A-Z]+(?![a-z])|[A-Z]?[a-z0-9]+", tail) if p}
+
+
 def command_tokens(cmd):
     """PartDesign_AdditiveLoft → partdesign, additive, loft."""
     out = []
@@ -257,6 +267,12 @@ def score(words, name, e, description="", group="", about="", named=None):
     # A short name word counts for the word it starts (td_dim: "dimension").
     if "_" in name and all(any(w == norm(tok) or (len(tok) > 2 and w.startswith(tok)) for w in words) for tok in rest):
         total += ACTION_BONUS
+    # The search is a FreeCAD command's own name, past its workbench ("Hole" is
+    # PartDesign_Hole, "CheckGeometry" is Part_CheckGeometry): the tool that
+    # calls that command first (s1129a QA fix 8: "Hole" ranked an add-on's hole tool above
+    # pd_hole). A fact of FreeCAD's command names, not a guess.
+    if words and any(set(words) == command_name_words(c) for c in e.get("commands") or []):
+        total += COMMAND_BONUS
     return matched, total
 
 

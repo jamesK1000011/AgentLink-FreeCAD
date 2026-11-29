@@ -203,16 +203,32 @@ def pattern_facts(b, f, tol=0.01):
             each.append(v)
         changed = sum(1 for v in each if v > tol)
         pairs = 0
+        shared = None
         for i in range(len(shapes)):
             for j in range(i + 1, len(shapes)):
                 try:
-                    if shapes[i].common(shapes[j]).Volume > tol:
+                    both = shapes[i].common(shapes[j])
+                    if both.Volume > tol:
                         pairs += 1
+                        bb = both.BoundBox
+                        if shared is None:
+                            shared = bb
+                        else:
+                            shared.add(bb)
                 except Exception:  # noqa: BLE001 - one pair not read
                     continue
         vols = sorted({round(v, 2) for v in each})
         copies = {"count": len(places), "occurrences": len(places) + 1, "volumeEach": vols, "material": "removed" if subtractive else "added"}
-        return {"copies": copies, "copiesChanging": changed, "pairsSharingVolume": pairs}
+        out = {"copies": copies, "copiesChanging": changed, "pairsSharingVolume": pairs}
+        if pairs:
+            # Where the shared volume lies, and of how many pairs (s1129a QA fix 9:
+            # a count alone; the 8 copies of a centre hole overlapped, and the model
+            # did not see it).
+            n = len(shapes)
+            out["pairsOf"] = n * (n - 1) // 2
+            out["sharedBox"] = {ax: [round(lo, 2) + 0.0, round(hi, 2) + 0.0] for ax, lo, hi in
+                                (("x", shared.XMin, shared.XMax), ("y", shared.YMin, shared.YMax), ("z", shared.ZMin, shared.ZMax))}
+        return out
     except Exception:  # noqa: BLE001 - a reading only
         return {}
 

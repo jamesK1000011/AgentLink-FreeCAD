@@ -312,9 +312,9 @@ class Pick(Base):
         self.assertEqual(self.s.calls, [("pd_pad", {"sketch": "Sketch", "body": "Body", "length": 4})])
         self.assertEqual(got["picked"], "1 pd_pad sketch=Sketch body=Body length=4")
         self.assertEqual(got["made"], "pd_pad")
-        # A changing answer carries the options of the new step in one short line, beside the health's next.
-        self.assertEqual(got["health"]["options"]["step"], 1)
-        self.assertEqual(got["health"]["options"]["list"][0]["n"], 1, got["health"])
+        # s1129a QA fix 6: a changing answer no longer carries the options; session_state does.
+        self.assertNotIn("options", got.get("health") if isinstance(got.get("health"), dict) else {})
+        self.assertNotIn("options", got)
 
     def test_plain_text(self):
         call(self.server, "pick", {"option": "1, 4mm"})
@@ -397,10 +397,10 @@ class Switch(Base):
         self.assertEqual(got["error"]["code"], "unavailable")
         os.environ["AGENTLINK_OPTIONS"] = "on"
         got, _ = call(server, "pd_pad", {"length": 3})
-        # The same health as the last pad's is "nothing new" (once.quiet_health):
-        # its options then stand in the answer itself.
+        # The same health as the last pad's is "nothing new" (once.quiet_health).
+        # s1129a QA fix 6: the options are not in a changing answer; session_state has them.
         self.assertEqual(got["health"], "nothing new")
-        self.assertIn("options", got)
+        self.assertNotIn("options", got)
 
     def test_the_static_list_does_not_change(self):
         self.assertNotIn("pick", staticbase.BASE)

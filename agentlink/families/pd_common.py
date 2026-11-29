@@ -1281,6 +1281,13 @@ def settle(session, body, feat, tool, before=None, must_change=None, hint="", se
             # s1127f QA: pd_pipe refused with "TopoDS::Wire" and no word on
             # which input: each input's wires, as measured.
             fact = pipe_wire_words(feat)
+        tid = str(getattr(feat, "TypeId", ""))
+        if "Loft" in tid or "Pipe" in tid:
+            # s1129a QA fix 1: loft and pipe failures gave FreeCAD's text only;
+            # the profiles' planes, as measured, say where they lie.
+            geom = section_facts(feat)
+            if geom:
+                fact = (fact + " " if fact else "") + geom
         if "multiple solids" in first["error"].lower():
             # FreeCAD 1.1: a body takes several solids only while its
             # AllowCompound is true (the default).
@@ -1318,6 +1325,13 @@ def settle(session, body, feat, tool, before=None, must_change=None, hint="", se
     if before is not None and "volume" in out:
         delta = out["volume"] - before
         out["volumeChange"] = round(delta, 2) + 0.0  # never "-0.0"
+        tid = str(getattr(feat, "TypeId", ""))
+        if abs(delta) <= 0.01 and ("Loft" in tid or "Pipe" in tid):
+            # s1129a QA fix 1: a pipe that built with volume 0 (its profile in the
+            # path's plane) said nothing on why; the inputs' planes, measured.
+            geom = section_facts(feat)
+            if geom:
+                out["sections"] = geom
         # The region of the change is worked out only when its volume is more
         # than the noise of FreeCAD's volume on a curved body.
         tol = max(0.01, 1e-7 * max(abs(before), abs(out["volume"])))
@@ -1367,6 +1381,70 @@ def settle(session, body, feat, tool, before=None, must_change=None, hint="", se
     if rec:
         out = {"result": rec, **out}
     return picks.finish(session, tool, out, recompute=False)
+
+
+def _plane_of(o):
+    """(normal, origin) of a sketch or a flat profile in the world, or None."""
+    try:
+        pl = o.getGlobalPlacement() if hasattr(o, "getGlobalPlacement") else o.Placement
+        n = pl.Rotation.multVec(FreeCAD.Vector(0, 0, 1))
+        return n, pl.Base
+    except Exception:  # noqa: BLE001 - not read
+        return None
+
+
+def _v3(v):
+    return [round(v.x, 3) + 0.0, round(v.y, 3) + 0.0, round(v.z, 3) + 0.0]
+
+
+def section_facts(feat):
+    """The planes of a loft's sections, or a pipe's profile against the start
+    of its path, measured: "Profile Sketch: normal [0, 0, 1], origin [0, 0, 0];
+    Section Sketch2: normal [0, -1, 0], origin [0, 0, 0], 90° to the profile,
+    0 mm along its normal." / "Profile: normal …, centre …; path start …,
+    tangent …: 90° between them, centre 0 mm from the start." "" when not
+    read. Facts of the inputs, nothing on what to change."""
+    out = []
+    try:
+        prof = getattr(feat, "Profile", None)
+        p = prof[0] if isinstance(prof, (list, tuple)) else prof
+        first = _plane_of(p) if p is not None else None
+        if first is None:
+            return ""
+        n0, o0 = first
+        tid = str(getattr(feat, "TypeId", ""))
+        if "Loft" in tid:
+            out.append(f"Profile {p.Label}: normal {_v3(n0)}, origin {_v3(o0)}")
+            for sec in getattr(feat, "Sections", None) or []:
+                so = sec[0] if isinstance(sec, (list, tuple)) else sec
+                got = _plane_of(so) if so is not None else None
+                if got is None:
+                    continue
+                n, o = got
+                ang = math.degrees(n0.getAngle(n)) if n.Length and n0.Length else 0.0
+                along = (o - o0).dot(n0)
+                out.append(f"section {so.Label}: normal {_v3(n)}, origin {_v3(o)}, {round(ang, 1):g}° to the profile's normal, "
+                           f"{round(along, 3):g} mm along it")
+        else:
+            sp = getattr(feat, "Spine", None)
+            if not (isinstance(sp, (list, tuple)) and sp and sp[0] is not None):
+                return ""
+            subs = [x for x in (sp[1] or []) if str(x).startswith("Edge")]
+            edges = [sp[0].Shape.getElement(x) for x in subs] if subs else list(sp[0].Shape.Edges)
+            if not edges:
+                return ""
+            wire = Part.Wire(Part.__sortEdges__(edges))
+            e0 = wire.OrderedEdges[0]
+            start = wire.OrderedVertexes[0].Point
+            par = e0.FirstParameter if (e0.valueAt(e0.FirstParameter) - start).Length < 1e-6 else e0.LastParameter
+            t = e0.tangentAt(par)
+            centre = p.Shape.BoundBox.Center
+            ang = math.degrees(n0.getAngle(t)) if n0.Length and t.Length else 0.0
+            out.append(f"Profile {p.Label}: normal {_v3(n0)}, centre {_v3(centre)}; path start {_v3(start)}, tangent {_v3(t)}: "
+                       f"{round(ang, 1):g}° between the profile's normal and the path, centre {round((centre - start).Length, 3):g} mm from the start")
+    except Exception:  # noqa: BLE001 - not read
+        return ""
+    return ("; ".join(out) + ".") if out else ""
 
 
 def pipe_wire_words(feat):
