@@ -238,7 +238,7 @@ class RecordRead(unittest.TestCase):
         got = run('''
     out = {}
     b = call("batch", {"calls": [mk("A")]})
-    out["rec"] = call("record_read", {"path": b[1]["record"], "at": "results.0.ok"})
+    out["rec"] = call("record_read", {"path": b[1]["record"], "at": "results[1].ok"})
     out["write"] = call("batch", {"calls": [{"tool": "probe_make", "name": "B", "writeTo": "b.json"}]})
     for k, v in (("read", "x.json"), ("file", "x.json"), ("from", 0), ("to", "y.json")):
         out[k] = call("batch", {"calls": [mk("C")], k: v})

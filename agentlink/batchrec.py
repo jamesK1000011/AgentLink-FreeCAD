@@ -201,7 +201,7 @@ def read_part(path, name, at=None):
     from . import chain
 
     try:
-        value = chain.at(chain.read_json(path, name), at, name)
+        value = chain.at(chain.read_json(path, name), chain.user_path(at, chain.AT), name)
     except chain.Miss as e:
         raise chain.Miss(e.code, e.message.replace(chain.FILE + ": ", "path: ", 1).replace(chain.AT + " ", "at ", 1)) from None
     return {"path": path, "at": at or "", "value": value}

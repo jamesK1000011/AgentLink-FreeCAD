@@ -426,7 +426,7 @@
     "From the fourth changing call the pause is 60 ms (the person's EchoBatchDelay preference, ms)",
     "The last call shows at the full pace.",
     "{ \"$file\": \"outline.json\" } in an input is the contents of that JSON file",
-    "$at takes a dotted path in it (from 0; -1 is the last).",
+    "$at takes a path in it: \"loops[1].points\" (a list place is [1], counting from 1).",
     "A call can have writeTo: the whole answer of that call goes to the file; its result is then { written, keys or length, health }.",
     "A reference stands alone as the value",
     "A reference takes only a call that ran in this part of the batch",

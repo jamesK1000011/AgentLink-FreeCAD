@@ -5,7 +5,7 @@ A call in a batch can take a value from a JSON file or from an earlier
 call's answer without that value passing through the conversation:
 
   { "$file": "outline.json" }                      the file's whole contents
-  { "$file": "outline.json", "$at": "loops.0.points" }   the part at that path
+  { "$file": "outline.json", "$at": "loops[1].points" }  the part at that path
   "$2.bodies[1].name"                               from call 2's answer (text, 29 Nov;
                                                    the old { "$from": 2, "$at": … } is refused)
 
@@ -13,7 +13,8 @@ and a call can keep its own answer out of the reply: { tool, <its inputs>,
 writeTo: "outline.json" } writes the answer to that file and the batch's result
 for the call is { written: { path, bytes }, keys | length }.
 
-$at is a dotted path of keys and list indices (from 0; -1 is the last).
+$at is a path of keys and list places, "loops[1].points" (a list place is
+[1], counting from 1, as in every reference).
 Nothing here touches FreeCAD or checks where a file may be read or written:
 the caller passes read_file and the path checks (agentlink/paths.py).
 """
@@ -64,6 +65,26 @@ def text_path(path, where):
     return ".".join(out)
 
 
+def user_path(path, where):
+    """A path the model typed ($at, record_read's at, "$each.faces[1]") as
+    at()'s dotted path. One rule for every index (owner, 29 Nov): a list
+    place is [1], counting from 1, with no minus. A bare number between
+    dots ("loops.0.points", "-1") is refused with the [1] form."""
+    if path is None or path == "":
+        return path
+    if isinstance(path, bool) or not isinstance(path, str):
+        raise Miss("invalid_input", f"{where}: a path of keys and list places, \"loops[1].points\" (a list place is [1], counting from 1).")
+    p = path.strip()
+    parts = re.split(r"\.(?![^\[]*\])", p.lstrip("."))
+    if any(re.fullmatch(r"-?\d+", x) for x in parts):
+        shown = ".".join(f"[{int(x) + 1}]" if re.fullmatch(r"\d+", x) else x for x in parts).replace(".[", "[")
+        raise Miss("invalid_input", f"{where} {path!r}: a list place is [1], counting from 1 (no minus): "
+                                    f"{shown!r}" + (" — the last is [n], from the list's length." if any(x.startswith("-") for x in parts) else "."))
+    if not re.fullmatch(r"(?:\.?[A-Za-z_][A-Za-z0-9_]*|\[\d+\])*", p):
+        raise Miss("invalid_input", f"{where} {path!r}: a path of keys and list places, \"loops[1].points\".")
+    return text_path(p if p.startswith((".", "[")) else "." + p, where)
+
+
 def is_ref(v):
     return (isinstance(v, dict) and (FILE in v or FROM in v)) or is_text_ref(v)
 
@@ -87,7 +108,7 @@ def there(v):
         shown = ", ".join(keys[:KEYS_SHOWN]) + (f" … ({len(keys)} keys)" if len(keys) > KEYS_SHOWN else "")
         return f"an object with the keys: {shown}" if keys else "an empty object"
     if isinstance(v, list):
-        return f"a list of {len(v)} (indices 0 to {len(v) - 1})" if v else "an empty list"
+        return f"a list of {len(v)} (places [1] to [{len(v)}])" if v else "an empty list"
     if isinstance(v, str):
         return "text"
     if isinstance(v, bool):
@@ -107,30 +128,40 @@ def summary(v):
     return {"kind": there(v)}
 
 
+def shown(path):
+    """at()'s dotted path in the form the model types: "loops.0.points" is
+    "loops[1].points"."""
+    out = ""
+    for part in str(path).split(".") if path not in (None, "") else []:
+        out += f"[{int(part) + 1}]" if re.fullmatch(r"\d+", part) else (("." if out else "") + part)
+    return out
+
+
 def at(value, path, where):
     """The part of value at a dotted path of keys and list indices. where:
     what value is, in a refusal's words ("outline.json", "call 2's answer")."""
     if path is None or path == "":
         return value
     if isinstance(path, bool) or not isinstance(path, (str, int)):
-        raise Miss("invalid_input", f"{AT}: a dotted path of keys and list indices, \"loops.0.points\" — {where} is {there(value)}.")
+        raise Miss("invalid_input", f"{AT}: a path of keys and list places, \"loops[1].points\" — {where} is {there(value)}.")
     cur, done = value, []
+    p = shown(path)
     for part in str(path).split("."):
-        so_far = ".".join(done) or "its top"
+        so_far = shown(".".join(done)) or "its top"
         if isinstance(cur, dict):
             if part not in cur:
-                raise Miss("not_found", f"{AT} {path!r}: no key {part!r} at {so_far} of {where} — there it is {there(cur)}.")
+                raise Miss("not_found", f"{AT} {p!r}: no key {part!r} at {so_far} of {where} — there it is {there(cur)}.")
             cur = cur[part]
         elif isinstance(cur, list):
             try:
                 i = int(part)
             except ValueError:
-                raise Miss("not_found", f"{AT} {path!r}: {part!r} is not a list index, and {so_far} of {where} is {there(cur)}.") from None
-            if not -len(cur) <= i < len(cur):
-                raise Miss("not_found", f"{AT} {path!r}: no index {i} at {so_far} of {where} — there it is {there(cur)}.")
+                raise Miss("not_found", f"{AT} {p!r}: {part!r} is not a list place, and {so_far} of {where} is {there(cur)}.") from None
+            if not 0 <= i < len(cur):
+                raise Miss("not_found", f"{AT} {p!r}: no place [{i + 1}] at {so_far} of {where} — there it is {there(cur)}.")
             cur = cur[i]
         else:
-            raise Miss("not_found", f"{AT} {path!r}: {so_far} of {where} is {there(cur)}, with nothing under it — so {part!r} is not there.")
+            raise Miss("not_found", f"{AT} {p!r}: {so_far} of {where} is {there(cur)}, with nothing under it — so {part!r} is not there.")
         done.append(part)
     return cur
 
@@ -138,11 +169,11 @@ def at(value, path, where):
 def _from_file(ref, read_file):
     extra = sorted(k for k in ref if k not in (FILE, AT))
     if extra:
-        raise Miss("invalid_input", f"{{ {FILE} }} takes only {AT} beside it, not {', '.join(extra)}: write {{ \"{FILE}\": path, \"{AT}\": \"a.0.b\" }} alone where the value goes.")
+        raise Miss("invalid_input", f"{{ {FILE} }} takes only {AT} beside it, not {', '.join(extra)}: write {{ \"{FILE}\": path, \"{AT}\": \"a[1].b\" }} alone where the value goes.")
     name = ref[FILE]
     if not isinstance(name, str) or not name.strip():
         raise Miss("invalid_input", f"{FILE}: a .json file's path (relative: in the session's folder).")
-    return at(read_file(name), ref.get(AT), name)
+    return at(read_file(name), user_path(ref.get(AT), AT), name)
 
 
 def _from_call(ref, answers, index, first):

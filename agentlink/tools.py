@@ -2864,7 +2864,7 @@ def build_server(session, name="freecad-agentlink", version="1.0.0", lean=None):
 
         name = a.get("path")
         if not isinstance(name, str) or not name.strip() or not name.lower().endswith(".json"):
-            raise ToolError("invalid_input", "path: a .json file's path — a batch's record (its answer's record or written) or a writeTo file; relative: in the session's folder. at: a dotted path in it (\"results.0.result\").")
+            raise ToolError("invalid_input", "path: a .json file's path — a batch's record (its answer's record or written) or a writeTo file; relative: in the session's folder. at: a path in it (\"results[1].result\"; a list place is [1], counting from 1).")
         p = _batch_path(name)
         _paths_mod.check("record_read", "path", p, s.out_dir, False)
         from . import batchrec
@@ -3613,7 +3613,7 @@ def build_server(session, name="freecad-agentlink", version="1.0.0", lean=None):
                       "answer (relative: in the session's folder). The answer is then one line for each call: ok, the words of a refusal, or the health's fields. The fields "
                       "have a standing part, recompute.failingBefore. A line gives it the first time it shows, and again only when it changes. "
                       "failingBeforeCut: true says that later lines leave it out; a line with nothing else reads \"as before\". Each call's whole answer is in the file "
-                      "(results[i].result). A refusal's words and the health stay in the reply. record_read { path, at: \"results.0.result\" } reads any part back. "
+                      "(results[i].result). A refusal's words and the health stay in the reply. record_read { path, at: \"results[1].result\" } reads any part back. "
                       "Where it stopped stays next to it "
                       "(next, notRun, heavy). So the answers of a long run stay out of the conversation. Read the result of a call from the file when its "
                       "line needs it. Every batch keeps what ran in its own record, batches/<date>-<time>.json in the session's folder. record in the answer is its path; the "
@@ -3623,7 +3623,7 @@ def build_server(session, name="freecad-agentlink", version="1.0.0", lean=None):
                       "writes the whole answer of that call to the .json file. A relative path is in the session's folder; it is written where tools can write. Its result "
                       "here is only { written: { path, bytes }, keys (an object's) or length (a list's), and health when it had fields }. A refused call writes nothing, "
                       "and a rollback leaves the files. (2) Anywhere in the inputs of a call, { \"$file\": \"outline.json\" } becomes the contents of that JSON file. { "
-                      "\"$file\": \"outline.json\", \"$at\": \"loops.0.points\" } becomes the part at that dotted path of keys and list indices (from 0; -1 is the last). The file is "
+                      "\"$file\": \"outline.json\", \"$at\": \"loops[1].points\" } becomes the part at that path of keys and list places (a list place is [1], counting from 1). The file is "
                       "read as the call starts, so an earlier call of this batch can write it. It is read where tools can read. (3) \"$2.bodies[1].name\" "
                       "takes the same from the answer of call 2 of this batch (a list place is [1], counting from 1). Calls count from 0 through the whole list, as start and next count. Only an earlier call that "
                       "ran in this part of the batch; across parts, use writeTo and $file. A reference stands alone as the value ({ $file, $at }, or the text \"$2.path\"). A reference that "
@@ -3656,7 +3656,7 @@ def build_server(session, name="freecad-agentlink", version="1.0.0", lean=None):
                       "with build left out to see which one breaks it. buildOff: reason alreadyOff, noSwitch or notHeld (error).",
              obj({"calls": {"type": "array", "items": {"type": "object", "properties": {"tool": {"type": "string"}}, "required": ["tool"], "additionalProperties": True}}, "path": {"type": "string"}, "rollback": {"type": "boolean"}, "budget": {"type": "number", "minimum": 1, "maximum": 100}, "start": {"type": "integer"}, "writeTo": {"type": "string"}, "lines": {"type": "string", "enum": ["all", "refused", "counts", "full"]}, "build": {"type": "string", "enum": ["end", "each"]}, "title": {"type": "string"}, "check": {"type": "boolean"}, "preview": {"type": "boolean"}}), batch),
         Tool("record_read", "Read back a part of a batch's record or of a writeTo file: an answer that a reply left out. path: the .json file (the batch answer's record, "
-                            "or written). at: a dotted path in it, \"results.0.result\" (results count from 0). Changes nothing.",
+                            "or written). at: a path in it, \"results[1].result\" (a list place is [1], counting from 1). Changes nothing.",
              obj({"path": {"type": "string"}, "at": {"type": "string"}}, ["path"]), record_read),
         Tool("outputs_clean", "Clear the output folder of what Agent Link made there and no longer needs (only files it recorded). That is shots past the last 50 and 3 days, and "
                               "solver and job runs past 14 days. Also FreeCAD backups past 7; exports are only listed. Files go to the Trash. It is a dry run unless dry_run: false. "

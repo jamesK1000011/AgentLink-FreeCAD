@@ -168,7 +168,7 @@ class FileBatch(unittest.TestCase):
         self.assertNotIn("record", short)  # written is the record
         self.assertLess(len(compact(short)), len(compact(self.got)))  # (b)
         # (a) every answer is still there, read back with read and at.
-        part = batchrec.read_part(self.path, "rec.json", "results.2.result.volume")
+        part = batchrec.read_part(self.path, "rec.json", "results[3].result.volume")
         self.assertEqual(part["value"], 2000.0)
         self.assertEqual(batchrec.read_part(self.path, "rec.json")["value"], self.got)
 
@@ -180,7 +180,7 @@ class FileBatch(unittest.TestCase):
 
     def test_read_refuses_saying_what_is_there(self):
         with self.assertRaises(chain.Miss) as e:
-            batchrec.read_part(self.path, "rec.json", "results.7")
+            batchrec.read_part(self.path, "rec.json", "results[8]")
         self.assertIn("a list of 3", e.exception.message)
         self.assertTrue(e.exception.message.startswith("at "))
         with self.assertRaises(chain.Miss) as e:

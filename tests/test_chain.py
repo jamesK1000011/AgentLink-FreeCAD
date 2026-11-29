@@ -14,10 +14,24 @@ from agentlink import chain as C  # noqa: E402
 ANSWER = {"bodies": [{"name": "Lid", "volume": 12.5}, {"name": "Box"}], "loops": [{"points": [[0, 0], [10, 0], [10, 5]]}], "n": 2}
 
 
+class UserPath(unittest.TestCase):
+    def test_one_rule_for_every_index(self):
+        self.assertEqual(C.user_path("loops[1].points", "$at"), "loops.0.points")
+        self.assertEqual(C.user_path("made.faces", "$at"), "made.faces")
+        for old in ("loops.0.points", "results.3.result", "a.-1"):
+            with self.assertRaises(C.Miss) as e:
+                C.user_path(old, "$at")
+            self.assertIn("a list place is [1], counting from 1", e.exception.message)
+        with self.assertRaises(C.Miss) as e:
+            C.user_path("results.3.result", "at")
+        self.assertIn("'results[4].result'", e.exception.message)
+        self.assertEqual(C.shown("loops.0.points.2"), "loops[1].points[3]")
+
+
 class At(unittest.TestCase):
     def test_keys_and_indices(self):
         self.assertEqual(C.at(ANSWER, "bodies.0.name", "x"), "Lid")
-        self.assertEqual(C.at(ANSWER, "loops.0.points.-1", "x"), [10, 5])
+        self.assertEqual(C.at(ANSWER, "loops.0.points.2", "x"), [10, 5])
         self.assertEqual(C.at(ANSWER, "loops.0.points.1.0", "x"), 10)
         self.assertIs(C.at(ANSWER, None, "x"), ANSWER)
         self.assertIs(C.at(ANSWER, "", "x"), ANSWER)
@@ -28,16 +42,17 @@ class At(unittest.TestCase):
             C.at(ANSWER, "bodies.0.label", "call 0's answer")
         self.assertEqual(e.exception.code, "not_found")
         self.assertIn("'label'", e.exception.message)
-        self.assertIn("bodies.0 of call 0's answer", e.exception.message)
+        self.assertIn("bodies[1] of call 0's answer", e.exception.message)
         self.assertIn("name, volume", e.exception.message)
 
     def test_a_missing_index_names_the_length(self):
         with self.assertRaises(C.Miss) as e:
             C.at(ANSWER, "bodies.2.name", "f.json")
-        self.assertIn("a list of 2 (indices 0 to 1)", e.exception.message)
+        self.assertIn("no place [3]", e.exception.message)
+        self.assertIn("a list of 2 (places [1] to [2])", e.exception.message)
         with self.assertRaises(C.Miss) as e:
             C.at(ANSWER, "bodies.first", "f.json")
-        self.assertIn("not a list index", e.exception.message)
+        self.assertIn("not a list place", e.exception.message)
 
     def test_past_a_value_says_what_it_is(self):
         with self.assertRaises(C.Miss) as e:
@@ -68,7 +83,7 @@ class Resolve(unittest.TestCase):
         return C.resolve(v, self.read, self.answers, index, first)
 
     def test_anywhere_inside(self):
-        args = {"name": "$0.bodies[1].name", "items": [{"points": {"$file": "a.json", "$at": "loops.0.points"}}, 3], "whole": {"$file": "a.json"}, "plain": {"a": 1}}
+        args = {"name": "$0.bodies[1].name", "items": [{"points": {"$file": "a.json", "$at": "loops[1].points"}}, 3], "whole": {"$file": "a.json"}, "plain": {"a": 1}}
         got = self.r(args)
         self.assertEqual(got["name"], "Lid")
         self.assertEqual(got["items"][0]["points"], [[0, 0], [10, 0], [10, 5]])

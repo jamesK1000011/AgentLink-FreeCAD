@@ -114,7 +114,7 @@ def _show(v):
 
 
 def put_in(v, var, value):
-    """v with every string "$var" put at value, and "$var.a.0" at the part
+    """v with every string "$var" put at value, and "$var.a[1]" at the part
     of value at that path (a new copy). A path that is not in value raises
     chain.Miss."""
     if isinstance(v, str):
@@ -123,7 +123,7 @@ def put_in(v, var, value):
         if v.startswith(f"${var}."):
             from . import chain
 
-            return copy.deepcopy(chain.at(value, v[len(var) + 2:], f"the value of ${var}"))
+            return copy.deepcopy(chain.at(value, chain.user_path(v[len(var) + 1:], f"${var}"), f"the value of ${var}"))
         return v
     if isinstance(v, list):
         return [put_in(x, var, value) for x in v]
