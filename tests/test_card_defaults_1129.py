@@ -1,0 +1,35 @@
+# SPDX-License-Identifier: LGPL-2.1-or-later
+"""The card's default fields as one named setting (owner, 29 Nov)."""
+import os
+import unittest
+
+from agentlink import cards
+
+CARD = {"tool": "pd_pad", "group": "feature", "changes": True, "does": "Pad", "freecad": ["PartDesign_Pad"], "inputs": {"length": "number"},
+        "inputNotes": {"length": {"means": "depth", "unit": "mm"}}, "links": [{"line": "x"}], "effects": ["e"],
+        "returns": {"volume": {"means": "v"}, "faces": {"means": "f"}}, "examples": {"plain": {"a": 1}, "ready": {"b": 2}}}
+
+
+class CardSets(unittest.TestCase):
+    def tearDown(self):
+        os.environ.pop("AGENTLINK_CARD_DEFAULTS", None)
+
+    def test_all_is_the_default_and_changes_nothing(self):
+        self.assertEqual(cards.card_set(), "all")
+        self.assertEqual(cards.defaults_cut(dict(CARD)), CARD)
+
+    def test_v1(self):
+        os.environ["AGENTLINK_CARD_DEFAULTS"] = "v1"
+        got = cards.defaults_cut(dict(CARD))
+        self.assertEqual(got["returns"], ["volume", "faces"])
+        self.assertEqual(got["examples"], {"plain": {"a": 1}})
+        self.assertEqual(got["onRequest"], ["links", "effects"])
+        self.assertNotIn("links", got)
+
+    def test_named_fields_are_never_cut(self):
+        os.environ["AGENTLINK_CARD_DEFAULTS"] = "v1"
+        self.assertEqual(cards.defaults_cut(dict(CARD), want=["returns"]), CARD)
+
+
+if __name__ == "__main__":
+    unittest.main()

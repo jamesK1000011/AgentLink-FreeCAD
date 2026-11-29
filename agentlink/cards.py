@@ -313,4 +313,39 @@ def serve(t, extra=None, want=None):
         out["refusalNotes"] = c["refusalNotes"]
     if c.get("hints") and ("hints" in asked or helplevel.shown("hint")):
         out["hints"] = c["hints"]
+    out = defaults_cut(out, want)
     return {k: out[k] for k in sorted(out, key=lambda k: ORDER.index(k) if k in ORDER else len(ORDER))}
+
+
+# The card's default fields, one named data setting (owner, 29 Nov: a
+# baseline to test; a series names the set it ran with). AGENTLINK_CARD_DEFAULTS:
+#   all  every field but hints and refusals (as before; the default)
+#   v1   tool, freecad, does, inputs, inputNotes, one example, and the names
+#        of the answer's parts only (returns as a list); the rest on request
+#        (what: ["links", "effects", "returns"]).
+CARD_SETS = ("all", "v1")
+V1_KEEP = ("tool", "group", "changes", "does", "freecad", "inputs", "inputNotes", "examples", "returns")
+
+
+def card_set():
+    import os
+
+    v = os.environ.get("AGENTLINK_CARD_DEFAULTS", "all").strip().lower()
+    return v if v in CARD_SETS else "all"
+
+
+def defaults_cut(out, want=None):
+    """The card cut to the default set when the call named no fields."""
+    if want or card_set() == "all":
+        return out
+    got = {k: v for k, v in out.items() if k in V1_KEEP}
+    if isinstance(got.get("returns"), dict):
+        got["returns"] = list(got["returns"])  # the names; what: ["returns"] gives their meanings
+    ex = got.get("examples")
+    if isinstance(ex, dict) and len(ex) > 1:
+        k = next(iter(ex))
+        got["examples"] = {k: ex[k]}
+    left = [k for k in out if k not in got]
+    if left:
+        got["onRequest"] = left
+    return got
