@@ -983,9 +983,9 @@
   ],
   "allHubListed": {
    "tools": 424,
-   "chars": 513587,
+   "chars": 517279,
    "estimatedCards": 28,
-   "tokens": 146739
+   "tokens": 147794
   },
   "base": [
    "session_state",
