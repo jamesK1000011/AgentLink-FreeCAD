@@ -152,19 +152,22 @@ class SketchOnLcs(unittest.TestCase):
             print(json.dumps(out, default=str))
         ''')
         self.assertEqual(got["dotted"][0], "ok", got["dotted"])
-        self.assertEqual(got["dotted"][1]["on"], "Rear LCS.XZ_Plane")
-        self.assertEqual(got["dottedMade"], {"support": [["XZ_Plane001", ""]], "mode": "FlatFace"})
-        self.assertEqual(got["label"][1]["on"], "Rear LCS.YZ_Plane")
-        self.assertEqual(got["labelMade"]["support"], [["YZ_Plane001", ""]])
+        # s1129a QA fix 12 (live, 1.1.3): a sketch on an LCS plane takes the LCS
+        # itself by FreeCAD's ObjectXY | ObjectXZ | ObjectYZ, so it sits in the LCS's
+        # world frame (FlatFace on the plane object sat at the LCS's own origin).
+        self.assertEqual(got["dotted"][1]["on"], "Rear LCS.XZ_Plane (ObjectXZ)")
+        self.assertEqual(got["dottedMade"], {"support": [["LCS", ""]], "mode": "ObjectXZ"})
+        self.assertEqual(got["label"][1]["on"], "Rear LCS.YZ_Plane (ObjectYZ)")
+        self.assertEqual(got["labelMade"]["support"], [["LCS", ""]])
         # a whole LCS: its XY plane, said
-        self.assertEqual(got["whole"][1]["on"], "Rear LCS.XY_Plane")
-        self.assertEqual(got["wholeMade"], {"support": [["XY_Plane001", ""]], "mode": "FlatFace"})
+        self.assertEqual(got["whole"][1]["on"], "Rear LCS.XY_Plane (ObjectXY)")
+        self.assertEqual(got["wholeMade"], {"support": [["LCS", ""]], "mode": "ObjectXY"})
         # the body's own planes as before
         self.assertEqual(got["own"][1]["on"], "XZ")
         self.assertEqual(got["ownMade"]["support"], [["XZ_Plane", ""]])
         # an LCS plane by its own name: the LCS is named
-        self.assertEqual(got["byName"][1]["on"], "Rear LCS.XZ_Plane")
-        self.assertEqual(got["byNameMade"]["support"], [["XZ_Plane001", ""]])
+        self.assertEqual(got["byName"][1]["on"], "Rear LCS.XZ_Plane (ObjectXZ)")
+        self.assertEqual(got["byNameMade"]["support"], [["LCS", ""]])
         # a Part datum plane outside the body
         self.assertEqual(got["part"][0], "ok", got["part"])
         self.assertEqual(got["part"][1]["on"], "Seat plane (outside Body: a cross-reference)")
@@ -183,8 +186,8 @@ class SketchOnLcs(unittest.TestCase):
         self.assertIn("no coordinate system or body 'Nope'", got["noSystem"][2])
         self.assertEqual(got["twoLabels"][:2], ["refused", "invalid_input"])
         self.assertIn("2 objects are labelled 'Rear LCS' (LCS, LCS002) — give the name.", got["twoLabels"][2])
-        self.assertEqual(got["byItsName"][1]["on"], "Rear LCS.XZ_Plane")
-        self.assertEqual(got["secondMade"]["support"], [["XZ_Plane002", ""]])
+        self.assertEqual(got["byItsName"][1]["on"], "Rear LCS.XZ_Plane (ObjectXZ)")
+        self.assertEqual(got["secondMade"]["support"], [["LCS002", ""]])
         # "XY-plane" (FreeCAD 1.1's label of a plane) alone is the body's own XY
         self.assertEqual(got["xyLabel"][1]["on"], "XY")
 

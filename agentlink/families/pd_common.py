@@ -440,7 +440,7 @@ def origin_feature(body, role):
 # or ObjectYZ mode. Part::DatumPlane is an App::Plane.
 CSYS_TYPES = ("App::LocalCoordinateSystem", "Part::LocalCoordinateSystem", "PartDesign::CoordinateSystem")
 PLANE_TYPES = ("PartDesign::Plane", "Part::DatumPlane", "App::Plane")
-_CSYS_PLANE = re.compile(r"\.(XY|XZ|YZ)_Plane \(.* has no planes")
+_CSYS_PLANE = re.compile(r"\.(XY|XZ|YZ)_Plane \((?:.* has no planes|Object(?:XY|XZ|YZ)\))")
 
 
 def _is(o, types):
@@ -493,11 +493,17 @@ def _plane_objects(body, ref, kinds):
     return []
 
 
-def _csys_plane(body, cs, key, what):
+def _csys_plane(body, cs, key, what, for_sketch=False):
     """A coordinate system's XY, XZ or YZ plane as a link, and its words."""
     out = "" if body.hasObject(cs) else f" (outside {body.Label}: a cross-reference)"
     pl = _role_feature(cs, PLANES[key])
     if pl is not None:
+        # The system itself by FreeCAD's ObjectXY | ObjectXZ | ObjectYZ, not its
+        # plane object (s1129a QA fix 12, checked live on 1.1.3: a sketch
+        # FlatFace on an LCS's own XY_Plane sat at z 0 with the LCS at z 30;
+        # the plane's Placement is the LCS's own frame, not the world's).
+        if for_sketch:
+            return (cs, [""]), f"{cs.Label}.{PLANES[key]} (Object{key}){out}"
         return (pl, [""]), f"{cs.Label}.{PLANES[key]}{out}"
     if cs.TypeId == "PartDesign::CoordinateSystem" or not _is(cs, ("App::LocalCoordinateSystem",)):
         # no planes of its own: the sketch takes the system by ObjectXY | ObjectXZ | ObjectYZ (plane_mode)
@@ -515,7 +521,7 @@ def plane_mode(link, words=""):
     return "FlatFace"
 
 
-def plane_ref(body, ref, what="plane"):
+def plane_ref(body, ref, what="plane", for_sketch=False):
     """XY | XZ | YZ, a datum plane's name (PartDesign or Part), a coordinate
     system's plane ("LCS.XZ_Plane", or the plane's own name), a whole
     coordinate system (its XY plane), or a face query {at, normal}: the
@@ -551,7 +557,7 @@ def plane_ref(body, ref, what="plane"):
             h = hits[0]
             if h.TypeId == "PartDesign::Body":
                 return (origin_feature(h, PLANES[key]), [""]), f"{h.Label}.{PLANES[key]}"
-            return _csys_plane(body, h, key, what)
+            return _csys_plane(body, h, key, what, for_sketch)
         hits = _plane_objects(body, ref, PLANE_TYPES + CSYS_TYPES)
         if len(hits) > 1:
             def said(o):
@@ -564,11 +570,14 @@ def plane_ref(body, ref, what="plane"):
         o = hits[0]
         if _is(o, CSYS_TYPES):
             # a whole coordinate system: its XY plane
-            return _csys_plane(body, o, "XY", what)
+            return _csys_plane(body, o, "XY", what, for_sketch)
         out = "" if body.hasObject(o) else f" (outside {body.Label}: a cross-reference)"
         h = _holder_of(o)
         if h is not None and getattr(h, "TypeId", "") != "App::Origin":
             role = getattr(o, "Role", "") or o.Label
+            k = _plane_key(role)
+            if for_sketch and k and _is(h, CSYS_TYPES):
+                return _csys_plane(body, h, k, what, True)  # the system by Object<k>, as above
             return (o, [""]), f"{h.Label}.{role}{'' if body.hasObject(h) else out}"
         return (o, [""]), f"{o.Label}{out}"
     if isinstance(ref, dict):

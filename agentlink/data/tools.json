@@ -16589,7 +16589,7 @@
     {"let": {"pick, picked": "=face_pick_said(b, a.face) if 'face' in a else (None, None)"}},
     {"let": {"label": "=unique(a.name or 'Sketch')", "sk": "=b.newObject('Sketcher::SketchObject', 'Sketch')"}},
     {"set": {"sk.Label": "=label"}},
-    {"let": {"sup": "=support_prop(sk)", "link, what": "=plane_ref(b, a.plane if 'plane' in a else a.face, 'plane')"}},
+    {"let": {"sup": "=support_prop(sk)", "link, what": "=plane_ref(b, a.plane if 'plane' in a else a.face, 'plane', True)"}},
     {"do": "=setprop(sk, sup, [(link[0], link[1][0])])"},
     {"set": {"sk.MapMode": "=plane_mode(link, what)"}},
     {"set": {"sk.MapReversed": true}, "when": "=a.reversed"},
