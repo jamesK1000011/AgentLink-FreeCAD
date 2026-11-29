@@ -327,8 +327,13 @@ def one_of(pool, ref, which, missing, none=None, nocase=False):
     # another object's name), then the label in any case, then a label the
     # object had before object_rename (bicycle runs of 20 Nov: "FrameW" was
     # not found after the body got the label "Frame").
+    by_label = [o for o in pool if o.Label == ref and o.Name != ref]
     for o in pool:
         if o.Name == ref:
+            if by_label:
+                # s1129b QA fix 2: one object's label, another's Name: both are said.
+                raise ToolError("invalid_input", f"{ref!r}: it is the label of {by_label[0].Name} and the internal name of {o.Name} "
+                                                 f"(labelled {o.Label!r}) — give {by_label[0].Name!r} or {o.Label!r}.")
             return o
     from .. import namesread
 

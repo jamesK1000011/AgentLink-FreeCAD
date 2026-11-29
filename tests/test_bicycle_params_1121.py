@@ -170,14 +170,17 @@ class BodyByName(unittest.TestCase):
                    "old": pc.pd_body(s.doc, "FrameW").Name, "name": pc.pd_body(s.doc, "Body").Label,
                    "find": picks.find(s.doc, "FrameW").Name}
             other.__dict__["Label"] = "Body"                       # a label that is another body's Name
-            out["first"] = pc.pd_body(s.doc, "Body").Name
+            try:  # s1129b QA fix 2 (29 Nov): one object's label and another's Name: refused with both
+                pc.pd_body(s.doc, "Body"); out["first"] = None
+            except ToolError as e:
+                out["first"] = e.message
             print(json.dumps(out))
         ''')
         self.assertEqual(got["rename"], "ok")
         self.assertEqual(got["old"], "Body")
         self.assertEqual(got["name"], "Frame")
         self.assertEqual(got["find"], "Body")
-        self.assertEqual(got["first"], "Body")
+        self.assertIn("the label of Other and the internal name of Body", got["first"])
 
 
 class BinderRelative(unittest.TestCase):

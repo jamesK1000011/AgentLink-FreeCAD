@@ -111,6 +111,21 @@ def body_of(o):
     return None
 
 
+def name_clash(objs, ref, what):
+    """Refuse a reference that is one object's Label and another object's
+    Name (s1129b QA fix 2: "Sketch" was the label of Sketch001 and the
+    internal name of Sketch1, and the hub took the wrong one). A fact of the
+    document, not a pick: both are listed."""
+    if not isinstance(ref, str):
+        return
+    by_name = [o for o in objs if o.Name == ref]
+    by_label = [o for o in objs if o.Label == ref and o.Name != ref]
+    if by_name and by_label:
+        a, b = by_label[0], by_name[0]
+        raise ToolError("invalid_input", f"{what} {ref!r}: it is the label of {a.Name} and the internal name of {b.Name} (labelled {b.Label!r}) — "
+                                         f"give {a.Name!r} or {b.Label!r}.")
+
+
 def _names_note(ref, o, by=None):
     from .. import namesread
 
@@ -120,6 +135,7 @@ def _names_note(ref, o, by=None):
 def in_body(body, ref, kinds=None, what="feature"):
     """An object of the body by label or name; kinds: TypeId prefixes allowed."""
     items = [o for o in body.Group if kinds is None or any(o.TypeId.startswith(k) for k in kinds)]
+    name_clash(items, ref, what)
     for o in items:
         if ref in (o.Label, o.Name) or o.Label.lower() == str(ref).lower():
             _names_note(ref, o)
@@ -280,6 +296,7 @@ def sketch_of(doc, ref, body=None, session=None):
     if o is not None and any(o is x for x in sk):
         note_named(session, o)
         return o
+    name_clash(sk, ref, "sketch")
     for o in sk:
         if ref in (o.Label, o.Name) or o.Label.lower() == str(ref).lower():
             note_named(session, o)

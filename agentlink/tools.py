@@ -691,8 +691,12 @@ class Session:
         raise ToolError("not_found", f"body {ref!r}: not here — the bodies: {', '.join(o.Label for o in bs)}.{meshes}")
 
     def unique(self, label, own=None):
-        """label, or "label 2" … when another object has it (own: the object being named, which does not count)."""
+        """label, or "label 2" … when another object has it as its label or
+        its internal name (own: the object being named, which does not count)."""
         taken = {o.Label for o in self.doc.Objects if o is not own}
+        # Not another object's internal name either (s1129b QA fix 2: a new
+        # sketch labelled "Sketch" beside Sketch1, whose Name is "Sketch").
+        taken |= {o.Name for o in self.doc.Objects if o is not own and o.Name != o.Label}
         if label not in taken:
             return label
         n = 2

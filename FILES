@@ -508,6 +508,7 @@ tests/test_millsim.py
 tests/test_model.py
 tests/test_model_more.py
 tests/test_more_families.py
+tests/test_name_clash_1129.py
 tests/test_names_read_1129.py
 tests/test_namestamp_1128.py
 tests/test_needs.py
