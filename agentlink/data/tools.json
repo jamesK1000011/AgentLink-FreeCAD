@@ -25029,7 +25029,7 @@
      "A vertex and an edge give OZX: the origin at the vertex and Z along the edge",
      "Two or three vertices also give OZX",
      "A circle gives Concentric",
-     "A reference can be of any object (a sketch, a binder, a datum or an LCS)"
+     "A reference can be of any object (a sketch, a binder, a datum or an LCS)", "Two flat faces with mode IntersectionLine give the line where the faces meet (a line datum)", "FreeCAD 1.1.3 has no MidPlane mode (a plane midway between two flat faces): the FreeCAD main branch adds it"
     ],
     "returns": {
      "datum": {
@@ -42427,7 +42427,7 @@
      "param_bind can bind \"LCS.AttachmentOffset.Base.x\" to a parameter, so that the datum follows it",
      "An lcs is a Part LocalCoordinateSystem: Assembly joints use it",
      "Without mode, a vertex gives Translate",
-     "Without mode, a vertex and an edge give OZX: the origin at the vertex and Z along the edge"
+     "Without mode, a vertex and an edge give OZX: the origin at the vertex and Z along the edge", "Two flat faces with mode IntersectionLine give the line where the faces meet (a line datum)", "FreeCAD 1.1.3 has no MidPlane mode (a plane midway between two flat faces): the FreeCAD main branch adds it"
     ],
     "returns": {
      "datum": {
