@@ -40,6 +40,11 @@ def _obj(doc, head):
     return o
 
 
+# Keys whose names are of a shape before the call (health.renamed's was, the
+# renamed list's input): keeping them would read the old name on the new shape.
+PAST = ("was", "input")
+
+
 def _strings(value, out, most):
     if len(out) >= most:
         return
@@ -47,8 +52,9 @@ def _strings(value, out, most):
         if PATTERN.match(value):
             out.append(value)
     elif isinstance(value, dict):
-        for v in value.values():
-            _strings(v, out, most)
+        for k, v in value.items():
+            if k not in PAST:
+                _strings(v, out, most)
     elif isinstance(value, (list, tuple)):
         for v in value:
             _strings(v, out, most)

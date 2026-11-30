@@ -68,6 +68,14 @@ class Follow(unittest.TestCase):
         b = {"face": "Pad.Face10"}
         self.assertEqual(em.follow(self.s, b), [])
 
+    def test_old_names_not_kept(self):
+        sh = self.s.doc.o.Shape
+        sh.map = {"Face10": sh.map["Face6"], "Face6": "#d:6;:G;XTR;:Hd1a:7,F", "Edge5": sh.map["Edge5"]}
+        # An answer that says what FreeCAD renamed: was is the old shape's name.
+        em.remember(self.s, {"health": {"renamed": [{"was": "Pad.Face6", "now": "Pad.Face10"}]}})
+        a = {"face": "Pad.Face6"}
+        self.assertEqual(em.follow(self.s, a)[0]["now"], "Pad.Face10")
+
     def test_lost(self):
         self.s.doc.o.Shape.map = {"Edge5": "#11;:G;XTR;:Hd1a:7,E"}
         with self.assertRaises(ToolError) as e:
