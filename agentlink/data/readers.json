@@ -1223,6 +1223,7 @@
     "solid_feature",
     "split_ref",
     "stack_move",
+    "stacked",
     "stem",
     "tidy_range",
     "tool_module",

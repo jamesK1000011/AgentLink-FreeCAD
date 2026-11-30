@@ -39420,7 +39420,7 @@
     },
     {
      "set": {
-      "o.Placement": "=placement(o.Placement.Base + V(mv[0], mv[1], mv[2]), o.Placement.Rotation)"
+      "o.Placement": "=stacked(o, mv)"
      }
     },
     {

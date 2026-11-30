@@ -3024,6 +3024,11 @@ def build_server(session, name="freecad-agentlink", version="1.0.0", lean=None):
                 span = f"Call {ks[0]}" if len(ks) == 1 else f"Calls {ks[0]}–{ks[-1]}" if ks == list(range(ks[0], ks[-1] + 1)) else "Calls " + ", ".join(map(str, ks))
                 docs = go.get("documentsMade")
                 line = f"{span} ran and stay{'s' if len(ks) == 1 else ''}" + (f" (document {', '.join(docs)} is open)" if docs else "") + f". The batch stopped at call {go['start']}."
+                ref = out.get("refused") if isinstance(out.get("refused"), dict) else {}
+                if ref.get("code") == "expectNotHeld" and ref.get("status") == "done":
+                    # Live, 30 Nov: a check that did not hold stops the batch after
+                    # its call ran; that call's change stays too.
+                    line += f" Call {go['start']} ran too and its change stays: a check of its answer did not hold."
                 rest = list(out.items())
                 out.clear()  # in place: the caller keeps this dict
                 out["stays"] = line

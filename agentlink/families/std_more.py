@@ -355,6 +355,11 @@ def tools(s):
         return mv
 
 
+    def stacked(o, mv):
+        """o's Placement moved by mv [dx, dy, dz], its turn kept."""
+        pl = o.Placement
+        return FreeCAD.Placement(pl.Base + FreeCAD.Vector(*mv), pl.Rotation)
+
     def rigid_fit(P, Q):
         """The rigid move that best lays points P on Q (least squares, no
         scaling; fewer than three pairs: a move only): (its 4 × 4 matrix as
@@ -389,7 +394,7 @@ def tools(s):
                    "shape_kind": shape_kind, "SCAD_COLOURS": SCAD_COLOURS, "no_placement": lambda: FreeCAD.Placement(), "tidy_range": tidy_range,
                    "dot_path": dot_path, "dot_text": dot_text, "dot_draw": dot_draw, "which": which, "write_text": write_text,
                    "gui_up": lambda: bool(getattr(FreeCAD, "GuiUp", False)), "frozen": frozen, "toggle_freeze": toggle_freeze,
-                   "quantity": lambda text: FreeCAD.Units.Quantity(text), "pair_points": pair_points, "rigid_fit": rigid_fit, "stack_move": stack_move,
+                   "quantity": lambda text: FreeCAD.Units.Quantity(text), "pair_points": pair_points, "rigid_fit": rigid_fit, "stack_move": stack_move, "stacked": stacked,
                    "moved_by": lambda m, pl: FreeCAD.Placement(FreeCAD.Matrix(*m)).multiply(pl), "degrees": math.degrees,
                    "far_doc": lambda to, file: far_doc(s, to, file), "same_tree": lambda fd: same_tree(s, fd),
                    "find_in": lambda fd, ref, what="object": picks.find(fd if fd is not None else d(), ref, what)}

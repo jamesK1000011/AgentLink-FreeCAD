@@ -244,6 +244,9 @@ class Stubbed(unittest.TestCase):
         self.assertEqual(health.renamed(before, after, {"Sketch001": "Sketch 2"}.get),
                          [{"object": "Sketch 2", "property": "AttachmentSupport", "was": "Pad.Face6", "now": "Pad.Face10", "by": "FreeCAD element map"}])
         self.assertEqual(health.renamed(before, {("Sketch001", "AttachmentSupport"): ["Pocket.Face2"]}), [])  # another target: not a rename
+        lost = health.renamed({("S", "AttachmentSupport"): ["Pad.Face6"]}, {("S", "AttachmentSupport"): ["Pad.?Face6"]})
+        self.assertIs(lost[0]["lost"], True)
+        self.assertNotIn("now", lost[0])
 
     def test_link_subs_reads_linksub_properties(self):
         class T:

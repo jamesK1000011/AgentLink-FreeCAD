@@ -49,7 +49,7 @@ from agentlink.protocol import ToolError  # noqa: E402
 # 25 Nov orientation: + axes, on_words, face_pick_said (sketch readers), axes (sketch_more reader).
 # 27 Nov, facts only: optimalBoundingBox is a read (the exact box), so box_of, stats, body_reading and their users read; + thread_change (a changer).
 # 28 Nov, result records: + face_extent, body_has_solid, con_list (sketch readers); new_result and con_brief are gone.
-PIN = "ccebd8a41e6da3152048e65599b711db844cb58fa5474df6f92cf851feb80d66"  # 30 Nov: + visible_solids (QA fix 3), direction_reversed (world-axis direction)
+PIN = "c573a0c3f0166ac62505e448db61a37ee19078f4dcb4b0378409861419d6e567"  # 30 Nov: + visible_solids (QA fix 3), direction_reversed (world-axis direction)
 # Test drive of 20 Nov: holds, element_centre, joint_gap and short_id read; let_go and gap_set change; bom_row reads the material
 # cards (their cache is set on the first read), so it is no reader by the census any more.
 # Bicycle drive of 20 Nov: coupling_teeth, overlap_words, sweep_rest and split_static read; auto_flip changes (it solves).
@@ -61,7 +61,7 @@ PIN = "ccebd8a41e6da3152048e65599b711db844cb58fa5474df6f92cf851feb80d66"  # 30 N
 # 21 Nov, bicycle L5 build: + driven_rows (a reader), attach_edge, held_back, pipe_options (changers).
 # 22 Nov, face selectors: + face_pick (a sketch reader).
 # 25 Nov orientation: + axes, on_words, face_pick_said (sketch), axes (sketch_more); up_frame is not a reader (it makes a placement).
-COUNTS = {"readers": 984, "changers": 165, "families": 37}
+COUNTS = {"readers": 985, "changers": 165, "families": 37}
 
 # The stand-in suites whose cases are run: name -> (stand-in, cases, family files).
 SUITES = {

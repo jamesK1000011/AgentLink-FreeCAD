@@ -421,6 +421,12 @@ def find(doc, ref, what="object"):
         raise ToolError("invalid_input", f"{what}: an object's name or label.")
     o = doc.getObject(ref)
     if o is not None:
+        other = [x for x in doc.getObjectsByLabel(ref) if x is not o]
+        if other:
+            # s1129b QA fix 2 (live, 30 Nov: object_get "Box" read Base, whose
+            # Name is Box, beside Box001 labelled Box): both are said.
+            raise ToolError("invalid_input", f"{what} {ref!r}: it is the label of {other[0].Name} and the internal name of {o.Name} "
+                                             f"(labelled {o.Label!r}) — give {other[0].Name!r} or {o.Label!r}.")
         return o
     from .. import namesread
 

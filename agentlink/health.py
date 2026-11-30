@@ -310,7 +310,14 @@ def renamed(before, after, label=lambda n: n):
             continue
         for a, b in zip(was, now):
             if a != b:
-                out.append({"object": label(k[0]), "property": k[1], "was": a, "now": b, "by": "FreeCAD element map"})
+                tgt, _, sub = b.rpartition(".")
+                if sub.startswith("?"):
+                    # FreeCAD marks a sub-name its element map could not find
+                    # again with "?" (checked on 1.1.3, 30 Nov: "Pad.?Face6").
+                    out.append({"object": label(k[0]), "property": k[1], "was": a, "lost": True,
+                                "by": "FreeCAD element map: no face or edge maps to it now"})
+                else:
+                    out.append({"object": label(k[0]), "property": k[1], "was": a, "now": b, "by": "FreeCAD element map"})
     return out
 
 
