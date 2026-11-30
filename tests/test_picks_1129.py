@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: LGPL-2.1-or-later
 """Word picks (picks.py, owner 29 Nov): side words, max/min/all, places from 1."""
+import os
 import unittest
 
 from agentlink import wordpick as picks
@@ -112,6 +113,24 @@ class Resolve(unittest.TestCase):
 
     def test_no_dupes(self):
         self.assertEqual(names(STEPS, ["top.max[1]", "top.all"]), ["Face3", "Face1", "Face2"])
+
+
+
+
+class EdgeWords(unittest.TestCase):
+    """Owner, 30 Nov: "top.rear" is the one edge where two picked faces meet."""
+
+    def test_split(self):
+        import subprocess, sys, json as _j
+        here = os.path.dirname(os.path.abspath(__file__))
+        code = ("import sys, json; sys.path.insert(0, %r); sys.path.insert(0, %r); import _datapd_standin; _datapd_standin.install(); "
+                "from agentlink.families import pd_common as pc; "
+                "print(json.dumps([pc.edge_word_split(t) for t in ['top.rear', 'top.max[1].rear', 'top', 'Edge3', 'top.all', 'z.max[1].front']]))"
+                % (os.path.dirname(here), here))
+        r = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, timeout=60)
+        self.assertEqual(r.returncode, 0, r.stderr[-1500:])
+        self.assertEqual(_j.loads(r.stdout.strip().splitlines()[-1]),
+                         [["top", "rear"], ["top.max[1]", "rear"], None, None, None, ["z.max[1]", "front"]])
 
 
 if __name__ == "__main__":

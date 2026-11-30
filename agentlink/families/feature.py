@@ -175,6 +175,33 @@ def pattern_copies(f):
     return None
 
 
+def lead(out, key):
+    """Move key to the front of the dict out, in place (the plain sentence
+    first: owner, 25 Nov). Nothing when key is not there."""
+    if key not in out:
+        return
+    rest = [(k, out.pop(k)) for k in list(out) if k != key]
+    keep = [(k, out.pop(k)) for k in list(out)]
+    head = [kv for kv in rest if kv[0] in ("feature", "type")]
+    out.update(head + keep + [kv for kv in rest if kv[0] not in ("feature", "type")])
+
+
+def _box_words(bb):
+    r = lambda v: f"{round(v, 2) + 0.0:g}"
+    return f"x {r(bb.XMin)}..{r(bb.XMax)}, y {r(bb.YMin)}..{r(bb.YMax)}, z {r(bb.ZMin)}..{r(bb.ZMax)}"
+
+
+def copies_words(label, copies, old, subtractive, most=3):
+    """One sentence for copies that changed nothing: where the first copies
+    are, and the body before. Added material inside the body adds nothing; a
+    cut outside it removes nothing (both measured by the caller)."""
+    shown = "; ".join(_box_words(c.BoundBox) for c in copies[:most])
+    more = f" (and {len(copies) - most} more)" if len(copies) > most else ""
+    where = "outside the body" if subtractive else "inside the body"
+    return (f"{label} changed nothing: its copies are at {shown}{more}, all {where} before it "
+            f"({_box_words(old.BoundBox)}).")
+
+
 def pattern_facts(b, f, tol=0.01):
     """{copies: { count, occurrences, volumeEach: [mm³ each copy alone], material: removed | added }, copiesChanging, pairsSharingVolume} for a PolarPattern or LinearPattern of features (s1127f QA:
     8 copies of a hole cut less than 8 holes, and nothing said so): each
@@ -220,6 +247,10 @@ def pattern_facts(b, f, tol=0.01):
         vols = sorted({round(v, 2) for v in each})
         copies = {"count": len(places), "occurrences": len(places) + 1, "volumeEach": vols, "material": "removed" if subtractive else "added"}
         out = {"copies": copies, "copiesChanging": changed, "pairsSharingVolume": pairs}
+        if changed == 0:
+            # s1129b QA fix 1: a pattern that changed nothing said only
+            # "copiesChanging 0"; where its copies are, against the body before.
+            out["noChange"] = copies_words(f.Label, shapes[1:], old, subtractive)
         if pairs:
             # Where the shared volume lies, and of how many pairs (s1129a QA fix 9:
             # a count alone; the 8 copies of a centre hole overlapped, and the model
@@ -229,6 +260,43 @@ def pattern_facts(b, f, tol=0.01):
             out["sharedBox"] = {ax: [round(lo, 2) + 0.0, round(hi, 2) + 0.0] for ax, lo, hi in
                                 (("x", shared.XMin, shared.XMax), ("y", shared.YMin, shared.YMax), ("z", shared.ZMin, shared.ZMax))}
         return out
+    except Exception:  # noqa: BLE001 - a reading only
+        return {}
+
+
+def mirror_facts(b, f, out, tol=0.01):
+    """For a Mirrored that changed no volume (s1129b QA fix 1: a copy that
+    fell inside the plate said only "volumeChange 0"): noChange, one
+    sentence with where the mirrored copy is and the body before. The copy
+    is the originals' own solids (AddSubShape) mirrored across the
+    MirrorPlane, as FreeCAD mirrors them; {} when the plane or the solids
+    are not read, or when the volume changed."""
+    try:
+        if abs(float(out.get("volumeChange", 1.0))) > tol:
+            return {}
+        base_f = getattr(f, "BaseFeature", None)
+        old = base_f.Shape if base_f is not None else None
+        tools = [o.AddSubShape for o in (getattr(f, "Originals", None) or []) if not o.AddSubShape.isNull()]
+        link = getattr(f, "MirrorPlane", None)
+        if old is None or old.isNull() or not tools or not link:
+            return {}
+        obj, subs = link[0], list(link[1] or [])
+        V = FreeCAD.Vector
+        if subs and str(subs[0]).startswith("Face"):
+            face = obj.Shape.getElement(subs[0])
+            u0, u1, v0, v1 = face.ParameterRange
+            pt, n = face.valueAt((u0 + u1) / 2, (v0 + v1) / 2), face.normalAt((u0 + u1) / 2, (v0 + v1) / 2)
+        elif str(getattr(obj, "TypeId", "")) == "App::Plane" and not subs:
+            pl = obj.Placement
+            pt, n = pl.Base, pl.Rotation.multVec(V(0, 0, 1))
+        else:
+            return {}
+        import Part
+
+        tool = tools[0] if len(tools) == 1 else Part.makeCompound(tools)
+        copy = tool.mirror(pt, n)
+        subtractive = any(str(getattr(o, "TypeId", "")).split("::")[-1].startswith(("Pocket", "Groove", "Hole", "Subtractive")) for o in f.Originals)
+        return {"noChange": copies_words(f.Label, [copy], old, subtractive)}
     except Exception:  # noqa: BLE001 - a reading only
         return {}
 
@@ -695,7 +763,7 @@ def tools(session):
                "edge_words": pc.edge_words, "plane_ref": lambda *x: pc.plane_ref(*x), "axis_ref": lambda *x: pc.axis_ref(*x), "support_prop": pc.support_prop,
                "ref_snapshot": pc.ref_snapshot, "repair_refs": pc.repair_refs, "broken": pc.newly_broken,
                # the family's
-               "has_prop": has, "own_keys": own_keys, "set_sides": set_sides, "thread_key": thread_key, "thread_pick": thread_pick, "hole_spots": hole_spots, "hole_size_facts": hole_size_facts, "pattern_facts": pattern_facts, "holes_cut": pc.holes_cut,
+               "has_prop": has, "own_keys": own_keys, "set_sides": set_sides, "thread_key": thread_key, "lead": lead, "mirror_facts": mirror_facts, "thread_pick": thread_pick, "hole_spots": hole_spots, "hole_size_facts": hole_size_facts, "pattern_facts": pattern_facts, "holes_cut": pc.holes_cut,
                "key_values": key_values, "profile_sketch": profile_sketch, "users_of": users_of, "multi_steps": multi_steps, "whole_body": whole_body,
                "pipe_path": lambda b, ref, edges, sk=None: pipe_path(doc(), b, ref, edges, sk), "tube_spec": tube_spec, "path_closed": path_closed, "closed_tube_words": closed_tube_words,
                "tube_profile": lambda *x: tube_profile(s, *x), "pipe_options": pipe_options, "not_given": pc.not_given, "thread_change": thread_change, "fit_word": fit_word}

@@ -1,0 +1,27 @@
+{
+ "$schema": "builtin_checks.schema.json",
+ "dataVersion": "1.0.0",
+ "licence": "LGPL-2.1-or-later",
+ "about": "Built-in checks of mirror tools (owner, 29 Nov 13:40 and 30 Nov 1a): what the FreeCAD feature is defined to do, checked on its own answer, the same way as the model's own expect. On by default; the test setting AGENTLINK_BUILTIN_CHECKS=0 turns them off. The model may add its own expect on the same path (both must hold); it cannot turn one off. A check whose path is not in the answer is not run. ifGiven: run only when that input is a number; equalsInput: the value must equal that input.",
+ "entries": {
+  "pd_pad": {"checks": [
+   {"path": "volumeChange", "atLeast": 0.01, "why": "PartDesign Pad adds material"},
+   {"path": "stored.Length", "equalsInput": "length", "ifGiven": "length", "ifExtent": "length", "why": "FreeCAD stores the length sent"}
+  ], "source": "FreeCAD PartDesign: Pad is an additive feature", "date": "2026-11-30"},
+  "pd_revolution": {"checks": [
+   {"path": "volumeChange", "atLeast": 0.01, "why": "PartDesign Revolution adds material"},
+   {"path": "stored.Angle", "equalsInput": "angle", "ifGiven": "angle", "why": "FreeCAD stores the angle sent"}
+  ], "source": "FreeCAD PartDesign: Revolution is an additive feature", "date": "2026-11-30"},
+  "pd_pocket": {"checks": [
+   {"path": "volumeChange", "atMost": -0.01, "why": "PartDesign Pocket removes material"},
+   {"path": "stored.Length", "equalsInput": "length", "ifGiven": "length", "ifExtent": "length", "why": "FreeCAD stores the length sent"}
+  ], "source": "FreeCAD PartDesign: Pocket is a subtractive feature", "date": "2026-11-30"},
+  "pd_groove": {"checks": [
+   {"path": "volumeChange", "atMost": -0.01, "why": "PartDesign Groove removes material"},
+   {"path": "stored.Angle", "equalsInput": "angle", "ifGiven": "angle", "why": "FreeCAD stores the angle sent"}
+  ], "source": "FreeCAD PartDesign: Groove is a subtractive feature", "date": "2026-11-30"},
+  "pd_hole": {"checks": [
+   {"path": "volumeChange", "atMost": -0.01, "why": "PartDesign Hole removes material"}
+  ], "source": "FreeCAD PartDesign: Hole is a subtractive feature", "date": "2026-11-30"}
+ }
+}

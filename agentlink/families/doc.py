@@ -252,6 +252,36 @@ def doc_names(docs):
     return ", ".join(d.Label if d.Name == d.Label and labels.count(d.Label) == 1 else f"{d.Label} ({d.Name})" for d in docs) or "none"
 
 
+VISIBLE_ROWS = 8
+
+
+def visible_solids(d):
+    """[{ object, label, volume, box }] of the solids shown in document d
+    when it is saved, a boolean's inputs too when they are still shown
+    (s1129b QA fix 3: a stray box saved beside the right part). A
+    PartDesign feature is not listed: its Body is. A container is not
+    listed. [] when none."""
+    from ..tools import Session
+
+    out = []
+    for o in d.Objects:
+        try:
+            if getattr(o, "Visibility", True) is False or not Session._solid(o):
+                continue
+            parent = o.getParentGeoFeatureGroup() if hasattr(o, "getParentGeoFeatureGroup") else None
+            if parent is not None and parent.TypeId == "PartDesign::Body":
+                continue
+            if getattr(o, "TypeId", "") in Session.CONTAINERS:
+                continue
+            sh = o.Shape
+            bb = sh.BoundBox
+            out.append({"object": o.Name, "label": o.Label, "volume": round(float(sh.Volume), 2) + 0.0,
+                        "box": [round(bb.XLength, 2) + 0.0, round(bb.YLength, 2) + 0.0, round(bb.ZLength, 2) + 0.0]})
+        except Exception:  # noqa: BLE001 - one object not read
+            continue
+    return out
+
+
 def lost_links(p):
     """The links to other files (XLink file="…") in the saved .FCStd at p
     whose path, read from p's folder, finds no file: FreeCAD issue 33468
@@ -760,6 +790,11 @@ def tools(session):
         rp = os.path.abspath(where(r)) if r.lower().endswith(".fcstd") else None
         d = listed.get(r) or next((x for x in docs if x.Name == r), None)
         if d is not None:
+            # s1129b QA fix 6: "ShortLoft" was one document's Name and the newer
+            # one's label, and the older one was closed: both are said.
+            other = [x for x in docs if x.Label == r and x.Name != d.Name]
+            if other:
+                return None, [d] + other
             return d, []
         return None, ([x for x in docs if x.Label == r] or [x for x in docs if r.lower() in (x.Name.lower(), x.Label.lower())]
                       or [x for x in docs if rp and os.path.abspath(x.FileName or "") == rp])
@@ -1279,7 +1314,7 @@ def tools(session):
         "new_doc": new_doc, "open_doc": lambda p: FreeCAD.openDocument(p), "close_doc": close_doc,
         "listed_docs": lambda: FreeCAD.listDocuments(), "same_label": lambda d, base=None: same_label_rows(s, d, base), "doc_hits": doc_hits, "own_doc": own_doc, "doc_names": doc_names, "open_labels": open_labels,
         "unsaved": unsaved, "touched_marks": touched_marks, "current_name": current_name, "back_to": back_to, "recent_files": recent_files, "open_at": open_at,
-        "unit_of": unit_of, "verify_units": verify_units, "is_changed": is_changed, "unchanged": unchanged, "free_name": free_name, "agent_file": agent_file, "note_agent_file": note_agent_file, "saved": saved, "modified_state": modified_state, "lost_links": lost_links,
+        "unit_of": unit_of, "verify_units": verify_units, "is_changed": is_changed, "unchanged": unchanged, "free_name": free_name, "agent_file": agent_file, "note_agent_file": note_agent_file, "saved": saved, "modified_state": modified_state, "lost_links": lost_links, "visible_solids": visible_solids,
         # files
         "isfile": os.path.isfile, "exists": os.path.exists, "abspath": os.path.abspath, "basename": os.path.basename, "dirname": os.path.dirname,
         "makedirs": lambda p: os.makedirs(p, exist_ok=True), "filesize": os.path.getsize, "stem": lambda p: os.path.splitext(os.path.basename(p))[0],

@@ -38,6 +38,8 @@ agentlink/cowork.py
 agentlink/crash_logs.py
 agentlink/data/activity.json
 agentlink/data/activity.schema.json
+agentlink/data/builtin_checks.json
+agentlink/data/builtin_checks.schema.json
 agentlink/data/examples.json
 agentlink/data/examples.schema.json
 agentlink/data/filaments.json
@@ -401,6 +403,7 @@ tests/test_datum_skeleton.py
 tests/test_declared.py
 tests/test_doc.py
 tests/test_draft.py
+tests/test_each_range_1130.py
 tests/test_echo_declare.py
 tests/test_echo_hold.py
 tests/test_echo_later.py
@@ -514,6 +517,7 @@ tests/test_namestamp_1128.py
 tests/test_needs.py
 tests/test_nexthint.py
 tests/test_no_addon_names.py
+tests/test_no_change_words_1130.py
 tests/test_noise_1124.py
 tests/test_note_faces.py
 tests/test_notice.py
@@ -602,6 +606,7 @@ tests/test_update_unsaved_1122.py
 tests/test_usage.py
 tests/test_usage_strip.py
 tests/test_view.py
+tests/test_visible_solids_1130.py
 tests/test_watch_hooks.py
 tests/test_where_went_1125.py
 tests/test_window_r10.py

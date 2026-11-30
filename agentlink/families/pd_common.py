@@ -1216,6 +1216,37 @@ def edges_form(q):
     raise ToolError("invalid_input", EDGES_FORM)
 
 
+def edge_word_split(text):
+    """("top", "rear") for an edge word: two face picks one after the other,
+    "top.rear", "top.max[1].rear" (owner, 30 Nov). None when text is not one."""
+    if not isinstance(text, str):
+        return None
+    parts = text.strip().split(".")
+    for j in range(1, len(parts)):
+        head = parts[j].split("[")[0]
+        if head in wordpick.SIDE_WORDS:
+            a, b = ".".join(parts[:j]), ".".join(parts[j:])
+            if wordpick.is_pick(a) and wordpick.is_pick(b):
+                return a, b
+    return None
+
+
+def edge_by_words(shape, text):
+    """The name of the one edge where the faces of two face picks meet
+    ("top.rear": the one top face and the one rear face). Each pick must name
+    one face; 0 or 2+ shared edges are refused with what is there. Read from
+    the shape's own edges (isSame); nothing guessed."""
+    a, b = edge_word_split(text)
+    fa, fb = by_word(shape, a), by_word(shape, b)
+    A, B = shape.Faces[fa], shape.Faces[fb]
+    shared = [i for i, e in enumerate(shape.Edges) if any(e.isSame(x) for x in A.Edges) and any(e.isSame(x) for x in B.Edges)]
+    if len(shared) != 1:
+        rows = [f"Edge{i + 1} (mid {geo.vec(shape.Edges[i].CenterOfMass)})" for i in shared[:6]]
+        raise ToolError("invalid_input", f"{text!r}: Face{fa + 1} ({a}) and Face{fb + 1} ({b}) share {len(shared)} edges"
+                                         + (f": {', '.join(rows)}" if rows else "") + " — give the edge's name.")
+    return f"Edge{shared[0] + 1}"
+
+
 def find_edges(shape, queries, names=()):
     """Edge names (Edge1 …) for queries (families/refs.py): a reference
     "Edge3" / "Body.Edge3" (a face's reference: its edges), shape_query's
@@ -1226,6 +1257,9 @@ def find_edges(shape, queries, names=()):
 
     if not queries:
         raise ToolError("invalid_input", EDGES_FORM + " kind: line | circle filters.")
+    # Edge words ("top.rear"), read as the edge's own name first.
+    queries = [edge_by_words(shape, q) if edge_word_split(q) else q for q in queries] if isinstance(queries, list) else \
+        (edge_by_words(shape, queries) if edge_word_split(queries) else queries)
     try:
         got = refs.pick(shape, queries, "edge", "edges", legacy=lambda q: _edges_legacy(shape, q, names), is_legacy=refs.legacy_of(EDGE_KEYS), names=names)
     except ToolError as e:
@@ -1469,7 +1503,11 @@ def settle(session, body, feat, tool, before=None, must_change=None, hint="", se
     # the last answer gave and the volume this call started from (28 Nov,
     # owner: match FreeCAD; say it, measured).
     vols = session.__dict__.setdefault("_body_volumes", {}) if session is not None else {}
-    bkey = getattr(body, "Name", None) or getattr(body, "Label", None)
+    # One body of one document (s1129b QA fix 7: 10 of 14 rebuiltBefore lines
+    # compared a new document's first Pad with a body of another document).
+    bname = getattr(body, "Name", None) or getattr(body, "Label", None)
+    bdoc = getattr(getattr(body, "Document", None), "Name", None)
+    bkey = (bdoc, bname) if bname else None
     was = vols.get(bkey)
     if before is not None and was is not None and abs(was - before) > max(0.01, 1e-7 * abs(before)):
         out["rebuiltBefore"] = {"volumeWas": rl.n2(was), "volumeBefore": rl.n2(before)}
@@ -1493,7 +1531,12 @@ def settle(session, body, feat, tool, before=None, must_change=None, hint="", se
             # lies against the body, as measured (no word on what was meant).
             lies = sketch_lies(feat, body)
             if lies:
+                said = lies.pop("noChange", None)
                 keep["lies"] = lies
+                if said:
+                    # The plain sentence first, as for "where" (owner, 25 Nov).
+                    head = {k: out[k] for k in ("feature", "type") if k in out}
+                    out = {**head, "noChange": said, **{k: v for k, v in out.items() if k not in head}}
         if feat is not None:
             out.update(where_went(feat, body, delta, tol, keep))
             if "where" in out:
@@ -1566,8 +1609,18 @@ def section_facts(feat):
             return ""
         n0, o0 = first
         tid = str(getattr(feat, "TypeId", ""))
+        def wires(o):
+            # s1129b QA fix 4: a loft section with no wire failed with "Failed
+            # to get shape"; its wires, as FreeCAD sorts its edges.
+            try:
+                es = list(o.Shape.Edges)
+                n = len(Part.sortEdges(es)) if es else 0
+                return f", {n} wire{'' if n == 1 else 's'}"
+            except Exception:  # noqa: BLE001 - not read
+                return ""
+
         if "Loft" in tid:
-            out.append(f"Profile {p.Label}: normal {_v3(n0)}, origin {_v3(o0)}")
+            out.append(f"Profile {p.Label}: normal {_v3(n0)}, origin {_v3(o0)}{wires(p)}")
             for sec in getattr(feat, "Sections", None) or []:
                 so = sec[0] if isinstance(sec, (list, tuple)) else sec
                 got = _plane_of(so) if so is not None else None
@@ -1577,7 +1630,7 @@ def section_facts(feat):
                 ang = math.degrees(n0.getAngle(n)) if n.Length and n0.Length else 0.0
                 along = (o - o0).dot(n0)
                 out.append(f"section {so.Label}: normal {_v3(n)}, origin {_v3(o)}, {round(ang, 1):g}° to the profile's normal, "
-                           f"{round(along, 3):g} mm along it")
+                           f"{round(along, 3):g} mm along it{wires(so)}")
         else:
             sp = getattr(feat, "Spine", None)
             if not (isinstance(sp, (list, tuple)) and sp and sp[0] is not None):
@@ -1595,6 +1648,12 @@ def section_facts(feat):
             ang = math.degrees(n0.getAngle(t)) if n0.Length and t.Length else 0.0
             out.append(f"Profile {p.Label}: normal {_v3(n0)}, centre {_v3(centre)}; path start {_v3(start)}, tangent {_v3(t)}: "
                        f"{round(ang, 1):g}° between the profile's normal and the path, centre {round((centre - start).Length, 3):g} mm from the start")
+            # s1129b QA fix 4: the angle alone did not say what FreeCAD asks
+            # for. FreeCAD's PartDesign AdditivePipe page: a cross-section not
+            # square to the path in 3D can lead to issues; the page attaches
+            # the profile's sketch to a vertex of the path.
+            out.append("FreeCAD's AdditivePipe page asks for the profile square to the path (0° or 180° here) "
+                       "and its sketch attached to a vertex of the path")
     except Exception:  # noqa: BLE001 - not read
         return ""
     return ("; ".join(out) + ".") if out else ""
@@ -2477,6 +2536,36 @@ def tool_span(feat, body, sk, pl):
         return {}
 
 
+def no_meet_words(feat, pl, n, along, tool_along, overlap):
+    """One sentence, in world axes, when a feature's own solid and the body
+    do not meet along the sketch's normal (s1129b QA fix 1: the facts were
+    there only as numbers, toolSpan [-208, 0] and normalSpan [0, 15], and no
+    model put them together). From the measured spans only; None otherwise."""
+    from .. import orient
+
+    try:
+        if overlap is None or overlap > 0 or not along or not tool_along:
+            return None
+        (b0, b1), (t0, t1) = along["span"], tool_along["span"]
+        nv = (float(n.x), float(n.y), float(n.z))
+        i = max(range(3), key=lambda k: abs(nv[k]))
+        base = (float(pl.Base.x), float(pl.Base.y), float(pl.Base.z))
+        if abs(abs(nv[i]) - 1.0) < 1e-6:
+            ax = "xyz"[i]
+
+            def world(a, b):
+                lo, hi = sorted((base[i] + nv[i] * a, base[i] + nv[i] * b))
+                return f"{ax} {rl.n2(lo):g} to {rl.n2(hi):g}"
+
+            return (f"{feat.Label} changed nothing: its own solid is at {world(t0, t1)}, "
+                    f"the body is at {world(b0, b1)}. They do not meet.")
+        word = orient.axis_word(nv)
+        return (f"{feat.Label} changed nothing: along the sketch's normal ({word}, 0 at the sketch), its own solid is at "
+                f"{rl.n2(t0):g} to {rl.n2(t1):g} and the body at {rl.n2(b0):g} to {rl.n2(b1):g}. They do not meet.")
+    except Exception:  # noqa: BLE001 - a reading only
+        return None
+
+
 def sketch_lies(feat, body):
     """Where the sketch of a feature that changed no volume lies against the
     body, as measured, as record keys of the result: sketchAlsoProfileOf
@@ -2509,6 +2598,9 @@ def sketch_lies(feat, body):
             out["spanOverlap"] = rl.n2(max(0.0, min(b1, t1) - max(b0, t0)))
         except Exception:  # noqa: BLE001 - a reading only
             pass
+        words = no_meet_words(feat, pl, n, along, tool_along, out.get("spanOverlap"))
+        if words:
+            out["noChange"] = words
         off = outside_words(sk, bb, n)
         if off:
             out["outline"] = {"sketch": sk.Label, **off}

@@ -983,7 +983,7 @@ def check_input(schema, args, tool=None):
             args[alt] = args.pop(k)
             read_as.append({"given": k, "as": alt})  # said each time (27 Nov: an input name read as another)
     # what is the hub-level selection key (agentlink/selectwhat.py), not a tool's input.
-    unknown = [k for k in args if k not in props and k not in ("what", "expect")]
+    unknown = [k for k in args if k not in props and k not in ("what", "expect", "expectPath", "expectOp", "expectValue")]
     if unknown and schema.get("additionalProperties") is False and tool in FORGIVING_READS:
         # A pure read: a field it does not have is ignored and named, not
         # refused. Nothing can go wrong in a read, and a refusal costs the
@@ -1827,7 +1827,7 @@ class Server:
         from . import expectkey as _exp
 
         checks = None
-        if t_w is not None and isinstance(params.get("arguments"), dict) and _exp.KEY in params["arguments"]:
+        if t_w is not None and _exp.has(params.get("arguments")):
             try:
                 params = {**params, "arguments": dict(params["arguments"])}
                 checks = _exp.take(t_w, params["arguments"])

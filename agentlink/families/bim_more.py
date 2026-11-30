@@ -58,6 +58,7 @@ def tools(session):
         if isinstance(sh, Part.Shape) and not sh.isNull():
             out["box"] = geo.box_json(sh)["size"]
             if sh.Solids:
+                out["volume"] = round(sh.Volume, 2) + 0.0  # mm³, as every other answer (s1129b QA fix 13)
                 out["volume_m3"] = round(sh.Volume / 1e9, 4)
                 out["solids"] = len(sh.Solids)
         else:

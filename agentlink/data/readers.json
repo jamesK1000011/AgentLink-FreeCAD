@@ -612,7 +612,8 @@
     "unique",
     "unit_of",
     "vec3",
-    "verify_units"
+    "verify_units",
+    "visible_solids"
    ],
    "changers": [
     "back_to",

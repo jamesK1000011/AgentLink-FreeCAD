@@ -2252,7 +2252,21 @@ def build_server(session, name="freecad-agentlink", version="1.0.0", lean=None):
                     # Not here: the close names, and the card of the closest one
                     # (a card only; nothing runs on a guess).
                     near = close_names(server, n)
-                    missed.append({"tool": n, "near": near})
+                    rec = {"tool": n, "near": near}
+                    # Recorded facts before the near names (s1129b QA fix 14: card
+                    # "Hole" listed an add-on's tool first): the tools that call FreeCAD's
+                    # command of that name, and another CAD program's name.
+                    from .protocol import freecad_command_tools, other_name_words
+
+                    fc = freecad_command_tools(server, n)
+                    if fc:
+                        rec["freecadCommand"] = fc
+                        rec["near"] = fc + [x for x in near if x not in fc]
+                    other = other_name_words(server, n)
+                    if other:
+                        rec["otherName"] = other
+                    missed.append(rec)
+                    near = rec["near"]
                     # The card of the closest name is a pick: the hint level only (owner, 28 Nov).
                     if near and _hinting() and all(c.get("tool") != near[0] for c in cards):
                         cards.append(card(server.tools[near[0]]))
@@ -2984,6 +2998,17 @@ def build_server(session, name="freecad-agentlink", version="1.0.0", lean=None):
                 st = err.get("status")
                 if st:
                     ref["status"] = st
+                if kept:
+                    # s1129b QA fix 5: "— nothing was kept" and status rolled_back
+                    # on the refused call read against "Calls 0–6 … stay". They
+                    # were of the refused call alone: said so.
+                    said = "this call made nothing; the calls before it stay"
+                    for rec in (ref, err):
+                        for key in ("error", "message"):
+                            if isinstance(rec.get(key), str) and "nothing was kept" in rec[key]:
+                                rec[key] = rec[key].replace("nothing was kept", said)
+                        if rec.get("status") == "rolled_back":
+                            rec["status"] = "notMade"
                 out.update({k2: v for k2, v in _left_facts(calls, k + 1, mine).items() if k2 != "notRunTools"})
             elif isinstance(out.get("notRun"), int) and not isinstance(out.get("notRun"), bool):
                 out["notRun"] = list(range(first + n - out["notRun"], first + n))

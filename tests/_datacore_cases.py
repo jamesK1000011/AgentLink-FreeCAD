@@ -46,7 +46,7 @@ EXPECT = {
                                                          "note": "The agent works here from now on, whatever is in front of the window. front: true also brings it to the front."},
     ("doc_switch", "not open"): ["refused", "not_found", "Nowhere: not open — open, as label (name): Model, Other part (Other). doc_open { path } opens a file."],
     ("doc_new", "named with a space"): {"document": "My_part", "label": "My part", "previous": "Model"},
-    ("doc_close", "a label two share"): ["refused", "invalid_input", "'Twin': 2 open documents have that label — give the name in brackets: Twin (A), Twin (B)."],
+    ("doc_close", "a label two share"): ["refused", "invalid_input", "'Twin': 2 open documents have that name or label — give the name in brackets: Twin (A), Twin (B)."],
     ("doc_close", "changed, with marks"): ["refused", "invalid_state", "Changed since saved: Other part (objects marked changed — Other part: Pad, Sketch) — nothing was closed. doc_save first "
                                            "(doc_switch { document } to each, then doc_save), or doc_close { documents, discard: true } closes without saving and the changes are lost."],
     ("doc_close", "the current one, back where it came from"): {"closed": ["Model"], "document": "Other", "label": "Other part", "open": ["Other part", "Third"]},

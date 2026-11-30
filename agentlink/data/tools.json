@@ -1243,6 +1243,10 @@
      "min": {
       "means": "min"
      },
+     "volume": {
+      "means": "the solid's volume",
+      "unit": "mm³"
+     },
      "volume_m3": {
       "means": "wall volume",
       "unit": "m³"
@@ -2040,6 +2044,10 @@
      "min": {
       "means": "min"
      },
+     "volume": {
+      "means": "the solid's volume",
+      "unit": "mm³"
+     },
      "volume_m3": {
       "means": "volume",
       "unit": "m³"
@@ -2392,6 +2400,10 @@
      },
      "box": {
       "means": "the box"
+     },
+     "volume": {
+      "means": "the solid's volume",
+      "unit": "mm³"
      },
      "volume_m3": {
       "means": "volume",
@@ -3447,6 +3459,10 @@
      "box": {
       "means": "Bounding box"
      },
+     "volume": {
+      "means": "the solid's volume",
+      "unit": "mm³"
+     },
      "volume_m3": {
       "means": "Volume",
       "unit": "m³"
@@ -3732,6 +3748,10 @@
      "pathLength_mm": {
       "means": "path length",
       "unit": "mm"
+     },
+     "volume": {
+      "means": "the solid's volume",
+      "unit": "mm³"
      },
      "volume_m3": {
       "means": "volume",
@@ -12205,8 +12225,7 @@
      "A feature that changes no volume answers volumeChange 0",
      "A dress-up whose shape FreeCAD's check says is not valid answers valid: false. Where the volume changed is the where record.",
      "In normalSpan, 0 is the sketch plane, and + is the way the normal points",
-     "With reversed true, the extrusion goes against direction.along"
-    ],
+     "With reversed true, the extrusion goes against direction.along", "Built-in checks: volumeChange is at least 0.01 mm³, and stored.Length is the length sent. One that fails is in expected, and it stops a batch"],
     "returns": {
      "upTo": {"means": "the face extent up_to_face went up to, as FreeCAD names it (\"Face8\")"},
      "result": {
@@ -12243,6 +12262,9 @@
      "result.normalSpan": {
       "means": "the first feature of a body: { sketch, span [min, max] } the body along the sketch normal",
       "unit": "mm"
+     },
+     "noChange": {
+      "means": "first, when the feature changed no volume: where its solid or copies are, and the body"
      },
      "result.toolSpan": {
       "means": "volumeChange 0: { sketch, span } the feature's own solid (AddSubShape) along the sketch normal",
@@ -12519,8 +12541,7 @@
      "A cut that splits the body leaves 2 solids",
      "Its AllowCompound allows this, and health says so",
      "In normalSpan, 0 is the sketch plane, and + is the way the normal points",
-     "With reversed true, the extrusion goes against direction.along"
-    ],
+     "With reversed true, the extrusion goes against direction.along", "Built-in checks: volumeChange is at most -0.01 mm³, and stored.Length is the length sent. One that fails is in expected, and it stops a batch"],
     "returns": {
      "upTo": {"means": "the face extent up_to_face went up to, as FreeCAD names it (\"Face8\")"},
      "result": {
@@ -12557,6 +12578,9 @@
      "result.normalSpan": {
       "means": "the first feature of a body: { sketch, span [min, max] } the body along the sketch normal",
       "unit": "mm"
+     },
+     "noChange": {
+      "means": "first, when the feature changed no volume: where its solid or copies are, and the body"
      },
      "result.toolSpan": {
       "means": "volumeChange 0: { sketch, span } the feature's own solid (AddSubShape) along the sketch normal",
@@ -12783,8 +12807,7 @@
     "effects": [
      "The profile must not cross the axis",
      "In normalSpan, 0 is the sketch plane, and + is the way the normal points",
-     "The profile turns right-handed about axisWorld along; reversed turns it the other way"
-    ],
+     "The profile turns right-handed about axisWorld along; reversed turns it the other way", "Built-in checks: volumeChange is at least 0.01 mm³, and stored.Angle is the angle sent. One that fails is in expected, and it stops a batch"],
     "returns": {
      "result": {
       "means": "the facts of the change that no other key has; the keys beside it"
@@ -12820,6 +12843,9 @@
      "result.normalSpan": {
       "means": "the first feature of a body: { sketch, span [min, max] } the body along the sketch normal",
       "unit": "mm"
+     },
+     "noChange": {
+      "means": "first, when the feature changed no volume: where its solid or copies are, and the body"
      },
      "result.toolSpan": {
       "means": "volumeChange 0: { sketch, span } the feature's own solid (AddSubShape) along the sketch normal",
@@ -13017,6 +13043,9 @@
       "means": "the first feature of a body: { sketch, span [min, max] } the body along the sketch normal",
       "unit": "mm"
      },
+     "noChange": {
+      "means": "first, when the feature changed no volume: where its solid or copies are, and the body"
+     },
      "result.toolSpan": {
       "means": "volumeChange 0: { sketch, span } the feature's own solid (AddSubShape) along the sketch normal",
       "unit": "mm"
@@ -13088,8 +13117,7 @@
     ],
     "effects": [
      "In normalSpan, 0 is the sketch plane, and + is the way the normal points",
-     "The profile turns right-handed about axisWorld along; reversed turns it the other way"
-    ]
+     "The profile turns right-handed about axisWorld along; reversed turns it the other way", "Built-in checks: volumeChange is at most -0.01 mm³, and stored.Angle is the angle sent. One that fails is in expected, and it stops a batch"]
    },
    "inputSchema": {
     "type": "object",
@@ -13445,8 +13473,7 @@
     "effects": [
      "A hole goes at the centre of every circle of the sketch, not construction geometry",
      "FreeCAD 1.1 also drills at the sketch's points",
-     "In normalSpan, 0 is the sketch plane, and + is the way the normal points"
-    ],
+     "In normalSpan, 0 is the sketch plane, and + is the way the normal points", "Built-in check: volumeChange is at most -0.01 mm³. If it fails, it is in expected, and it stops a batch"],
     "returns": {
      "result": {
       "means": "the facts of the change that no other key has; the keys beside it"
@@ -13482,6 +13509,9 @@
      "result.normalSpan": {
       "means": "the first feature of a body: { sketch, span [min, max] } the body along the sketch normal",
       "unit": "mm"
+     },
+     "noChange": {
+      "means": "first, when the feature changed no volume: where its solid or copies are, and the body"
      },
      "result.toolSpan": {
       "means": "volumeChange 0: { sketch, span } the feature's own solid (AddSubShape) along the sketch normal",
@@ -13841,7 +13871,7 @@
     "refusalNotes": [
      "On a failure, it refuses with FreeCAD's error; nothing is kept"
     ],
-    "hints": ["edges: { face: \"top\" } takes every edge of that face. A face by words: \"top\", \"top.max[2]\", \"top.min[1]\", \"top.all\", \"z.max[1]\". Also bottom, front, rear, left, right, and x, y. The answer names the face it took.", 
+    "hints": ["edges: { face: \"top\" } takes every edge of that face. A face by words: \"top\", \"top.max[2]\", \"top.min[1]\", \"top.all\", \"z.max[1]\". Also bottom, front, rear, left, right, and x, y. The answer names the face it took.", "edges: \"top.rear\" is the one edge where the top face and the rear face meet (each pick names one face). The answer names the edge it took.", 
      "Query again after a change"
     ]
    },
@@ -13897,7 +13927,7 @@
   "pd_chamfer": {
    "group": "feature",
    "card": {
-    "hints": ["edges: { face: \"top\" } takes every edge of that face. A face by words: \"top\", \"top.max[2]\", \"top.min[1]\", \"top.all\", \"z.max[1]\". Also bottom, front, rear, left, right, and x, y. The answer names the face it took."],
+    "hints": ["edges: { face: \"top\" } takes every edge of that face. A face by words: \"top\", \"top.max[2]\", \"top.min[1]\", \"top.all\", \"z.max[1]\". Also bottom, front, rear, left, right, and x, y. The answer names the face it took.", "edges: \"top.rear\" is the one edge where the top face and the rear face meet (each pick names one face). The answer names the edge it took."],
     "does": "Bevel edges of the body",
     "inputNotes": {
      "body": {
@@ -14161,6 +14191,9 @@
       "means": "the first feature of a body: { sketch, span [min, max] } the body along the sketch normal",
       "unit": "mm"
      },
+     "noChange": {
+      "means": "first, when the feature changed no volume: where its solid or copies are, and the body"
+     },
      "result.toolSpan": {
       "means": "volumeChange 0: { sketch, span } the feature's own solid (AddSubShape) along the sketch normal",
       "unit": "mm"
@@ -14351,6 +14384,9 @@
       "means": "the first feature of a body: { sketch, span [min, max] } the body along the sketch normal",
       "unit": "mm"
      },
+     "noChange": {
+      "means": "first, when the feature changed no volume: where its solid or copies are, and the body"
+     },
      "result.toolSpan": {
       "means": "volumeChange 0: { sketch, span } the feature's own solid (AddSubShape) along the sketch normal",
       "unit": "mm"
@@ -14538,6 +14574,9 @@
       "means": "the first feature of a body: { sketch, span [min, max] } the body along the sketch normal",
       "unit": "mm"
      },
+     "noChange": {
+      "means": "first, when the feature changed no volume: where its solid or copies are, and the body"
+     },
      "result.toolSpan": {
       "means": "volumeChange 0: { sketch, span } the feature's own solid (AddSubShape) along the sketch normal",
       "unit": "mm"
@@ -14675,7 +14714,9 @@
     "with": ["=b", "=f", "pd_mirrored", "=before"],
     "then": [
      {"put": {"repeated": "=took"}, "when": "=whole"},
-     {"do": "=not_given(out, a, {'plane': None if 'face' in a else 'YZ'})"}
+     {"do": "=not_given(out, a, {'plane': None if 'face' in a else 'YZ'})"},
+     {"do": "=out.update(mirror_facts(b, f, out))"},
+     {"do": "=lead(out, 'noChange')"}
     ]
    }
   },
@@ -14778,6 +14819,9 @@
      "result.normalSpan": {
       "means": "the first feature of a body: { sketch, span [min, max] } the body along the sketch normal",
       "unit": "mm"
+     },
+     "noChange": {
+      "means": "first, when the feature changed no volume: where its solid or copies are, and the body"
      },
      "result.toolSpan": {
       "means": "volumeChange 0: { sketch, span } the feature's own solid (AddSubShape) along the sketch normal",
@@ -14936,7 +14980,7 @@
     "with": ["=b", "=f", "pd_linear_pattern", "=before"],
     "then": [
      {"put": {"repeated": "=took"}, "when": "=whole"},
-     {"do": "=out.update(pattern_facts(b, f))"},
+     {"do": "=out.update(pattern_facts(b, f))"}, {"do": "=lead(out, 'noChange')"},
      {"do": "=not_given(out, a, {'direction': 'x', 'count': f.Occurrences, 'length': None if 'spacing' in a else num_json(f.Length), 'reversed': False})"}
     ]
    }
@@ -15012,6 +15056,9 @@
      "result.normalSpan": {
       "means": "the first feature of a body: { sketch, span [min, max] } the body along the sketch normal",
       "unit": "mm"
+     },
+     "noChange": {
+      "means": "first, when the feature changed no volume: where its solid or copies are, and the body"
      },
      "result.toolSpan": {
       "means": "volumeChange 0: { sketch, span } the feature's own solid (AddSubShape) along the sketch normal",
@@ -15168,7 +15215,7 @@
     "with": ["=b", "=f", "pd_polar_pattern", "=before"],
     "then": [
      {"put": {"repeated": "=took"}, "when": "=whole"},
-     {"do": "=out.update(pattern_facts(b, f))"},
+     {"do": "=out.update(pattern_facts(b, f))"}, {"do": "=lead(out, 'noChange')"},
      {"do": "=not_given(out, a, {'axis': 'z', 'count': f.Occurrences, 'angle': 360, 'reversed': False})"}
     ]
    }
@@ -15236,6 +15283,9 @@
      "result.normalSpan": {
       "means": "the first feature of a body: { sketch, span [min, max] } the body along the sketch normal",
       "unit": "mm"
+     },
+     "noChange": {
+      "means": "first, when the feature changed no volume: where its solid or copies are, and the body"
      },
      "result.toolSpan": {
       "means": "volumeChange 0: { sketch, span } the feature's own solid (AddSubShape) along the sketch normal",
@@ -15409,7 +15459,8 @@
     "effects": [
      "The circle makes a sketch square to the path at its start",
      "It has two circles (a tube); with no wall, one (a rod)",
-     "In normalSpan, 0 is the sketch plane, and + is the way the normal points"
+     "In normalSpan, 0 is the sketch plane, and + is the way the normal points",
+     "FreeCAD's AdditivePipe page asks for the profile square to the path and attached to a vertex of the path"
     ],
     "returns": {
      "result": {
@@ -15446,6 +15497,9 @@
      "result.normalSpan": {
       "means": "the first feature of a body: { sketch, span [min, max] } the body along the sketch normal",
       "unit": "mm"
+     },
+     "noChange": {
+      "means": "first, when the feature changed no volume: where its solid or copies are, and the body"
      },
      "result.toolSpan": {
       "means": "volumeChange 0: { sketch, span } the feature's own solid (AddSubShape) along the sketch normal",
@@ -34510,6 +34564,16 @@
      "gap": {
       "means": "Distance between the planes of parallel faces"
      },
+     "a": {
+      "means": "what a is. An object: its volume (a.volume, mm³), area and box. A face or an edge: its type, size and place"
+     },
+     "b": {
+      "means": "what b is, as for a"
+     },
+     "distance": {
+      "means": "the least distance between a and b",
+      "unit": "mm"
+     },
      "centers": {
       "means": "Distance between the centres of round faces"
      },
@@ -43843,7 +43907,7 @@
     {"refuse": "documents: a list of open documents by name, label or .FCStd path (the current one when left out).", "when": "=not is_list(refs) or not all([is_str(r) and r for r in refs])"},
     {"let": {"listed": "=listed_docs()", "picked": "=[]"}},
     {"let": {"docs": "=list(listed.values())"}},
-    {"each": "r", "in": "=refs", "steps": [{"let": {"d, hits": "=doc_hits(r, listed)"}}, {"refuse": {"fmt": "{r!r}: {len(hits)} open documents have that label — give the name in brackets: {doc_names(hits)}."}, "when": "=len(hits) > 1"}, {"let": {"d": "=d if d is not None else hits[0] if hits else own_doc(r)"}}, {"refuse": {"fmt": "{r!r}: no open document by that name, label or path — open, as label (name): {doc_names(docs)}. doc_switch with no arguments lists them with their files."}, "code": "not_found", "when": "=d is None"}, {"push": {"picked": "=d"}, "when": "=not any([d.Name == x.Name for x in picked])"}]},
+    {"each": "r", "in": "=refs", "steps": [{"let": {"d, hits": "=doc_hits(r, listed)"}}, {"refuse": {"fmt": "{r!r}: {len(hits)} open documents have that name or label — give the name in brackets: {doc_names(hits)}."}, "when": "=len(hits) > 1"}, {"let": {"d": "=d if d is not None else hits[0] if hits else own_doc(r)"}}, {"refuse": {"fmt": "{r!r}: no open document by that name, label or path — open, as label (name): {doc_names(docs)}. doc_switch with no arguments lists them with their files."}, "code": "not_found", "when": "=d is None"}, {"push": {"picked": "=d"}, "when": "=not any([d.Name == x.Name for x in picked])"}]},
     {"let": {"lost": "=[d.Label + ' (' + d.Name + ')' for d in picked if unsaved(d)]", "lostRec": "=[{'name': d.Name, 'label': d.Label} for d in picked if unsaved(d)]"}},
     {"when": "=lost and not a.get('discard')", "then": [{"let": {"marks": "=touched_marks(picked, lost)"}}, {"let": {"which": "=' (objects marked changed — ' + marks + ')' if marks else ''"}}, {"refuse": {"fmt": "Changed since saved: {', '.join(lost)}{which} — nothing was closed. doc_close {{ documents, discard: true }} closes without saving, and the changes are lost."}, "code": "invalid_state"}]},
     {"let": {"closed": "=[]", "was": "=current_name()"}},
@@ -43971,6 +44035,9 @@
      },
      "linksLost": {
       "means": "links in the saved file that point to no file"
+     },
+     "visibleSolids": {
+      "means": "each solid shown in the saved file: { object, label, volume (mm³), box [x, y, z] mm }; a PartDesign Body stands for its features"
      }
     }
    },
@@ -43985,7 +44052,7 @@
     {"when": "=a.get('path')", "then": [{"let": {"p": "=where(a.path, '.FCStd')", "mine": "=abspath(d.FileName) if d.FileName else None"}}, {"refuse": {"fmt": "{p} is another FreeCAD document already there: another name, or overwrite: true once the person says to replace it."}, "when": "=exists(p) and abspath(p) != mine and not a.get('overwrite') and not agent_file(d, p)"}, {"do": ["=makedirs(dirname(p))", "=d.saveAs(p)"]}], "else": [{"when": "=d.FileName", "then": [{"do": "=d.save()"}, {"let": {"p": "=d.FileName"}}], "else": [{"let": {"p": "=free_name(where((d.Label or d.Name) + '.FCStd'), a.get('overwrite'))"}}, {"do": "=d.saveAs(p)"}]}]},
     {"do": ["=saved(d)", "=note_agent_file(d, p)"]}
    ],
-   "answer": {"fields": {"document": "=d.Name", "label": "=d.Label", "path": "=p", "bytes": "=filesize(p)", "labelWas": {"when": "=d.Label != label_was", "value": "=label_was"}, "linksLost": {"when": "=lost_links(p)", "value": "=lost_links(p)"}}}
+   "answer": {"fields": {"document": "=d.Name", "label": "=d.Label", "path": "=p", "bytes": "=filesize(p)", "labelWas": {"when": "=d.Label != label_was", "value": "=label_was"}, "linksLost": {"when": "=lost_links(p)", "value": "=lost_links(p)"}, "visibleSolids": "=visible_solids(d)"}}
   },
   "object_list": {
    "group": "doc",

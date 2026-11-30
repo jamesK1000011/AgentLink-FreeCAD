@@ -282,6 +282,7 @@ def tools(session):
             b = geo.box_json(sh)
             out["box"], out["min"] = b["size"], b["min"]
             if sh.Solids:
+                out["volume"] = round(sh.Volume, 2) + 0.0  # mm³, as every other answer (s1129b QA fix 13)
                 out["volume_m3"] = round(sh.Volume / 1e9, 4)
         elif not getattr(o, "Group", None):
             out["noShape"] = True

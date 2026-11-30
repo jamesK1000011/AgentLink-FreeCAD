@@ -13,7 +13,8 @@ card. There is no arguments wrapper.
 Three keys of a step are the step's own and are never a tool's input:
 tool, each and writeTo (RESERVED).
 
-  * each: { "x": [15, 45] } runs the step once for each value, in order.
+  * each: [15, 45] runs the step once for each value, in order; a range
+    as text, "0..90 by 15", is its values with both ends in.
     "$x" in the inputs (also inside a list) is that value; "$x.edge" is the
     part of the value at that dotted path. One variable. The list can be an
     earlier call's answer: { "$from": 0, "$at": "made.faces" } (batch also
@@ -91,6 +92,35 @@ def old_words(key, where, name=None):
     if key == "do":
         return "do is now calls: { \"calls\": [{ \"tool\": \"sketch_new\", \"plane\": \"XY\" }] }. Nothing was run."
     return f"{where}: {key} is not part of a step."
+
+
+_NUM = r"[-+]?(?:\d+(?:\.\d*)?|\.\d+)"
+RANGE = re.compile(rf"^\s*({_NUM})\s*\.\.\s*({_NUM})(?:\s+by\s+({_NUM}))?\s*$")
+
+
+def range_values(text, where):
+    """The values of a range in each (owner, 30 Nov): "0..90 by 15" is
+    [0, 15, 30, 45, 60, 75, 90]. Both ends are in, as in the picks
+    ("[1..3]"); "by" is the step (1 when left out). A step that does not
+    land on the end stops at the last value before it, and the answer has
+    them all. Refused: step 0, a step away from the end, over MAX_EACH."""
+    m = RANGE.match(text)
+    a, b = float(m.group(1)), float(m.group(2))
+    step = float(m.group(3)) if m.group(3) is not None else 1.0
+    if step == 0:
+        raise Refused(f"{where}: each {text!r}: the step after by is 0. \"0..90 by 15\" counts 0, 15 … 90.")
+    if step < 0:
+        raise Refused(f"{where}: each {text!r}: the step after by is a size, not signed. \"90..0 by 15\" counts down.")
+    n = int(abs(b - a) / step + 1e-9) + 1
+    if n > MAX_EACH:
+        raise Refused(f"{where}: each {text!r} has {n} values. At most {MAX_EACH}: split the step.")
+    sign = 1.0 if b >= a else -1.0
+    whole = all(float(x).is_integer() for x in (a, b, step))
+    out = []
+    for k in range(n):
+        v = a + sign * step * k
+        out.append(int(round(v)) if whole else round(v, 9))
+    return out
 
 
 def _each_old(c, where):
@@ -195,7 +225,9 @@ def steps_of(server, c, where, runner="batch"):
         from .chain import is_text_ref
 
         vals, var = c["each"], "each"
-        if isinstance(vals, str) and is_text_ref(vals):
+        if isinstance(vals, str) and RANGE.match(vals):
+            vals = range_values(vals, label)
+        elif isinstance(vals, str) and is_text_ref(vals):
             pass
         elif isinstance(vals, (dict, str)):
             raise Refused(_each_old(c, label))

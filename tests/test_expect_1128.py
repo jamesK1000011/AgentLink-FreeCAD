@@ -117,5 +117,73 @@ class OneIndexRule(unittest.TestCase):
             self.assertIn("a list place is [1], counting from 1", e.exception.message)
 
 
+class WhereAndExact(unittest.TestCase):
+    """s1129b QA fix 9: a missing path says where the key is; equals says it is exact."""
+
+    def test_found_at_and_note(self):
+        body = {"a": {"volume": 10000}, "made": [{"face": "F1"}]}
+        got = expectkey.check(body, expectkey.form([{"path": "volume", "equals": 10000}, {"path": "a.volume", "equals": 10000.5}]))
+        self.assertEqual(got[0]["foundAt"], {"a.volume": 10000})
+        self.assertEqual(got[1]["note"], "equals is exact; atLeast and atMost give a range")
+        self.assertNotIn("note", expectkey.check(body, expectkey.form({"path": "a.volume", "equals": 10000}))[0])
+
+
+class Flat(unittest.TestCase):
+    """Owner, 30 Nov: expectPath, expectOp, expectValue beside the inputs."""
+
+    def test_fold(self):
+        class T:
+            schema = {"properties": {"length": {}}}
+
+        args = {"length": 5, "expectPath": "volume", "expectOp": "atLeast", "expectValue": 1}
+        self.assertEqual(expectkey.take(T(), args), [{"path": "volume", "atLeast": 1}])
+        self.assertEqual(args, {"length": 5})
+        args = {"expectPath": "made", "expectOp": "exists"}
+        self.assertEqual(expectkey.take(T(), args), [{"path": "made", "exists": True}])
+        for bad, words in (({"expectPath": "v", "expectOp": "bigger", "expectValue": 1}, "not one of"),
+                           ({"expectPath": "v", "expectOp": "equals"}, "expectValue: missing"),
+                           ({"expectOp": "equals", "expectValue": 1}, "expectPath: missing"),
+                           ({"expect": {"path": "v", "equals": 1}, "expectPath": "v", "expectOp": "equals", "expectValue": 1}, "not both")):
+            with self.assertRaises(ToolError) as e:
+                expectkey.take(T(), dict(bad))
+            self.assertIn(words, e.exception.message)
+
+
+class BuiltIn(unittest.TestCase):
+    """Owner, 30 Nov 1a: built-in checks on by default; the model may add, not remove."""
+
+    class Pad:
+        name = "pd_pad"
+        schema = {"properties": {"length": {}}}
+
+    def test_pad_checks_and_put(self):
+        args = {"length": 4}
+        checks = expectkey.take(self.Pad(), args)
+        self.assertEqual([c["path"] for c in checks], ["volumeChange", "stored.Length"])
+        ok = expectkey.check({"volumeChange": 2400.0, "stored": {"Length": 4.0}}, checks)
+        self.assertTrue(expectkey.held(ok))
+        self.assertNotIn("expected", expectkey.put({"volumeChange": 2400.0}, ok))  # held built-ins are not listed
+        bad = expectkey.check({"volumeChange": 0.0, "stored": {"Length": 4.0}}, checks)
+        out = expectkey.put({"volumeChange": 0.0}, bad)
+        self.assertIs(out["expectHeld"], False)
+        self.assertEqual(out["expected"][0]["builtIn"], "PartDesign Pad adds material")
+
+    def test_missing_path_is_not_run_and_the_model_adds(self):
+        args = {"extent": "upToFace", "expect": {"path": "volumeChange", "atLeast": 100}}
+        checks = expectkey.take(self.Pad(), args)
+        self.assertEqual(len(checks), 2)  # the model's and the built-in volume check; no length echo off length
+        self.assertEqual(expectkey.check({"faces": 6}, checks)[0]["got"], "(missing)")
+        self.assertEqual(len(expectkey.check({"faces": 6}, checks)), 1)
+
+    def test_setting_off(self):
+        import os
+
+        os.environ["AGENTLINK_BUILTIN_CHECKS"] = "0"
+        try:
+            self.assertIsNone(expectkey.take(self.Pad(), {"length": 4}))
+        finally:
+            del os.environ["AGENTLINK_BUILTIN_CHECKS"]
+
+
 if __name__ == "__main__":
     unittest.main()

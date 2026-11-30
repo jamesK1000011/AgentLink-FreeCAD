@@ -5,6 +5,7 @@ hub reads each one from the answer and says what it measured.
 
     pd_pocket { ..., expect: { path: "result.material", equals: "removed" } }
     pd_pad { ..., expect: [{ path: "result.volumeChange", atLeast: 1 }] }
+    pd_pad { ..., expectPath: "volume", expectOp: "atLeast", expectValue: 1 }   (flat, one check)
 
 A check is { path, and one of equals, contains, atLeast, atMost, exists,
 noneContain } (the checks of the live scripts, agentlink/livescript.py).
@@ -85,12 +86,94 @@ def walk_path(path, i=0):
     return ".".join(out)
 
 
+FLAT = ("expectPath", "expectOp", "expectValue")
+
+
+def has(args):
+    return isinstance(args, dict) and (KEY in args or any(k in args for k in FLAT))
+
+
+def fold(args):
+    """The flat form of one check (owner, 30 Nov: expectPath, expectOp,
+    expectValue beside the step's inputs, no object) as the object form,
+    in place. expectValue may be left out with expectOp exists (true)."""
+    if not isinstance(args, dict) or not any(k in args for k in FLAT):
+        return
+    words = (f"expectPath (the answer's key, as text), expectOp (one of {', '.join(livescript.CHECKS)}) and expectValue: "
+             "for example expectPath: \"result.material\", expectOp: \"equals\", expectValue: \"removed\".")
+    if KEY in args:
+        raise ToolError("invalid_input", "expect and expectPath: one form of a check, not both. " + words)
+    path, op = args.pop("expectPath", None), args.pop("expectOp", None)
+    missing = "expectValue" not in args
+    value = args.pop("expectValue", None)
+    if not isinstance(path, str) or not path.strip():
+        raise ToolError("invalid_input", "expectPath: missing or not text. " + words)
+    if op not in livescript.CHECKS:
+        raise ToolError("invalid_input", f"expectOp {op!r}: not one of {', '.join(livescript.CHECKS)}. " + words)
+    if missing:
+        if op != "exists":
+            raise ToolError("invalid_input", f"expectValue: missing (expectOp {op} compares with it). " + words)
+        value = True
+    args[KEY] = {"path": path, op: value}
+
+
+_BUILTIN = {}
+
+
+def builtins_on():
+    """The test setting AGENTLINK_BUILTIN_CHECKS: on unless "0" (owner, 30 Nov:
+    on by default; the model cannot turn them off)."""
+    import os
+
+    return os.environ.get("AGENTLINK_BUILTIN_CHECKS", "1").strip() != "0"
+
+
+def builtins(name, args):
+    """The built-in checks of tool name for these inputs (data/builtin_checks.json),
+    in the form check() reads, each with builtIn (why) and skipMissing."""
+    if not builtins_on():
+        return []
+    if not _BUILTIN:
+        import os
+
+        try:
+            with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "builtin_checks.json"), encoding="utf-8") as f:
+                _BUILTIN.update((json.load(f).get("entries") or {}))
+        except (OSError, ValueError):
+            _BUILTIN["_none"] = {}
+    e = _BUILTIN.get(name) or {}
+    a = args if isinstance(args, dict) else {}
+    out = []
+    for c in e.get("checks") or []:
+        given = c.get("ifGiven")
+        if given is not None and not (isinstance(a.get(given), (int, float)) and not isinstance(a.get(given), bool)):
+            continue
+        ext = c.get("ifExtent")
+        if ext is not None and str(a.get("extent", ext)).lower() != ext:
+            continue
+        rec = {"path": c["path"], "builtIn": c["why"], "skipMissing": True}
+        if "equalsInput" in c:
+            rec["equals"] = float(a[c["equalsInput"]])
+        for k in ("atLeast", "atMost"):
+            if k in c:
+                rec[k] = c[k]
+        out.append(rec)
+    return out
+
+
 def take(tool, args):
     """expect, taken off the arguments when the tool does not take it
-    itself; None when the call has none."""
-    if not isinstance(args, dict) or KEY not in args or takes_own(tool):
+    itself, with the tool's built-in checks after it; None when the call has
+    neither. The flat keys are folded first. A model check on the same path
+    as a built-in one is added to it: both must hold, so the model can
+    tighten a check but not turn it off (owner, 30 Nov)."""
+    if not isinstance(args, dict) or takes_own(tool):
         return None
-    return form(args.pop(KEY))
+    fold(args)
+    own = form(args.pop(KEY)) if KEY in args else []
+    extra = builtins(getattr(tool, "name", ""), args)
+    got = list(own) + extra
+    return got or None
 
 
 def _short(got):
@@ -112,8 +195,48 @@ def check(body, checks):
     out = []
     for i, e in enumerate(checks or []):
         found = livescript.walk(body, walk_path(e["path"], i))
+        if not found and e.get("skipMissing"):
+            continue  # a built-in check of a key this answer does not have
         ok, wanted, got = livescript.check_one(found, e)
-        out.append({"path": e["path"], "holds": bool(ok), "wanted": wanted, "got": _short(got)})
+        rec = {"path": e["path"], "holds": bool(ok), "wanted": wanted, "got": _short(got)}
+        if e.get("builtIn"):
+            rec["builtIn"] = e["builtIn"]
+        if not ok and not found:
+            # s1129b QA fix 9: "(missing)" five times, with the value at a.volume.
+            near = paths_ending(body, walk_path(e["path"], i).split(".")[-1])
+            if near:
+                rec["foundAt"] = near
+        elif not ok and "equals" in e and isinstance(e["equals"], (int, float)) and not isinstance(e["equals"], bool) \
+                and any(isinstance(v, (int, float)) and not isinstance(v, bool) for v in found):
+            rec["note"] = "equals is exact; atLeast and atMost give a range"
+        out.append(rec)
+    return out
+
+
+FOUND_AT = 3
+
+
+def paths_ending(body, key, most=FOUND_AT, depth=6):
+    """{ path: value } of the places in body where key is, in the path form a
+    check takes ("a.volume", "made[1].face"); at most `most`."""
+    out = {}
+
+    def walk(v, path, d):
+        if len(out) >= most or d > depth:
+            return
+        if isinstance(v, dict):
+            for k, x in v.items():
+                p = f"{path}.{k}" if path else str(k)
+                if k == key:
+                    out[p] = _short(x)
+                    if len(out) >= most:
+                        return
+                walk(x, p, d + 1)
+        elif isinstance(v, list):
+            for j, x in enumerate(v[:20]):
+                walk(x, f"{path}[{j + 1}]", d + 1)
+
+    walk(body, "", 0)
     return out
 
 
@@ -126,7 +249,11 @@ def put(body, records):
     if not isinstance(body, dict) or records is None:
         return body
     out = dict(body)
-    out["expected"] = records
+    # A built-in check that holds is not listed (the card states it); one that
+    # does not hold is, with why (owner, 30 Nov: smallest exact context).
+    shown = [r for r in records if not r.get("builtIn") or not r.get("holds")]
+    if shown:
+        out["expected"] = shown
     if not held(records):
         out["expectHeld"] = False
     return out
