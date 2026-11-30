@@ -49,7 +49,7 @@ from agentlink.protocol import ToolError  # noqa: E402
 # 25 Nov orientation: + axes, on_words, face_pick_said (sketch readers), axes (sketch_more reader).
 # 27 Nov, facts only: optimalBoundingBox is a read (the exact box), so box_of, stats, body_reading and their users read; + thread_change (a changer).
 # 28 Nov, result records: + face_extent, body_has_solid, con_list (sketch readers); new_result and con_brief are gone.
-PIN = "c573a0c3f0166ac62505e448db61a37ee19078f4dcb4b0378409861419d6e567"  # 30 Nov: + visible_solids (QA fix 3), direction_reversed (world-axis direction)
+PIN = "0f7b8b6926329d4a69ff6e0c74d2bfd7e21f01940c7f590c904968aa66fb5631"  # 30 Nov: + lay_face, face_now (object_lay)
 # Test drive of 20 Nov: holds, element_centre, joint_gap and short_id read; let_go and gap_set change; bom_row reads the material
 # cards (their cache is set on the first read), so it is no reader by the census any more.
 # Bicycle drive of 20 Nov: coupling_teeth, overlap_words, sweep_rest and split_static read; auto_flip changes (it solves).
@@ -61,7 +61,7 @@ PIN = "c573a0c3f0166ac62505e448db61a37ee19078f4dcb4b0378409861419d6e567"  # 30 N
 # 21 Nov, bicycle L5 build: + driven_rows (a reader), attach_edge, held_back, pipe_options (changers).
 # 22 Nov, face selectors: + face_pick (a sketch reader).
 # 25 Nov orientation: + axes, on_words, face_pick_said (sketch), axes (sketch_more); up_frame is not a reader (it makes a placement).
-COUNTS = {"readers": 985, "changers": 165, "families": 37}
+COUNTS = {"readers": 987, "changers": 165, "families": 37}
 
 # The stand-in suites whose cases are run: name -> (stand-in, cases, family files).
 SUITES = {
@@ -410,8 +410,8 @@ class Census(unittest.TestCase):
 # tools 395: face_find, a reader of the faces a description names (29 Nov).
 # 783: sketch_new refuses mode or at without edge (30 Nov).
 # 787: pd_pad and pd_pocket refuse direction with reversed or with two sides (30 Nov).
-# tools 397: face_points (a reader) and object_stack (a change) (30 Nov); 791: their leading refusals.
-TOTAL = {"tools": 397, "steps": 384, "leadingRefusals": 791, "noArgument": 38, "blocked": 109, "needsArguments": 200, "complete": 75, "noCheck": 65}
+# tools 398: + object_lay (a change) (30 Nov); 794: its three leading refusals.
+TOTAL = {"tools": 398, "steps": 385, "leadingRefusals": 794, "noArgument": 38, "blocked": 109, "needsArguments": 201, "complete": 75, "noCheck": 65}
 
 
 class Agreement(unittest.TestCase):

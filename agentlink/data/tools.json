@@ -39476,6 +39476,145 @@
    ],
    "answer": {"fields": {"value": "=str(q)", "to": "=to", "result": "=float(ten)", "text": {"fmt": "{v:.6g} {to}"}}}
   },
+  "object_lay": {
+   "group": "std_more",
+   "card": {
+    "does": "Turn an object so one flat face lies down on z 0, face down: \"lay it on this face\" in one call",
+    "inputNotes": {
+     "object": {
+      "means": "the object to turn: a Body or a Part object (not a feature inside a body)"
+     },
+     "face": {
+      "means": "the flat face to lie down, as FreeCAD names it",
+      "forms": [
+       "\"Face6\"",
+       "\"Box.Face6\""
+      ]
+     },
+     "align": {
+      "means": "where the face centre goes: \"keep\" keeps its x and y; \"origin\" puts it at x 0, y 0",
+      "values": [
+       "keep",
+       "origin"
+      ]
+     }
+    },
+    "effects": [
+     "Only object's Placement changes: the turn is about the face centre, then the face goes to z 0",
+     "The hub uses no rule of its own: align is needed",
+     "The answer gives the face normal before and after, as FreeCAD measures them, and the face's z range after"
+    ],
+    "returns": {
+     "object": {
+      "means": "the object turned"
+     },
+     "face": {
+      "means": "the face that lies down"
+     },
+     "normalBefore": {
+      "means": "the face's outward normal before [x, y, z]"
+     },
+     "normalAfter": {
+      "means": "the face's outward normal after, as FreeCAD measures it ([0, 0, -1]: face down)"
+     },
+     "faceZ": {
+      "means": "the face's z range after [min, max] (both 0: it lies on z 0)",
+      "unit": "mm"
+     },
+     "box": {
+      "means": "object's box after, { x, y, z } as [min, max]",
+      "unit": "mm"
+     }
+    }
+   },
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "object": {
+      "type": "string"
+     },
+     "face": {
+      "type": "string"
+     },
+     "align": {
+      "type": "string",
+      "enum": [
+       "keep",
+       "origin"
+      ]
+     }
+    },
+    "required": [
+     "object",
+     "face",
+     "align"
+    ],
+    "additionalProperties": false
+   },
+   "changes": true,
+   "source": "Agent Link",
+   "date": "2026-11-30",
+   "runner": "steps",
+   "steps": [
+    {
+     "let": {
+      "o": "=objs([a.object], 'object')[0]"
+     }
+    },
+    {
+     "refuse": {
+      "fmt": "object: {o.Label} ({o.TypeId}) has no Placement to move."
+     },
+     "when": "=not has(o, 'Placement')"
+    },
+    {
+     "refuse": {
+      "fmt": "object: {o.Label} is a feature inside a body; move its Body."
+     },
+     "when": "=has(o, 'getParentGeoFeatureGroup') and o.getParentGeoFeatureGroup() is not None and o.getParentGeoFeatureGroup().TypeId == 'PartDesign::Body'"
+    },
+    {
+     "refuse": {
+      "fmt": "{o.Label} has no shape to measure."
+     },
+     "when": "=not has(o, 'Shape') or o.Shape.isNull()"
+    },
+    {
+     "let": {
+      "laid": "=lay_face(o, a.face, a.align)"
+     }
+    },
+    {
+     "set": {
+      "o.Placement": "=laid[0]"
+     }
+    },
+    {
+     "do": "=doc().recompute()"
+    },
+    {
+     "let": {
+      "now": "=face_now(o, laid[1])",
+      "bb": "=o.Shape.BoundBox"
+     }
+    }
+   ],
+   "answer": {
+    "via": "done",
+    "with": [
+     "=tool",
+     "$fields"
+    ],
+    "fields": {
+     "object": "=o.Label",
+     "face": "=laid[1]",
+     "normalBefore": "=laid[2]",
+     "normalAfter": "=now[0]",
+     "faceZ": "=now[1]",
+     "box": "={'x': [round(bb.XMin, 4), round(bb.XMax, 4)], 'y': [round(bb.YMin, 4), round(bb.YMax, 4)], 'z': [round(bb.ZMin, 4), round(bb.ZMax, 4)]}"
+    }
+   }
+  },
   "object_stack": {
    "group": "std_more",
    "card": {

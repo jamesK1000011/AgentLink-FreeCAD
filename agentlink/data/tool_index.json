@@ -235,6 +235,7 @@
   "object_freeze": {"workbench": null, "commands": ["Std_ToggleFreeze"], "words": ["lock", "thaw"], "source": "FreeCAD 1.1.0 source; Agent Link", "date": "2026-11-16"},
   "object_get": {"workbench": null, "commands": [], "words": ["properties", "values", "read", "inspect"], "source": "FreeCAD 1.1.0 source; Agent Link", "date": "2026-11-16"},
   "object_group": {"workbench": null, "commands": ["Std_Group"], "words": ["folder", "organise", "tree"], "source": "FreeCAD 1.1.0 source; Agent Link", "date": "2026-11-16"},
+  "object_lay": {"workbench": null, "commands": [], "words": ["flat", "down", "rest", "orient", "print", "bed", "face"], "source": "FreeCAD 1.1.0 source; Agent Link", "date": "2026-11-16"},
   "object_list": {"workbench": null, "commands": [], "words": ["tree", "objects", "names", "labels", "all"], "source": "FreeCAD 1.1.0 source; Agent Link", "date": "2026-11-16"},
   "object_rename": {"workbench": null, "commands": [], "words": ["label", "name"], "source": "FreeCAD 1.1.0 source; Agent Link", "date": "2026-11-16"},
   "object_set": {"workbench": null, "commands": ["Std_Placement"], "words": ["property", "placement", "position", "move", "change", "edit"], "source": "FreeCAD 1.1.0 source; Agent Link", "date": "2026-11-16"},

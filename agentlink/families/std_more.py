@@ -360,6 +360,39 @@ def tools(s):
         pl = o.Placement
         return FreeCAD.Placement(pl.Base + FreeCAD.Vector(*mv), pl.Rotation)
 
+    def lay_face(o, face, align):
+        """object_lay (owner ranking S2-11, "lay this face down"): the Placement
+        that turns o so its flat face points down (-Z) and sits on z 0, turned
+        about the face's centre. align, always stated (the hub uses no rule of
+        its own): "keep" keeps the face centre's x and y; "origin" puts the face
+        centre at x 0, y 0. Returns (placement, face name, normal before)."""
+        if align not in ("keep", "origin"):
+            raise ToolError("invalid_input", f"align {align!r}: \"keep\" (the face centre keeps its x and y) or \"origin\" (the face centre goes to x 0, y 0).")
+        name = str(face).split(".")[-1]
+        if not name.startswith("Face") or not name[4:].isdigit():
+            raise ToolError("invalid_input", f"face {face!r}: a face of {o.Label} as FreeCAD names it (\"Face6\" or \"{o.Name}.Face6\"); face_find gives one from words.")
+        n_faces = len(o.Shape.Faces)
+        if int(name[4:]) < 1 or int(name[4:]) > n_faces:
+            raise ToolError("not_found", f"face {name}: {o.Label} has Face1..Face{n_faces}.")
+        f = o.Shape.getElement(name)
+        if "Plane" not in type(f.Surface).__name__:
+            raise ToolError("invalid_input", f"face {name} of {o.Label} is a {type(f.Surface).__name__}, not flat: only a flat face lies down.")
+        u0, u1, v0, v1 = f.ParameterRange
+        nrm = f.normalAt((u0 + u1) / 2, (v0 + v1) / 2)
+        c = f.CenterOfMass
+        rot = FreeCAD.Rotation(nrm, FreeCAD.Vector(0, 0, -1))
+        c2 = rot.multVec(c)
+        tx = (c.x - c2.x, c.y - c2.y) if align == "keep" else (-c2.x, -c2.y)
+        turn = FreeCAD.Placement(FreeCAD.Vector(tx[0], tx[1], -c2.z), rot)
+        return turn.multiply(o.Placement), name, [round(x, 6) + 0.0 for x in (nrm.x, nrm.y, nrm.z)]
+
+    def face_now(o, name):
+        """The face's measured normal and its z range now: [nx, ny, nz], [zmin, zmax]."""
+        f = o.Shape.getElement(name)
+        u0, u1, v0, v1 = f.ParameterRange
+        n = f.normalAt((u0 + u1) / 2, (v0 + v1) / 2)
+        return [round(x, 6) + 0.0 for x in (n.x, n.y, n.z)], [round(f.BoundBox.ZMin, 4) + 0.0, round(f.BoundBox.ZMax, 4) + 0.0]
+
     def rigid_fit(P, Q):
         """The rigid move that best lays points P on Q (least squares, no
         scaling; fewer than three pairs: a move only): (its 4 × 4 matrix as
@@ -394,7 +427,7 @@ def tools(s):
                    "shape_kind": shape_kind, "SCAD_COLOURS": SCAD_COLOURS, "no_placement": lambda: FreeCAD.Placement(), "tidy_range": tidy_range,
                    "dot_path": dot_path, "dot_text": dot_text, "dot_draw": dot_draw, "which": which, "write_text": write_text,
                    "gui_up": lambda: bool(getattr(FreeCAD, "GuiUp", False)), "frozen": frozen, "toggle_freeze": toggle_freeze,
-                   "quantity": lambda text: FreeCAD.Units.Quantity(text), "pair_points": pair_points, "rigid_fit": rigid_fit, "stack_move": stack_move, "stacked": stacked,
+                   "quantity": lambda text: FreeCAD.Units.Quantity(text), "pair_points": pair_points, "rigid_fit": rigid_fit, "stack_move": stack_move, "stacked": stacked, "lay_face": lay_face, "face_now": face_now,
                    "moved_by": lambda m, pl: FreeCAD.Placement(FreeCAD.Matrix(*m)).multiply(pl), "degrees": math.degrees,
                    "far_doc": lambda to, file: far_doc(s, to, file), "same_tree": lambda fd: same_tree(s, fd),
                    "find_in": lambda fd, ref, what="object": picks.find(fd if fd is not None else d(), ref, what)}
