@@ -162,6 +162,12 @@
     "queries": {
      "means": "a list of searches (up to 6) and tool names (up to 20) in one call"
     },
+    "returns": {
+     "means": "a part of an answer by name (\"volumeChange\"): the tools whose answers have it, then the tools whose part meanings name the word",
+     "forms": [
+      "\"volumeChange\""
+     ]
+    },
     "card": {
      "means": "a tool name or a list of names: their cards"
     },

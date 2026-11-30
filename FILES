@@ -547,6 +547,7 @@ tests/test_orient_1122.py
 tests/test_orient_words_1125.py
 tests/test_othernames_1129.py
 tests/test_outcome_exit_1122.py
+tests/test_output_schema_1130.py
 tests/test_outputs.py
 tests/test_overlay.py
 tests/test_owner_services.py
@@ -580,6 +581,7 @@ tests/test_red_team4_hub.py
 tests/test_redteam4_hub.py
 tests/test_refusal_form_1129.py
 tests/test_refusal_kinds.py
+tests/test_related_faces_1130.py
 tests/test_release.py
 tests/test_release_tools.py
 tests/test_rename_pd_1124.py

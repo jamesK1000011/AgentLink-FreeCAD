@@ -80,6 +80,27 @@ def _with_health(session, tool, args):
         return health.attach(session, tool, m, out, args)
 
 
+
+def output_schema_on():
+    """AGENTLINK_OUTPUT_SCHEMA=1: tools list an outputSchema from their card's
+    returns, and answers carry structuredContent (owner, 30 Nov: off by default,
+    because every client's listing grows)."""
+    return os.environ.get("AGENTLINK_OUTPUT_SCHEMA", "0").strip() in ("1", "on", "true")
+
+
+def returns_schema(returns):
+    """A loose JSON schema of an answer from a card's returns: each part with
+    its meaning; any part may be missing (narrowed, delta or held answers) and
+    others may come (the hub's own parts)."""
+    props = {}
+    for k, v in returns.items():
+        name = str(k).split(".")[0]
+        if name in props:
+            continue
+        means = v.get("means") if isinstance(v, dict) else str(v)
+        props[name] = {"description": means or name}
+    return {"type": "object", "properties": props, "additionalProperties": True}
+
 class ToolError(Exception):
     """A refusal the agent can act on: a code (invalid_input, not_found,
     failed) and a message that says what to do next. kind: fixable, retry
@@ -390,7 +411,10 @@ class Tool:
         if self.fields and self.fields.get("does"):
             from . import cards
 
-            return {"name": self.name, "description": self.fields["does"], "inputSchema": cards.bare(self.schema)}
+            got = {"name": self.name, "description": self.fields["does"], "inputSchema": cards.bare(self.schema)}
+            if output_schema_on() and isinstance(self.fields.get("returns"), dict):
+                got["outputSchema"] = returns_schema(self.fields["returns"])
+            return got
         return {"name": self.name, "description": self.description, "inputSchema": self.schema}
 
 
@@ -1650,6 +1674,15 @@ class Server:
                             result = self.call(params)
                     else:
                         result = self.call(params)
+                if output_schema_on() and isinstance(result, dict) and not result.get("isError"):
+                    # typed returns (ranking items 11, 31; owner 30 Nov: a named setting, off by default):
+                    # a client that reads outputSchema gets the answer as structuredContent too.
+                    try:
+                        sc = json.loads(result["content"][0]["text"])
+                        if isinstance(sc, dict):
+                            result = {**result, "structuredContent": sc}
+                    except (ValueError, KeyError, IndexError, TypeError):
+                        pass
             elif mid is None:
                 return None  # notifications/initialized and the like
             else:

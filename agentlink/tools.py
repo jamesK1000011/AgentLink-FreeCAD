@@ -3550,6 +3550,29 @@ def build_server(session, name="freecad-agentlink", version="1.0.0", lean=None):
             return got
         if a.get("groups"):
             return tool_groups({})
+        if a.get("returns"):
+            # ranking item 12 (owner, 30 Nov): the tools whose answers give a part,
+            # by the card's returns (the part's name, or a word in its meaning).
+            word = str(a["returns"]).strip()
+            low = word.lower()
+            exact, near = [], []
+            for t in server.tools.values():
+                rets = ((getattr(t, "fields", None) or {}).get("returns")) or {}
+                if not isinstance(rets, dict):
+                    continue
+                keys = [k for k in rets if str(k).split(".")[0].lower() == low or str(k).lower() == low]
+                if keys:
+                    exact.append({"tool": t.name, "part": keys[0], "means": (rets[keys[0]] or {}).get("means") if isinstance(rets[keys[0]], dict) else None})
+                    continue
+                means = [k for k, v in rets.items() if isinstance(v, dict) and low in str(v.get("means", "")).lower()]
+                if means:
+                    near.append({"tool": t.name, "part": means[0], "means": rets[means[0]].get("means")})
+            limit = int(a.get("limit") or 8)
+            got = sorted(exact, key=lambda r: r["tool"]) + sorted(near, key=lambda r: r["tool"])
+            out = {"returns": word, "tools": got[:limit], "count": len(got)}
+            if len(got) > limit:
+                out["toolsLeftOut"] = len(got) - limit
+            return out
         # tool and queries in one call; names (also written loosely) give
         # their cards, everything else is searched (owner, 22 Nov).
         names, qs, read_as = sort_find(server, a)
@@ -3616,8 +3639,9 @@ def build_server(session, name="freecad-agentlink", version="1.0.0", lean=None):
                           "A card has two example calls and fill. plain has every input. ready is the same call filled from the open document. fill names the values to give. card and queries can be in one call: cards gives the cards, results the searches. groups: true gives the tool groups and what each holds. group: narrows a search. Every tool is "
                           "callable by name, listed or not. Where the client sends only listed tools, use run for one call. Use batch for several calls. Use fast for several calls with one short answer. listing: true answers what the "
                           "client is shown now (mode, style, count, tokens, names). to: a .json file gets the whole listing. The write rule of every tool applies to it. "
+                          "returns: a part name (\"volumeChange\") gives the tools whose answers have that part. Then come the tools whose part meanings name the word. "
                           "There is no sketch_rectangle, sketch_circle or pad tool: sketch_add takes kind, and the pad tool is pd_pad. Changes nothing.",
-             obj({"words": {"type": "string"}, "queries": {"type": "array", "items": {"type": "string"}}, "card": {"anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}]},
+             obj({"words": {"type": "string"}, "returns": {"type": "string"}, "queries": {"type": "array", "items": {"type": "string"}}, "card": {"anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}]},
                   "groups": {"type": "boolean"}, "group": {"type": "string"}, "limit": {"type": "integer", "minimum": 1, "maximum": 20}, "listing": {"type": "boolean"}, "to": {"type": "string"}}), tool_find, group="find"),
         Tool("guide_read", "Read how to do a task: the workflow, and the traps that the tools' own descriptions do not give. No topic: the index. For each guide: its sections, "
                            "and what the guide and each section cost to read (tokens). sectionTokens: each section's name, in the guide's order, with its cost (approximate, "

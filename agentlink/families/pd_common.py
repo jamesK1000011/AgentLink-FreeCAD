@@ -906,7 +906,61 @@ def ray_faces(body, at, toward):
 FIND_ROWS = 12
 
 
-def face_find(body, pick=None, facing=None, type=None, of=None, largest=False):
+RELATED_MM = 1e-4  # stated tolerances of related faces (ranking E19, owner 30 Nov)
+RELATED_RAD = 1e-6
+
+
+def _axis_of(face):
+    """(kind, point, unit direction) of a flat face's plane or a round face's
+    axis; None for other surfaces."""
+    srf = face.Surface
+    name = type(srf).__name__
+    try:
+        if name == "Plane":
+            return "plane", srf.Position, srf.Axis
+        if name in ("Cylinder", "Cone", "Sphere", "Toroid", "SurfaceOfRevolution"):
+            c = getattr(srf, "Center", None) or getattr(srf, "Apex", None) or getattr(srf, "Location", None)
+            if name == "Sphere":
+                return "point", c, None
+            return "axis", c, srf.Axis
+    except Exception:  # noqa: BLE001 - not read
+        return None
+    return None
+
+
+def related_faces(shape, k):
+    """Faces that share a plane or an axis with face k (0-based): [(index,
+    "coplanar" | "coaxial" | "concentric")], within RELATED_MM and RELATED_RAD."""
+    me = _axis_of(shape.Faces[k])
+    if me is None:
+        return []
+    kind, p0, d0 = me
+    out = []
+    for i, f in enumerate(shape.Faces):
+        if i == k:
+            continue
+        other = _axis_of(f)
+        if other is None or other[0] != kind:
+            continue
+        _k, p1, d1 = other
+        if kind == "point":
+            if (p1 - p0).Length <= RELATED_MM:
+                out.append((i, "concentric"))
+            continue
+        if abs(abs(d0.getAngle(d1)) % math.pi) > RELATED_RAD and abs(math.pi - d0.getAngle(d1)) > RELATED_RAD:
+            continue
+        v = p1 - p0
+        if kind == "plane":
+            if abs(v.dot(d0)) <= RELATED_MM:
+                out.append((i, "coplanar"))
+        else:
+            off = v - d0 * v.dot(d0) if d0.Length else v
+            if off.Length <= RELATED_MM:
+                out.append((i, "coaxial"))
+    return out
+
+
+def face_find(body, pick=None, facing=None, type=None, of=None, largest=False, like=None):
     """The faces of a body's solid that a description names, each with its
     real name, so the next call can pass the name (owner, 29 Nov: a mirror
     tool takes face names; finding a face by what it is comes first, here).
@@ -942,6 +996,16 @@ def face_find(body, pick=None, facing=None, type=None, of=None, largest=False):
         if largest and idx:
             top = max(descs[i]["area"] for i in idx)
             idx = [i for i in idx if descs[i]["area"] >= top - facesel.TIE]
+    rel = None
+    if like is not None:
+        # E19: the faces that share a plane or an axis with one face, by its FreeCAD name
+        m = re.match(r"^(?:.+\.)?Face([1-9][0-9]*)$", str(like))
+        if not m or int(m.group(1)) > len(shape.Faces):
+            raise ToolError("invalid_input", f"like: a face of {body.Label} by its name (\"{who}.Face6\"), Face1..Face{len(shape.Faces)}.")
+        rel = dict(related_faces(shape, int(m.group(1)) - 1))
+        if rel == {} and _axis_of(shape.Faces[int(m.group(1)) - 1]) is None:
+            raise ToolError("invalid_input", f"like: Face{m.group(1)} is neither flat nor round about an axis: no plane or axis to share.")
+        idx = [i for i in idx if i in rel]
     rows = []
     for i in idx[:FIND_ROWS]:
         f = descs[i]
@@ -949,8 +1013,10 @@ def face_find(body, pick=None, facing=None, type=None, of=None, largest=False):
         rows.append({"face": f"{who}.Face{i + 1}", "center": [round(c, 3) + 0.0 for c in f["center"]],
                      "normal": orient.axis_word(tuple(n)) if n is not None else None,
                      "normalVector": [round(c, 4) + 0.0 for c in n] if n is not None else None,
-                     "area": round(float(f["area"]), 3), "type": f.get("type")})
+                     "area": round(float(f["area"]), 3), "type": f.get("type"), **({"relation": rel[i]} if rel else {})})
     out = {"body": body.Label, "matches": rows, "count": len(idx)}
+    if rel is not None:
+        out["tolerance"] = {"mm": RELATED_MM, "rad": RELATED_RAD}
     if len(idx) > FIND_ROWS:
         out["matchesLeftOut"] = len(idx) - FIND_ROWS
     if read_as:

@@ -13819,10 +13819,23 @@
      "largest": {
       "means": "true keeps only the largest of the faces found",
       "default": false
+     },
+     "like": {
+      "means": "a face by its FreeCAD name: the faces on its plane (coplanar), axis (coaxial) or centre (concentric)",
+      "forms": [
+       "\"Pad.Face6\""
+      ]
      }
     },
     "links": [
-     {"inputs": ["pick", "facing"], "rel": "excludes", "line": "pick names its faces alone: not with facing, type, of or largest"}
+     {
+      "inputs": [
+       "pick",
+       "facing"
+      ],
+      "rel": "excludes",
+      "line": "pick names its faces alone: not with facing, type, of or largest"
+     }
     ],
     "effects": [
      "It reads only: nothing changes",
@@ -13842,6 +13855,12 @@
      },
      "readAs": {
       "means": "with pick: each pick and the faces it named"
+     },
+     "tolerance": {
+      "means": "with like: the distance (mm) and angle (rad) within which a plane or axis is the same"
+     },
+     "matches.relation": {
+      "means": "with like: coplanar, coaxial or concentric"
      }
     }
    },
@@ -13874,13 +13893,27 @@
      },
      "type": {
       "type": "string",
-      "enum": ["plane", "cylinder", "cone", "sphere", "torus", "bspline", "bezier", "revolution", "extrusion", "offset"]
+      "enum": [
+       "plane",
+       "cylinder",
+       "cone",
+       "sphere",
+       "torus",
+       "bspline",
+       "bezier",
+       "revolution",
+       "extrusion",
+       "offset"
+      ]
      },
      "of": {
       "type": "string"
      },
      "largest": {
       "type": "boolean"
+     },
+     "like": {
+      "type": "string"
      }
     },
     "additionalProperties": false
@@ -13890,10 +13923,22 @@
    "date": "2026-11-29",
    "runner": "steps",
    "steps": [
-    {"let": {"b": "=body(a.body)"}},
-    {"let": {"st": "=face_find(b, a.get('pick'), a.get('facing'), a.get('type'), a.get('of'), bool(a.get('largest')))"}}
+    {
+     "let": {
+      "b": "=body(a.body)"
+     }
+    },
+    {
+     "let": {
+      "st": "=face_find(b, a.get('pick'), a.get('facing'), a.get('type'), a.get('of'), bool(a.get('largest')), a.get('like'))"
+     }
+    }
    ],
-   "answer": {"fields": {"...": "=st"}}
+   "answer": {
+    "fields": {
+     "...": "=st"
+    }
+   }
   },
   "pd_hole": {
    "group": "feature",
