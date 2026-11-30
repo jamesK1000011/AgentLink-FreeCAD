@@ -26,6 +26,13 @@ class CardSets(unittest.TestCase):
         self.assertEqual(got["onRequest"], ["links", "effects"])
         self.assertNotIn("links", got)
 
+    def test_v2_is_v1_with_the_effects(self):
+        # Owner, 30 Nov (after s1129c): expand the default card with its effects.
+        os.environ["AGENTLINK_CARD_DEFAULTS"] = "v2"
+        got = cards.defaults_cut(dict(CARD))
+        self.assertEqual(got["effects"], ["e"])
+        self.assertEqual(got["onRequest"], ["links"])
+
     def test_named_fields_are_never_cut(self):
         os.environ["AGENTLINK_CARD_DEFAULTS"] = "v1"
         self.assertEqual(cards.defaults_cut(dict(CARD), want=["returns"]), CARD)

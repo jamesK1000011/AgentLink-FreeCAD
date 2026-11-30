@@ -329,8 +329,11 @@ def serve(t, extra=None, want=None):
 #   v1   tool, freecad, does, inputs, inputNotes, one example, and the names
 #        of the answer's parts only (returns as a list); the rest on request
 #        (what: ["links", "effects", "returns"]).
-CARD_SETS = ("all", "v1")
+#   v2   v1 and the effects (owner, 30 Nov, after s1129c: 0 of 207 card
+#        reads asked for effects, and 14 runs needed one).
+CARD_SETS = ("all", "v1", "v2")
 V1_KEEP = ("tool", "group", "changes", "does", "freecad", "inputs", "inputNotes", "examples", "returns")
+KEEP = {"v1": V1_KEEP, "v2": V1_KEEP + ("effects",)}
 
 
 def card_set():
@@ -344,7 +347,7 @@ def defaults_cut(out, want=None):
     """The card cut to the default set when the call named no fields."""
     if want or card_set() == "all":
         return out
-    got = {k: v for k, v in out.items() if k in V1_KEEP}
+    got = {k: v for k, v in out.items() if k in KEEP[card_set()]}
     if isinstance(got.get("returns"), dict):
         got["returns"] = list(got["returns"])  # the names; what: ["returns"] gives their meanings
     ex = got.get("examples")
