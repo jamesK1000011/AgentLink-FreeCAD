@@ -2897,6 +2897,77 @@ def build_server(session, name="freecad-agentlink", version="1.0.0", lean=None):
         except _chain.Miss as e:
             raise ToolError(e.code, e.message) from None
 
+    def record_replay(a):
+        """record_replay { path, into }: the calls of a batch's record run again,
+        in order, on a new document (ranking item 45/59, owner 30 Nov), and each
+        call's answer compared with the recorded one: a face name that no longer
+        fits, a volume that differs. doc_save, doc_close and doc_switch are not
+        run (a session_state read keeps their place, so $from numbers hold)."""
+        name = a.get("path")
+        into = a.get("into")
+        if not isinstance(name, str) or not name.lower().endswith(".json"):
+            raise ToolError("invalid_input", "path: a batch's record (.json), as its answer's record gives it.")
+        if not isinstance(into, str) or not into.strip():
+            raise ToolError("invalid_input", "into: the name of the new document the calls run in.")
+        from . import paths as _paths_mod
+
+        p = _batch_path(name)
+        _paths_mod.check("record_replay", "path", p, s.out_dir, False)
+        try:
+            with open(p, encoding="utf-8") as f:
+                rec = json.load(f)
+        except (OSError, ValueError) as e:
+            raise ToolError("not_found", f"{name}: not a batch record that can be read ({type(e).__name__}).") from None
+        calls, results = rec.get("calls") or [], rec.get("results") or []
+        if not calls:
+            raise ToolError("invalid_input", f"{name}: the record has no calls.")
+        new, first_doc = [], True
+        for c in calls:
+            t = c.get("tool") if isinstance(c, dict) else None
+            if t == "doc_new" and first_doc:
+                new.append({"tool": "doc_new", "name": into.strip()})
+                first_doc = False
+            elif t in ("doc_new", "doc_save", "doc_close", "doc_switch", "doc_save_all"):
+                new.append({"tool": "session_state", "orient": True})
+            else:
+                new.append(c)
+        if first_doc:
+            new.insert(0, {"tool": "doc_new", "name": into.strip()})
+        shift = 1 if len(new) > len(calls) else 0
+        got = server.call({"name": "batch", "arguments": {"calls": new, "stopOnError": False}})
+        try:
+            body = json.loads(got["content"][0]["text"])
+        except (ValueError, KeyError, IndexError, TypeError):
+            raise ToolError("failed", "the replay's batch gave no answer that can be read.") from None
+        rows = body.get("results") or []
+        differ, same = [], 0
+        for i, c in enumerate(calls):
+            t = c.get("tool") if isinstance(c, dict) else None
+            if t in ("doc_new", "doc_save", "doc_close", "doc_switch", "doc_save_all"):
+                continue
+            was = results[i] if i < len(results) and isinstance(results[i], dict) else {}
+            now = rows[i + shift] if i + shift < len(rows) and isinstance(rows[i + shift], dict) else {}
+            wr, nr = was.get("result") if isinstance(was.get("result"), dict) else {}, now.get("result") if isinstance(now.get("result"), dict) else {}
+            d = {}
+            if bool(was.get("ok")) != bool(now.get("ok")):
+                d["ok"] = [bool(was.get("ok")), bool(now.get("ok"))]
+                if not now.get("ok"):
+                    d["error"] = ((now.get("error") or {}).get("message") if isinstance(now.get("error"), dict) else now.get("error"))
+            for k in ("volume", "faces"):
+                if isinstance(wr.get(k), (int, float)) and isinstance(nr.get(k), (int, float)) and abs(wr[k] - nr[k]) > 0.01:
+                    d[k] = [wr[k], nr[k]]
+            for k in ("renamed", "namesChanged"):
+                if nr.get(k):
+                    d[k] = nr[k]
+            if d:
+                differ.append({"call": i, "tool": t, **d})
+            else:
+                same += 1
+        out = {"into": into.strip(), "calls": len(calls), "same": same, "differ": differ}
+        if body.get("record"):
+            out["record"] = body["record"]
+        return out
+
     def _batch_to(to, got, first, lines="all", full=False):
         """to: the whole answer goes to a .json file and a line per call
         comes back — a long run's answers (each with its reading, health
@@ -3737,6 +3808,11 @@ def build_server(session, name="freecad-agentlink", version="1.0.0", lean=None):
         Tool("record_read", "Read back a part of a batch's record or of a writeTo file: an answer that a reply left out. path: the .json file (the batch answer's record, "
                             "or written). at: a path in it, \"results[1].result\" (a list place is [1], counting from 1). Changes nothing.",
              obj({"path": {"type": "string"}, "at": {"type": "string"}}, ["path"]), record_read),
+        Tool("record_replay", "Run the calls of a batch's record again, in order, on a new document. Each answer is compared with the recorded one. "
+                              "path: the record (.json). into: the new document's name. doc_save, doc_close and doc_switch are not run; a session_state read keeps their place. "
+                              "Answer: same (the count of calls that answered alike), differ [{ call, tool, ok [was, now], error, volume [was, now], faces, renamed, namesChanged }] "
+                              "(a call counts from 0), record (the replay's own record). It shows a face name that no longer fits the rebuilt part.",
+             obj({"path": {"type": "string"}, "into": {"type": "string"}}, ["path", "into"]), record_replay),
         Tool("outputs_clean", "Clear the output folder of what Agent Link made there and no longer needs (only files it recorded). That is shots past the last 50 and 3 days, and "
                               "solver and job runs past 14 days. Also FreeCAD backups past 7; exports are only listed. Files go to the Trash. It is a dry run unless dry_run: false. "
                               "kinds, older_than_days: limit it. It also runs automatically each day.",

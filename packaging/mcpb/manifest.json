@@ -136,6 +136,10 @@
       "description": "Read back a part of a batch's record or of a writeTo file: an answer that a reply left out."
     },
     {
+      "name": "record_replay",
+      "description": "Run the calls of a batch's record again on a new document, and compare each answer with the recorded one."
+    },
+    {
       "name": "report_read",
       "description": "FreeCAD's Report view in the window: its last lines (last, 40 by default), or only the warnings and errors (problems: true)."
     },

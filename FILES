@@ -539,6 +539,7 @@ tests/test_no_addon_names.py
 tests/test_no_change_words_1130.py
 tests/test_noise_1124.py
 tests/test_note_faces.py
+tests/test_notgiven_defaults_1130.py
 tests/test_notice.py
 tests/test_object_lay_1130.py
 tests/test_once.py

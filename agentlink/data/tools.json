@@ -12172,10 +12172,12 @@
        "one",
        "two",
        "symmetric"
-      ]
+      ],
+      "default": "one"
      },
      "reversed": {
-      "means": "Flag listed with sides"
+      "means": "Flag listed with sides",
+      "default": false
      },
      "face": {
       "means": "The face to go up to",
@@ -12188,7 +12190,8 @@
      },
      "taper": {
       "means": "Taper angle",
-      "unit": "deg"
+      "unit": "deg",
+      "default": 0
      },
      "direction": {
       "means": "the world axis the pad goes along, in place of reversed: the hub sets FreeCAD's Reversed to match. The sketch's normal must lie along that axis",
@@ -12681,10 +12684,12 @@
        "one",
        "two",
        "symmetric"
-      ]
+      ],
+      "default": "one"
      },
      "reversed": {
-      "means": "true goes the other way, along the normal"
+      "means": "true goes the other way, along the normal",
+      "default": false
      },
      "face": {
       "means": "the face to go up to",
@@ -12697,7 +12702,8 @@
      },
      "taper": {
       "means": "a positive angle makes the pocket wider as it goes in, a negative one narrower (as FreeCAD's TaperAngle)",
-      "unit": "deg"
+      "unit": "deg",
+      "default": 0
      },
      "direction": {
       "means": "the world axis the pocket goes along, in place of reversed: the hub sets FreeCAD's Reversed to match. The sketch's normal must lie along that axis",
@@ -13179,16 +13185,20 @@
       "values": [
        "one",
        "symmetric"
-      ]
+      ],
+      "default": "one"
      },
      "reversed": {
-      "means": "reverses the direction"
+      "means": "reverses the direction",
+      "default": false
      }
     },
     "effects": [
      "The profile must not cross the axis",
      "In normalSpan, 0 is the sketch plane, and + is the way the normal points",
-     "The profile turns right-handed about axisWorld along; reversed turns it the other way", "Built-in checks: volumeChange is at least 0.01 mm³, and stored.Angle is the angle sent. One that fails is in expected, and it stops a batch"],
+     "The profile turns right-handed about axisWorld along; reversed turns it the other way",
+     "Built-in checks: volumeChange is at least 0.01 mm³, and stored.Angle is the angle sent. One that fails is in expected, and it stops a batch"
+    ],
     "returns": {
      "result": {
       "means": "the facts of the change that no other key has; the keys beside it"
@@ -13336,19 +13346,93 @@
    "date": "2026-11-16",
    "runner": "steps",
    "steps": [
-    {"let": {"b": "=body(a.body)", "sk": "=sketch_of(a.sketch, b)"}},
-    {"refuse": {"fmt": "{sk.Label} is not in {b.Label}: a feature takes a sketch of its own body."}, "when": "=not b.hasObject(sk)"},
-    {"let": {"before": "=volume(b)"}},
-    {"let": {"angle": "=a.get('angle', 360)"}},
-    {"refuse": "angle: degrees, over 0 up to 360.", "when": "=not is_num(angle) or not (0 < angle <= 360)"},
-    {"let": {"side": "=a.sides or 'one'"}},
-    {"refuse": {"fmt": "sides {side!r}: one or symmetric (the angle shared both ways). FreeCAD's Type TwoAngles with Angle2 is not set by this tool."}, "when": "=side not in ('one', 'symmetric')"},
-    {"let": {"f": "=new(b, 'PartDesign::Revolution', 'Revolution')"}},
-    {"set": {"f.Profile": "=sk", "f.ReferenceAxis": "=axis_ref(b, a.get('axis', 'V_Axis'), sk)[0]", "f.Angle": "=float(angle)"}},
-    {"set": {"f.Midplane": true}, "when": "=side == 'symmetric'"},
-    {"set": {"f.Reversed": true}, "when": "=a.reversed"}
+    {
+     "let": {
+      "b": "=body(a.body)",
+      "sk": "=sketch_of(a.sketch, b)"
+     }
+    },
+    {
+     "refuse": {
+      "fmt": "{sk.Label} is not in {b.Label}: a feature takes a sketch of its own body."
+     },
+     "when": "=not b.hasObject(sk)"
+    },
+    {
+     "let": {
+      "before": "=volume(b)"
+     }
+    },
+    {
+     "let": {
+      "angle": "=a.get('angle', 360)"
+     }
+    },
+    {
+     "refuse": "angle: degrees, over 0 up to 360.",
+     "when": "=not is_num(angle) or not (0 < angle <= 360)"
+    },
+    {
+     "let": {
+      "side": "=a.sides or 'one'"
+     }
+    },
+    {
+     "refuse": {
+      "fmt": "sides {side!r}: one or symmetric (the angle shared both ways). FreeCAD's Type TwoAngles with Angle2 is not set by this tool."
+     },
+     "when": "=side not in ('one', 'symmetric')"
+    },
+    {
+     "let": {
+      "f": "=new(b, 'PartDesign::Revolution', 'Revolution')"
+     }
+    },
+    {
+     "set": {
+      "f.Profile": "=sk",
+      "f.ReferenceAxis": "=axis_ref(b, a.get('axis', 'V_Axis'), sk)[0]",
+      "f.Angle": "=float(angle)"
+     }
+    },
+    {
+     "set": {
+      "f.Midplane": true
+     },
+     "when": "=side == 'symmetric'"
+    },
+    {
+     "set": {
+      "f.Reversed": true
+     },
+     "when": "=a.reversed"
+    }
    ],
-   "answer": {"via": "settle", "with": ["=b", "=f", "=tool", "=before"], "then": [{"put": {"axisWorld": "=rev_axis(f)"}}, {"put": {"sketchDof": "=sk.DoF"}, "when": "=get(sk, 'DoF')"}, {"do": "=not_given(out, a, {'axis': 'V_Axis', 'angle': 360, 'sides': 'one', 'reversed': False})"}]}
+   "answer": {
+    "via": "settle",
+    "with": [
+     "=b",
+     "=f",
+     "=tool",
+     "=before"
+    ],
+    "then": [
+     {
+      "put": {
+       "axisWorld": "=rev_axis(f)"
+      }
+     },
+     {
+      "put": {
+       "sketchDof": "=sk.DoF"
+      },
+      "when": "=get(sk, 'DoF')"
+     },
+     {
+      "do": "=not_given(out, a, {'axis': 'V_Axis', 'angle': 360, 'sides': 'one', 'reversed': False})"
+     }
+    ]
+   }
   },
   "pd_groove": {
    "group": "feature",
@@ -13385,7 +13469,8 @@
       "default": "one"
      },
      "reversed": {
-      "means": "sets FreeCAD's Reversed on the groove"
+      "means": "sets FreeCAD's Reversed on the groove",
+      "default": false
      }
     },
     "returns": {
@@ -13498,7 +13583,9 @@
     ],
     "effects": [
      "In normalSpan, 0 is the sketch plane, and + is the way the normal points",
-     "The profile turns right-handed about axisWorld along; reversed turns it the other way", "Built-in checks: volumeChange is at most -0.01 mm³, and stored.Angle is the angle sent. One that fails is in expected, and it stops a batch"]
+     "The profile turns right-handed about axisWorld along; reversed turns it the other way",
+     "Built-in checks: volumeChange is at most -0.01 mm³, and stored.Angle is the angle sent. One that fails is in expected, and it stops a batch"
+    ]
    },
    "inputSchema": {
     "type": "object",
@@ -13535,20 +13622,100 @@
    "date": "2026-11-16",
    "runner": "steps",
    "steps": [
-    {"let": {"b": "=body(a.body)", "sk": "=sketch_of(a.sketch, b)"}},
-    {"refuse": {"fmt": "{sk.Label} is not in {b.Label}: a feature takes a sketch of its own body."}, "when": "=not b.hasObject(sk)"},
-    {"let": {"before": "=volume(b)"}},
-    {"refuse": {"fmt": "{b.Label} has no solid to groove."}, "code": "invalid_state", "when": "=before <= 0"},
-    {"let": {"angle": "=a.get('angle', 360)"}},
-    {"refuse": "angle: degrees, over 0 up to 360.", "when": "=not is_num(angle) or not (0 < angle <= 360)"},
-    {"let": {"side": "=a.sides or 'one'"}},
-    {"refuse": {"fmt": "sides {side!r}: one or symmetric (the angle shared both ways). FreeCAD's Type TwoAngles with Angle2 is not set by this tool."}, "when": "=side not in ('one', 'symmetric')"},
-    {"let": {"f": "=new(b, 'PartDesign::Groove', 'Groove')"}},
-    {"set": {"f.Profile": "=sk", "f.ReferenceAxis": "=axis_ref(b, a.get('axis', 'V_Axis'), sk)[0]", "f.Angle": "=float(angle)"}},
-    {"set": {"f.Midplane": true}, "when": "=side == 'symmetric'"},
-    {"set": {"f.Reversed": true}, "when": "=a.reversed"}
+    {
+     "let": {
+      "b": "=body(a.body)",
+      "sk": "=sketch_of(a.sketch, b)"
+     }
+    },
+    {
+     "refuse": {
+      "fmt": "{sk.Label} is not in {b.Label}: a feature takes a sketch of its own body."
+     },
+     "when": "=not b.hasObject(sk)"
+    },
+    {
+     "let": {
+      "before": "=volume(b)"
+     }
+    },
+    {
+     "refuse": {
+      "fmt": "{b.Label} has no solid to groove."
+     },
+     "code": "invalid_state",
+     "when": "=before <= 0"
+    },
+    {
+     "let": {
+      "angle": "=a.get('angle', 360)"
+     }
+    },
+    {
+     "refuse": "angle: degrees, over 0 up to 360.",
+     "when": "=not is_num(angle) or not (0 < angle <= 360)"
+    },
+    {
+     "let": {
+      "side": "=a.sides or 'one'"
+     }
+    },
+    {
+     "refuse": {
+      "fmt": "sides {side!r}: one or symmetric (the angle shared both ways). FreeCAD's Type TwoAngles with Angle2 is not set by this tool."
+     },
+     "when": "=side not in ('one', 'symmetric')"
+    },
+    {
+     "let": {
+      "f": "=new(b, 'PartDesign::Groove', 'Groove')"
+     }
+    },
+    {
+     "set": {
+      "f.Profile": "=sk",
+      "f.ReferenceAxis": "=axis_ref(b, a.get('axis', 'V_Axis'), sk)[0]",
+      "f.Angle": "=float(angle)"
+     }
+    },
+    {
+     "set": {
+      "f.Midplane": true
+     },
+     "when": "=side == 'symmetric'"
+    },
+    {
+     "set": {
+      "f.Reversed": true
+     },
+     "when": "=a.reversed"
+    }
    ],
-   "answer": {"via": "settle", "with": ["=b", "=f", "=tool", "=before"], "then": [{"put": {"axisWorld": "=rev_axis(f)"}}, {"put": {"sketchDof": "=sk.DoF"}, "when": "=get(sk, 'DoF')"}, {"do": "=not_given(out, a, {'axis': 'V_Axis', 'angle': 360, 'sides': 'one', 'reversed': False})"}]}
+   "answer": {
+    "via": "settle",
+    "with": [
+     "=b",
+     "=f",
+     "=tool",
+     "=before"
+    ],
+    "then": [
+     {
+      "put": {
+       "axisWorld": "=rev_axis(f)"
+      }
+     },
+     {
+      "put": {
+       "sketchDof": "=sk.DoF"
+      },
+      "when": "=get(sk, 'DoF')"
+     },
+     {
+      "do": "=not_given(out, a, {'axis': 'V_Axis', 'angle': 360, 'sides': 'one', 'reversed': False})"
+     }
+    ]
+   }
   },
   "face_at": {
    "group": "feature",
@@ -14013,7 +14180,8 @@
       "means": "angle of the countersink"
      },
      "reversed": {
-      "means": "true drills the other way"
+      "means": "true drills the other way",
+      "default": false
      }
     },
     "links": [
@@ -14069,7 +14237,9 @@
     "effects": [
      "A hole goes at the centre of every circle of the sketch, not construction geometry",
      "FreeCAD 1.1 also drills at the sketch's points",
-     "In normalSpan, 0 is the sketch plane, and + is the way the normal points", "Built-in check: volumeChange is at most -0.01 mm³. If it fails, it is in expected, and it stops a batch"],
+     "In normalSpan, 0 is the sketch plane, and + is the way the normal points",
+     "Built-in check: volumeChange is at most -0.01 mm³. If it fails, it is in expected, and it stops a batch"
+    ],
     "returns": {
      "result": {
       "means": "the facts of the change that no other key has; the keys beside it"
@@ -14279,88 +14449,298 @@
    "date": "2026-11-16",
    "runner": "steps",
    "steps": [
-    {"let": {"b": "=body(a.body)", "sk": "=sketch_of(a.sketch, b)"}},
-    {"refuse": {"fmt": "{sk.Label} is not in {b.Label}: a feature takes a sketch of its own body."}, "when": "=not b.hasObject(sk)"},
-    {"do": "=tip_shape(b)"},
-    {"let": {"before": "=volume(b)", "thread": "=a.thread", "d": "=a.diameter"}},
-    {"refuse": "diameter: mm, over 0 — or thread: \"M5\" for a standard size.", "when": "=not thread and (not is_num(d) or d <= 0)"},
-    {"let": {"depth": "=a.depth"}},
-    {"refuse": "depth: mm, over 0, or \"through\".", "when": "=depth is not None and depth != 'through' and (not is_num(depth) or depth <= 0)"},
-    {"let": {"point": "=a.drillPoint"}},
-    {"refuse": "drillPoint: flat or angled (118°).", "when": "=point is not None and point not in ('flat', 'angled')"},
-    {"let": {"fit": "=a.fit", "fit_names": "={'close': ('Fine', 'Close'), 'normal': ('Medium', 'Normal'), 'loose': ('Coarse', 'Loose', 'Wide')}"}},
-    {"refuse": "fit: close, normal or loose (FreeCAD's ThreadFit Fine, Medium or Coarse; with thread and threaded: false).", "when": "=fit is not None and fit not in fit_names"},
-    {"let": {"f": "=new(b, 'PartDesign::Hole', 'Hole')"}},
-    {"set": {"f.Profile": "=sk"}},
-    {"let": {"spots, points": "=hole_spots(sk, f)"}},
-    {"refuse": {"fmt": "{sk.Label} has no circles{' or points' if points else ''} that are not construction geometry: FreeCAD's Hole drills at each circle's centre{' and at each point' if points else ''}."}, "when": "=not spots"},
+    {
+     "let": {
+      "b": "=body(a.body)",
+      "sk": "=sketch_of(a.sketch, b)"
+     }
+    },
+    {
+     "refuse": {
+      "fmt": "{sk.Label} is not in {b.Label}: a feature takes a sketch of its own body."
+     },
+     "when": "=not b.hasObject(sk)"
+    },
+    {
+     "do": "=tip_shape(b)"
+    },
+    {
+     "let": {
+      "before": "=volume(b)",
+      "thread": "=a.thread",
+      "d": "=a.diameter"
+     }
+    },
+    {
+     "refuse": "diameter: mm, over 0 — or thread: \"M5\" for a standard size.",
+     "when": "=not thread and (not is_num(d) or d <= 0)"
+    },
+    {
+     "let": {
+      "depth": "=a.depth"
+     }
+    },
+    {
+     "refuse": "depth: mm, over 0, or \"through\".",
+     "when": "=depth is not None and depth != 'through' and (not is_num(depth) or depth <= 0)"
+    },
+    {
+     "let": {
+      "point": "=a.drillPoint"
+     }
+    },
+    {
+     "refuse": "drillPoint: flat or angled (118°).",
+     "when": "=point is not None and point not in ('flat', 'angled')"
+    },
+    {
+     "let": {
+      "fit": "=a.fit",
+      "fit_names": "={'close': ('Fine', 'Close'), 'normal': ('Medium', 'Normal'), 'loose': ('Coarse', 'Loose', 'Wide')}"
+     }
+    },
+    {
+     "refuse": "fit: close, normal or loose (FreeCAD's ThreadFit Fine, Medium or Coarse; with thread and threaded: false).",
+     "when": "=fit is not None and fit not in fit_names"
+    },
+    {
+     "let": {
+      "f": "=new(b, 'PartDesign::Hole', 'Hole')"
+     }
+    },
+    {
+     "set": {
+      "f.Profile": "=sk"
+     }
+    },
+    {
+     "let": {
+      "spots, points": "=hole_spots(sk, f)"
+     }
+    },
+    {
+     "refuse": {
+      "fmt": "{sk.Label} has no circles{' or points' if points else ''} that are not construction geometry: FreeCAD's Hole drills at each circle's centre{' and at each point' if points else ''}."
+     },
+     "when": "=not spots"
+    },
     {
      "when": "=thread",
      "then": [
-      {"set": {"f.ThreadType": "ISOMetricProfile"}},
-      {"let": {"sizes": "=list(f.getEnumerationsOfProperty('ThreadSize'))", "pick": "=thread_pick(sizes, thread, True)"}},
+      {
+       "set": {
+        "f.ThreadType": "ISOMetricProfile"
+       }
+      },
+      {
+       "let": {
+        "sizes": "=list(f.getEnumerationsOfProperty('ThreadSize'))",
+        "pick": "=thread_pick(sizes, thread, True)"
+       }
+      },
       {
        "when": "=pick is None",
        "then": [
-        {"set": {"f.ThreadType": "ISOMetricFineProfile"}},
-        {"let": {"fine": "=list(f.getEnumerationsOfProperty('ThreadSize'))", "pick": "=thread_pick(fine, thread, False)"}},
+        {
+         "set": {
+          "f.ThreadType": "ISOMetricFineProfile"
+         }
+        },
+        {
+         "let": {
+          "fine": "=list(f.getEnumerationsOfProperty('ThreadSize'))",
+          "pick": "=thread_pick(fine, thread, False)"
+         }
+        },
         {
          "when": "=pick is None",
          "then": [
-          {"let": {"key": "=thread_key(thread)", "same": "=[z for z in fine if key and (thread_key(z) or (None,))[0] == key[0]]"}},
-          {"refuse": {"fmt": "thread {thread!r}: not an ISO metric size FreeCAD has — coarse by diameter (\"M5\"): {', '.join(sizes[6:16])} …; fine pitches for M{key[0]:g}: {', '.join(same)}. This tool sets ISO metric threads only; FreeCAD's other ThreadType values (UNC, UNF, BSP …) are not set by it."}, "when": "=same"},
-          {"refuse": {"fmt": "thread {thread!r}: not an ISO metric size FreeCAD has — coarse by diameter (\"M5\"): {', '.join(sizes[6:16])} …; fine with its pitch: {', '.join(fine[10:14])} … This tool sets ISO metric threads only; FreeCAD's other ThreadType values (UNC, UNF, BSP …) are not set by it."}}
+          {
+           "let": {
+            "key": "=thread_key(thread)",
+            "same": "=[z for z in fine if key and (thread_key(z) or (None,))[0] == key[0]]"
+           }
+          },
+          {
+           "refuse": {
+            "fmt": "thread {thread!r}: not an ISO metric size FreeCAD has — coarse by diameter (\"M5\"): {', '.join(sizes[6:16])} …; fine pitches for M{key[0]:g}: {', '.join(same)}. This tool sets ISO metric threads only; FreeCAD's other ThreadType values (UNC, UNF, BSP …) are not set by it."
+           },
+           "when": "=same"
+          },
+          {
+           "refuse": {
+            "fmt": "thread {thread!r}: not an ISO metric size FreeCAD has — coarse by diameter (\"M5\"): {', '.join(sizes[6:16])} …; fine with its pitch: {', '.join(fine[10:14])} … This tool sets ISO metric threads only; FreeCAD's other ThreadType values (UNC, UNF, BSP …) are not set by it."
+           }
+          }
          ]
         }
        ]
       },
-      {"set": {"f.ThreadSize": "=pick", "f.Threaded": "=bool(a.get('threaded', False))"}},
+      {
+       "set": {
+        "f.ThreadSize": "=pick",
+        "f.Threaded": "=bool(a.get('threaded', False))"
+       }
+      },
       {
        "when": "=not f.Threaded and fit and has_prop(f, 'ThreadFit')",
        "then": [
-        {"let": {"fits": "=list(f.getEnumerationsOfProperty('ThreadFit'))", "got": "=first([x for x in fit_names[fit] if x in fits])"}},
-        {"set": {"f.ThreadFit": "=got"}, "when": "=got"}
+        {
+         "let": {
+          "fits": "=list(f.getEnumerationsOfProperty('ThreadFit'))",
+          "got": "=first([x for x in fit_names[fit] if x in fits])"
+         }
+        },
+        {
+         "set": {
+          "f.ThreadFit": "=got"
+         },
+         "when": "=got"
+        }
        ]
       }
      ],
      "else": [
-      {"set": {"f.Diameter": "=float(d)"}}
+      {
+       "set": {
+        "f.Diameter": "=float(d)"
+       }
+      }
      ]
     },
-    {"set": {"f.ModelThread": "=bool(a.modelThread)"}, "when": "=a.modelThread is not None and has_prop(f, 'ModelThread')"},
-    {"set": {"f.DepthType": "ThroughAll"}, "when": "=depth == 'through'"},
-    {"set": {"f.DepthType": "Dimension", "f.Depth": "=float(depth)"}, "when": "=depth is not None and depth != 'through'"},
-    {"set": {"f.DrillPoint": "='Angled' if point == 'angled' else 'Flat'"}, "when": "=point is not None"},
-    {"let": {"cut": "=a.cut"}},
+    {
+     "set": {
+      "f.ModelThread": "=bool(a.modelThread)"
+     },
+     "when": "=a.modelThread is not None and has_prop(f, 'ModelThread')"
+    },
+    {
+     "set": {
+      "f.DepthType": "ThroughAll"
+     },
+     "when": "=depth == 'through'"
+    },
+    {
+     "set": {
+      "f.DepthType": "Dimension",
+      "f.Depth": "=float(depth)"
+     },
+     "when": "=depth is not None and depth != 'through'"
+    },
+    {
+     "set": {
+      "f.DrillPoint": "='Angled' if point == 'angled' else 'Flat'"
+     },
+     "when": "=point is not None"
+    },
+    {
+     "let": {
+      "cut": "=a.cut"
+     }
+    },
     {
      "when": "=cut",
      "then": [
-      {"let": {"opts": "=list(f.getEnumerationsOfProperty('HoleCutType'))", "want": "=first([o for o in opts if o.lower() == str(cut).lower() and o != 'None'])", "cuts": "=', '.join([o if ' ' in o else o.lower() for o in opts if o != 'None'])", "end": "='.' if thread else ' (a thread size adds the screw standards FreeCAD has).'"}},
-      {"refuse": {"fmt": "cut {cut!r}: one of {cuts}{end}"}, "when": "=want is None"},
-      {"set": {"f.HoleCutType": "=want"}},
+      {
+       "let": {
+        "opts": "=list(f.getEnumerationsOfProperty('HoleCutType'))",
+        "want": "=first([o for o in opts if o.lower() == str(cut).lower() and o != 'None'])",
+        "cuts": "=', '.join([o if ' ' in o else o.lower() for o in opts if o != 'None'])",
+        "end": "='.' if thread else ' (a thread size adds the screw standards FreeCAD has).'"
+       }
+      },
+      {
+       "refuse": {
+        "fmt": "cut {cut!r}: one of {cuts}{end}"
+       },
+       "when": "=want is None"
+      },
+      {
+       "set": {
+        "f.HoleCutType": "=want"
+       }
+      },
       {
        "when": "=any(k in a for k in ('cutDiameter', 'cutDepth', 'countersinkAngle')) or not thread",
        "then": [
-        {"set": {"f.HoleCutCustomValues": true}, "when": "=has_prop(f, 'HoleCutCustomValues')"},
-        {"set": {"f.HoleCutDiameter": "=float(a.cutDiameter)"}, "when": "='cutDiameter' in a"},
-        {"refuse": "cutDiameter: mm — needed for a counterbore or countersink on a plain diameter (a thread size gives its own).", "when": "='cutDiameter' not in a and not thread"},
-        {"set": {"f.HoleCutDepth": "=float(a.cutDepth)"}, "when": "='cutDepth' in a"},
-        {"set": {"f.HoleCutCountersinkAngle": "=float(a.countersinkAngle)"}, "when": "='countersinkAngle' in a"}
+        {
+         "set": {
+          "f.HoleCutCustomValues": true
+         },
+         "when": "=has_prop(f, 'HoleCutCustomValues')"
+        },
+        {
+         "set": {
+          "f.HoleCutDiameter": "=float(a.cutDiameter)"
+         },
+         "when": "='cutDiameter' in a"
+        },
+        {
+         "refuse": "cutDiameter: mm — needed for a counterbore or countersink on a plain diameter (a thread size gives its own).",
+         "when": "='cutDiameter' not in a and not thread"
+        },
+        {
+         "set": {
+          "f.HoleCutDepth": "=float(a.cutDepth)"
+         },
+         "when": "='cutDepth' in a"
+        },
+        {
+         "set": {
+          "f.HoleCutCountersinkAngle": "=float(a.countersinkAngle)"
+         },
+         "when": "='countersinkAngle' in a"
+        }
        ]
       }
      ]
     },
-    {"set": {"f.Reversed": true}, "when": "=a.reversed"}
+    {
+     "set": {
+      "f.Reversed": true
+     },
+     "when": "=a.reversed"
+    }
    ],
    "answer": {
     "via": "settle",
-    "with": ["=b", "=f", "pd_hole", "=before"],
+    "with": [
+     "=b",
+     "=f",
+     "pd_hole",
+     "=before"
+    ],
     "then": [
-     {"put": {"holes": "=holes_cut(spots, out)", "diameter": "=num_json(f.Diameter)"}}, {"do": "=out.update(hole_size_facts(a, f, sk))"},
-     {"put": {"thread": "=f.ThreadSize + (' (cosmetic)' if f.Threaded and not get(f, 'ModelThread', False) else '' if f.Threaded else ' clearance')"}, "when": "=thread"},
-     {"put": {"cut": "={'type': f.HoleCutType, 'diameter': num_json(f.HoleCutDiameter), 'depth': num_json(f.HoleCutDepth)}"}, "when": "=cut"},
-     {"put": {"threadVolumeChange": "=thread_change(b, f)"}, "when": "=get(f, 'ModelThread', False)"},
-     {"do": "=not_given(out, a, {'threaded': False if thread else None, 'modelThread': bool(get(f, 'ModelThread', False)), 'fit': fit_word(f) if thread and not f.Threaded else None, 'depth': num_json(f.Depth), 'drillPoint': str(f.DrillPoint).lower(), 'reversed': False})"}
+     {
+      "put": {
+       "holes": "=holes_cut(spots, out)",
+       "diameter": "=num_json(f.Diameter)"
+      }
+     },
+     {
+      "do": "=out.update(hole_size_facts(a, f, sk))"
+     },
+     {
+      "put": {
+       "thread": "=f.ThreadSize + (' (cosmetic)' if f.Threaded and not get(f, 'ModelThread', False) else '' if f.Threaded else ' clearance')"
+      },
+      "when": "=thread"
+     },
+     {
+      "put": {
+       "cut": "={'type': f.HoleCutType, 'diameter': num_json(f.HoleCutDiameter), 'depth': num_json(f.HoleCutDepth)}"
+      },
+      "when": "=cut"
+     },
+     {
+      "put": {
+       "threadVolumeChange": "=thread_change(b, f)"
+      },
+      "when": "=get(f, 'ModelThread', False)"
+     },
+     {
+      "do": "=not_given(out, a, {'threaded': False if thread else None, 'modelThread': bool(get(f, 'ModelThread', False)), 'fit': fit_word(f) if thread and not f.Threaded else None, 'depth': num_json(f.Depth), 'drillPoint': str(f.DrillPoint).lower(), 'reversed': False})"
+     }
     ]
    }
   },
@@ -14699,7 +15079,10 @@
   "pd_draft": {
    "group": "feature",
    "card": {
-    "hints": ["A face by words: \"top\", \"top.max[2]\", \"top.min[1]\", \"top.all\", \"z.max[1]\". Also bottom, front, rear, left, right, and x, y. The answer names the face it took.", "A list of these takes faces on several sides: [\"top.max[1]\", \"rear.all\"]."],
+    "hints": [
+     "A face by words: \"top\", \"top.max[2]\", \"top.min[1]\", \"top.all\", \"z.max[1]\". Also bottom, front, rear, left, right, and x, y. The answer names the face it took.",
+     "A list of these takes faces on several sides: [\"top.max[1]\", \"rear.all\"]."
+    ],
     "does": "Taper faces for moulding.",
     "inputNotes": {
      "body": {
@@ -14738,7 +15121,8 @@
       ]
      },
      "reversed": {
-      "means": "reverses the direction"
+      "means": "reverses the direction",
+      "default": false
      }
     },
     "links": [
@@ -14889,29 +15273,84 @@
    "date": "2026-11-16",
    "runner": "steps",
    "steps": [
-    {"let": {"b": "=body(a.body)"}},
-    {"let": {"tip, shape": "=tip_shape(b)", "before": "=volume(b)"}},
-    {"let": {"v": "=a.get('angle', 1.5)"}},
-    {"refuse": "angle: degrees, between 0 and 90 (reversed: true tilts the other way).", "when": "=not is_num(v) or not (0 < abs(v) < 90)"},
-    {"let": {"subs": "=find_faces(ref_shape(b, shape), a.faces, ref_names(b, tip))"}},
-    {"let": {"neutral": "=plane_ref(b, a.get('neutral', 'XY'), 'neutral')[0]", "pull": "=axis_ref(b, a.get('pull', 'z'), None, 'pull')[0]"}},
-    {"let": {"f": "=new(b, 'PartDesign::Draft', 'Draft')"}},
-    {"set": {"f.Base": "=(tip, subs)", "f.Angle": "=float(v)", "f.NeutralPlane": "=neutral", "f.PullDirection": "=pull"}},
-    {"set": {"f.Reversed": true}, "when": "=a.reversed"}
+    {
+     "let": {
+      "b": "=body(a.body)"
+     }
+    },
+    {
+     "let": {
+      "tip, shape": "=tip_shape(b)",
+      "before": "=volume(b)"
+     }
+    },
+    {
+     "let": {
+      "v": "=a.get('angle', 1.5)"
+     }
+    },
+    {
+     "refuse": "angle: degrees, between 0 and 90 (reversed: true tilts the other way).",
+     "when": "=not is_num(v) or not (0 < abs(v) < 90)"
+    },
+    {
+     "let": {
+      "subs": "=find_faces(ref_shape(b, shape), a.faces, ref_names(b, tip))"
+     }
+    },
+    {
+     "let": {
+      "neutral": "=plane_ref(b, a.get('neutral', 'XY'), 'neutral')[0]",
+      "pull": "=axis_ref(b, a.get('pull', 'z'), None, 'pull')[0]"
+     }
+    },
+    {
+     "let": {
+      "f": "=new(b, 'PartDesign::Draft', 'Draft')"
+     }
+    },
+    {
+     "set": {
+      "f.Base": "=(tip, subs)",
+      "f.Angle": "=float(v)",
+      "f.NeutralPlane": "=neutral",
+      "f.PullDirection": "=pull"
+     }
+    },
+    {
+     "set": {
+      "f.Reversed": true
+     },
+     "when": "=a.reversed"
+    }
    ],
    "answer": {
     "via": "settle",
-    "with": ["=b", "=f", "pd_draft", "=before"],
+    "with": [
+     "=b",
+     "=f",
+     "pd_draft",
+     "=before"
+    ],
     "then": [
-     {"put": {"on": "=subs"}},
-     {"do": "=not_given(out, a, {'angle': 1.5, 'neutral': 'XY', 'pull': 'z', 'reversed': False})"}
+     {
+      "put": {
+       "on": "=subs"
+      }
+     },
+     {
+      "do": "=not_given(out, a, {'angle': 1.5, 'neutral': 'XY', 'pull': 'z', 'reversed': False})"
+     }
     ]
    }
   },
   "pd_thickness": {
    "group": "feature",
    "card": {
-    "hints": ["A face by words: \"top\", \"top.max[2]\", \"top.min[1]\", \"top.all\", \"z.max[1]\". Also bottom, front, rear, left, right, and x, y. The answer names the face it took.", "A list of these takes faces on several sides: [\"top.max[1]\", \"rear.all\"]."],
+    "hints": [
+     "A face by words: \"top\", \"top.max[2]\", \"top.min[1]\", \"top.all\", \"z.max[1]\". Also bottom, front, rear, left, right, and x, y. The answer names the face it took.",
+     "A list of these takes faces on several sides: [\"top.max[1]\", \"rear.all\"]."
+    ],
     "does": "Shell the PartDesign body: open faces and leave walls of a thickness",
     "inputNotes": {
      "body": {
@@ -14934,14 +15373,16 @@
       "default": 1
      },
      "outward": {
-      "means": "true goes outward (default inward)"
+      "means": "true goes outward (default inward)",
+      "default": false
      },
      "join": {
       "means": "Join of outside corners",
       "values": [
        "arc",
        "intersection"
-      ]
+      ],
+      "default": "arc"
      }
     },
     "returns": {
@@ -15080,21 +15521,66 @@
    "date": "2026-11-16",
    "runner": "steps",
    "steps": [
-    {"let": {"b": "=body(a.body)"}},
-    {"let": {"tip, shape": "=tip_shape(b)", "before": "=volume(b)"}},
-    {"let": {"v": "=a.get('thickness', 1)"}},
-    {"refuse": "thickness: mm, over 0.", "when": "=not is_num(v) or v <= 0"},
-    {"refuse": "join: arc (rounded outside corners) or intersection (sharp).", "when": "=a.join not in (None, 'arc', 'intersection')"},
-    {"let": {"subs": "=find_faces(ref_shape(b, shape), a.faces, ref_names(b, tip))"}},
-    {"let": {"f": "=new(b, 'PartDesign::Thickness', 'Thickness')"}},
-    {"set": {"f.Base": "=(tip, subs)", "f.Value": "=float(v)", "f.Reversed": "=not a.get('outward', False)", "f.Join": "='Intersection' if a.join == 'intersection' else 'Arc'"}}
+    {
+     "let": {
+      "b": "=body(a.body)"
+     }
+    },
+    {
+     "let": {
+      "tip, shape": "=tip_shape(b)",
+      "before": "=volume(b)"
+     }
+    },
+    {
+     "let": {
+      "v": "=a.get('thickness', 1)"
+     }
+    },
+    {
+     "refuse": "thickness: mm, over 0.",
+     "when": "=not is_num(v) or v <= 0"
+    },
+    {
+     "refuse": "join: arc (rounded outside corners) or intersection (sharp).",
+     "when": "=a.join not in (None, 'arc', 'intersection')"
+    },
+    {
+     "let": {
+      "subs": "=find_faces(ref_shape(b, shape), a.faces, ref_names(b, tip))"
+     }
+    },
+    {
+     "let": {
+      "f": "=new(b, 'PartDesign::Thickness', 'Thickness')"
+     }
+    },
+    {
+     "set": {
+      "f.Base": "=(tip, subs)",
+      "f.Value": "=float(v)",
+      "f.Reversed": "=not a.get('outward', False)",
+      "f.Join": "='Intersection' if a.join == 'intersection' else 'Arc'"
+     }
+    }
    ],
    "answer": {
     "via": "settle",
-    "with": ["=b", "=f", "pd_thickness", "=before"],
+    "with": [
+     "=b",
+     "=f",
+     "pd_thickness",
+     "=before"
+    ],
     "then": [
-     {"put": {"on": "=subs"}},
-     {"do": "=not_given(out, a, {'thickness': 1, 'outward': False, 'join': 'arc'})"}
+     {
+      "put": {
+       "on": "=subs"
+      }
+     },
+     {
+      "do": "=not_given(out, a, {'thickness': 1, 'outward': False, 'join': 'arc'})"
+     }
     ]
    }
   },
@@ -15352,7 +15838,8 @@
       "unit": "mm"
      },
      "reversed": {
-      "means": "Reverses the direction"
+      "means": "Reverses the direction",
+      "default": false
      },
      "direction2": {
       "means": "the second direction, for a grid (FreeCAD 1.1's Direction2): the same forms as direction"
@@ -15808,10 +16295,12 @@
      },
      "angle": {
       "means": "angle of the pattern; 360 spreads the copies evenly around; less is from first to last",
-      "unit": "deg"
+      "unit": "deg",
+      "default": 360
      },
      "reversed": {
-      "means": "an option that goes with angle"
+      "means": "an option that goes with angle",
+      "default": false
      }
     },
     "returns": {
@@ -15976,40 +16465,138 @@
    "date": "2026-11-16",
    "runner": "steps",
    "steps": [
-    {"let": {"b": "=body(a.body)"}},
-    {"do": "=tip_shape(b)"},
-    {"let": {"before": "=volume(b)", "refs": "=a.features", "whole": "=is_str(a.features) and a.features.strip().lower() in ('all', 'body', 'whole body')"}},
-    {"let": {"refs": "=[refs]"}, "when": "=is_str(refs) and not whole"},
-    {"refuse": "features: [names] — the features to repeat (feature_list names them) — or \"all\" for the whole body.", "when": "=not whole and (not is_list(refs) or not refs or not all(is_str(r) for r in refs))"},
-    {"let": {"orig": "=None if whole else [in_body(b, r, ['PartDesign::']) for r in refs]", "prior": "=b.Tip", "ref": "=axis_ref(b, a.get('axis', 'z'), None, 'axis')[0]"}},
-    {"let": {"f": "=new(b, 'PartDesign::PolarPattern', 'PolarPattern')"}},
+    {
+     "let": {
+      "b": "=body(a.body)"
+     }
+    },
+    {
+     "do": "=tip_shape(b)"
+    },
+    {
+     "let": {
+      "before": "=volume(b)",
+      "refs": "=a.features",
+      "whole": "=is_str(a.features) and a.features.strip().lower() in ('all', 'body', 'whole body')"
+     }
+    },
+    {
+     "let": {
+      "refs": "=[refs]"
+     },
+     "when": "=is_str(refs) and not whole"
+    },
+    {
+     "refuse": "features: [names] — the features to repeat (feature_list names them) — or \"all\" for the whole body.",
+     "when": "=not whole and (not is_list(refs) or not refs or not all(is_str(r) for r in refs))"
+    },
+    {
+     "let": {
+      "orig": "=None if whole else [in_body(b, r, ['PartDesign::']) for r in refs]",
+      "prior": "=b.Tip",
+      "ref": "=axis_ref(b, a.get('axis', 'z'), None, 'axis')[0]"
+     }
+    },
+    {
+     "let": {
+      "f": "=new(b, 'PartDesign::PolarPattern', 'PolarPattern')"
+     }
+    },
     {
      "when": "=whole",
      "then": [
-      {"let": {"took": "=whole_body(f, b, prior)"}},
-      {"refuse": {"fmt": "{b.Label} has no pad, pocket or other additive or subtractive feature to repeat."}, "code": "invalid_state", "when": "=took is None"}
+      {
+       "let": {
+        "took": "=whole_body(f, b, prior)"
+       }
+      },
+      {
+       "refuse": {
+        "fmt": "{b.Label} has no pad, pocket or other additive or subtractive feature to repeat."
+       },
+       "code": "invalid_state",
+       "when": "=took is None"
+      }
      ],
      "else": [
-      {"set": {"f.Originals": "=orig"}}
+      {
+       "set": {
+        "f.Originals": "=orig"
+       }
+      }
      ]
     },
-    {"let": {"n": "=a.count"}},
-    {"let": {"n": "=int(n)"}, "when": "=n is not None and is_float(n) and n.is_integer()"},
-    {"refuse": "count: a whole number, 1 or more, the original counted.", "when": "=n is not None and (not is_int(n) or n < 1)"},
-    {"set": {"f.Occurrences": "=n"}, "when": "=n is not None"},
-    {"set": {"f.Axis": "=ref"}},
-    {"let": {"ang": "=a.get('angle', 360)"}},
-    {"refuse": "angle: degrees, over 0 up to 360 (360 spaces the copies evenly all round; less is first to last; reversed: true turns the other way).", "when": "=not is_num(ang) or not (0 < ang <= 360)"},
-    {"set": {"f.Angle": "=float(ang)"}},
-    {"set": {"f.Reversed": true}, "when": "=a.reversed"}
+    {
+     "let": {
+      "n": "=a.count"
+     }
+    },
+    {
+     "let": {
+      "n": "=int(n)"
+     },
+     "when": "=n is not None and is_float(n) and n.is_integer()"
+    },
+    {
+     "refuse": "count: a whole number, 1 or more, the original counted.",
+     "when": "=n is not None and (not is_int(n) or n < 1)"
+    },
+    {
+     "set": {
+      "f.Occurrences": "=n"
+     },
+     "when": "=n is not None"
+    },
+    {
+     "set": {
+      "f.Axis": "=ref"
+     }
+    },
+    {
+     "let": {
+      "ang": "=a.get('angle', 360)"
+     }
+    },
+    {
+     "refuse": "angle: degrees, over 0 up to 360 (360 spaces the copies evenly all round; less is first to last; reversed: true turns the other way).",
+     "when": "=not is_num(ang) or not (0 < ang <= 360)"
+    },
+    {
+     "set": {
+      "f.Angle": "=float(ang)"
+     }
+    },
+    {
+     "set": {
+      "f.Reversed": true
+     },
+     "when": "=a.reversed"
+    }
    ],
    "answer": {
     "via": "settle",
-    "with": ["=b", "=f", "pd_polar_pattern", "=before"],
+    "with": [
+     "=b",
+     "=f",
+     "pd_polar_pattern",
+     "=before"
+    ],
     "then": [
-     {"put": {"repeated": "=took"}, "when": "=whole"},
-     {"do": "=out.update(pattern_facts(b, f))"}, {"do": "=lead(out, 'noChange')"},
-     {"do": "=not_given(out, a, {'axis': 'z', 'count': f.Occurrences, 'angle': 360, 'reversed': False})"}
+     {
+      "put": {
+       "repeated": "=took"
+      },
+      "when": "=whole"
+     },
+     {
+      "do": "=out.update(pattern_facts(b, f))"
+     },
+     {
+      "do": "=lead(out, 'noChange')"
+     },
+     {
+      "do": "=not_given(out, a, {'axis': 'z', 'count': f.Occurrences, 'angle': 360, 'reversed': False})"
+     }
     ]
    }
   },
@@ -16243,7 +16830,8 @@
       ]
      },
      "subtractive": {
-      "means": "true cuts it"
+      "means": "true cuts it",
+      "default": false
      },
      "refine": {
       "means": "FreeCAD's Refine on the pipe; left out: FreeCAD's own value (preference RefineModel; true when not set)"
@@ -16253,7 +16841,8 @@
      "The circle makes a sketch square to the path at its start",
      "It has two circles (a tube); with no wall, one (a rod)",
      "In normalSpan, 0 is the sketch plane, and + is the way the normal points",
-     "FreeCAD's AdditivePipe page asks for the profile square to the path and attached to a vertex of the path. sketch_new { edge: \"PathSketch.Edge1\" } makes such a profile sketch at the path's start", "Built-in check: volumeChange is at least 0.01 mm³, or with subtractive at most -0.01 mm³. If it fails, it is in expected, and it stops a batch"
+     "FreeCAD's AdditivePipe page asks for the profile square to the path and attached to a vertex of the path. sketch_new { edge: \"PathSketch.Edge1\" } makes such a profile sketch at the path's start",
+     "Built-in check: volumeChange is at least 0.01 mm³, or with subtractive at most -0.01 mm³. If it fails, it is in expected, and it stops a batch"
     ],
     "returns": {
      "result": {
@@ -16400,13 +16989,11 @@
      "body": {
       "type": "string"
      },
-     "sketch": {
-     },
+     "sketch": {},
      "path": {
       "type": "string"
      },
-     "edges": {
-     },
+     "edges": {},
      "mode": {
       "type": "string"
      },
@@ -16431,27 +17018,102 @@
    "date": "2026-11-20",
    "runner": "steps",
    "steps": [
-    {"let": {"b": "=body(a.body)", "made": "=is_dict(a.sketch)"}},
-    {"let": {"spec": "=tube_spec(a.sketch) if made else None", "sk": "=None if made else sketch_of(a.sketch, b)"}},
-    {"refuse": {"fmt": "{sk.Label} is not in {b.Label}: a feature takes a sketch of its own body."}, "when": "=not made and not b.hasObject(sk)"},
-    {"let": {"before": "=volume(b)", "sub": "=bool(a.subtractive)"}},
-    {"refuse": {"fmt": "{b.Label} has no solid to cut."}, "code": "invalid_state", "when": "=sub and before <= 0"},
-    {"let": {"path, names, start, tangent, flip": "=pipe_path(b, a.path, a.edges, sk)"}},
-    {"refuse": "=closed_tube_words(path, names, spec)", "when": "=made and spec[1] is not None and path_closed(path, names)"},
-    {"let": {"held": "=None"}},
-    {"let": {"sk, held": "=tube_profile(b, spec, path, names, start, tangent, flip)"}, "when": "=made"},
-    {"let": {"f": "=new(b, 'PartDesign::' + ('Subtractive' if sub else 'Additive') + 'Pipe', 'Pipe')"}},
-    {"set": {"f.Profile": "=sk"}},
-    {"set": {"f.Spine": "=(path, names)"}},
-    {"do": "=pipe_options(f, a)"}
+    {
+     "let": {
+      "b": "=body(a.body)",
+      "made": "=is_dict(a.sketch)"
+     }
+    },
+    {
+     "let": {
+      "spec": "=tube_spec(a.sketch) if made else None",
+      "sk": "=None if made else sketch_of(a.sketch, b)"
+     }
+    },
+    {
+     "refuse": {
+      "fmt": "{sk.Label} is not in {b.Label}: a feature takes a sketch of its own body."
+     },
+     "when": "=not made and not b.hasObject(sk)"
+    },
+    {
+     "let": {
+      "before": "=volume(b)",
+      "sub": "=bool(a.subtractive)"
+     }
+    },
+    {
+     "refuse": {
+      "fmt": "{b.Label} has no solid to cut."
+     },
+     "code": "invalid_state",
+     "when": "=sub and before <= 0"
+    },
+    {
+     "let": {
+      "path, names, start, tangent, flip": "=pipe_path(b, a.path, a.edges, sk)"
+     }
+    },
+    {
+     "refuse": "=closed_tube_words(path, names, spec)",
+     "when": "=made and spec[1] is not None and path_closed(path, names)"
+    },
+    {
+     "let": {
+      "held": "=None"
+     }
+    },
+    {
+     "let": {
+      "sk, held": "=tube_profile(b, spec, path, names, start, tangent, flip)"
+     },
+     "when": "=made"
+    },
+    {
+     "let": {
+      "f": "=new(b, 'PartDesign::' + ('Subtractive' if sub else 'Additive') + 'Pipe', 'Pipe')"
+     }
+    },
+    {
+     "set": {
+      "f.Profile": "=sk"
+     }
+    },
+    {
+     "set": {
+      "f.Spine": "=(path, names)"
+     }
+    },
+    {
+     "do": "=pipe_options(f, a)"
+    }
    ],
    "answer": {
     "via": "settle",
-    "with": ["=b", "=f", "pd_pipe", "=before"],
+    "with": [
+     "=b",
+     "=f",
+     "pd_pipe",
+     "=before"
+    ],
     "then": [
-     {"put": {"sketch": "=sk.Label", "path": "=path.Label", "edges": "=names"}, "when": "=made or a.edges is not None or not path.isDerivedFrom('Sketcher::SketchObject')"},
-     {"put": {"sketchIs": "=held"}, "when": "=held"},
-     {"do": "=not_given(out, a, {'refine': get(f, 'Refine'), 'subtractive': False})"}
+     {
+      "put": {
+       "sketch": "=sk.Label",
+       "path": "=path.Label",
+       "edges": "=names"
+      },
+      "when": "=made or a.edges is not None or not path.isDerivedFrom('Sketcher::SketchObject')"
+     },
+     {
+      "put": {
+       "sketchIs": "=held"
+      },
+      "when": "=held"
+     },
+     {
+      "do": "=not_given(out, a, {'refine': get(f, 'Refine'), 'subtractive': False})"
+     }
     ]
    }
   },
