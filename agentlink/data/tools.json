@@ -42821,6 +42821,9 @@
      "rebuiltBefore": {
       "means": "when the volume this call started from is not the last answer's: { volumeWas, volumeBefore } (the body was rebuilt in between)",
       "unit": "mm³"
+     },
+     "partialCut": {
+      "means": "op cut that took less than its tools' volume: how much it took and where things were"
      }
     }
    },
@@ -42859,17 +42862,80 @@
    "family": "feature_more",
    "runner": "steps",
    "steps": [
-    {"let": {"b": "=body(a.body)"}},
-    {"do": "=tip_shape(b)"},
-    {"let": {"before": "=volume(b)", "op": "={'fuse': 'Fuse', 'cut': 'Cut', 'common': 'Common'}.get(a.get('op', 'fuse'))"}},
-    {"refuse": "op: fuse, cut or common.", "when": "=op is None"},
-    {"let": {"others": "=[]"}},
-    {"each": "r", "in": "=ref_list(a.bodies) or []", "steps": [{"let": {"o": "=body(r)"}}, {"refuse": {"fmt": "bodies: other bodies than {b.Label} itself."}, "when": "=o is b"}, {"push": {"others": "=o"}}]},
-    {"refuse": "bodies: [body names] — the other PartDesign bodies to fuse with, cut away or keep the common part of (a plain Part solid first becomes a body with pd_clone).", "when": "=not others"},
-    {"let": {"f": "=new(b, 'PartDesign::Boolean', a.name or op)"}},
-    {"set": {"f.Type": "=op"}},
-    {"do": "=f.addObjects(others)"},
-    {"set": {"b.Tip": "=f"}, "when": "=b.Tip != f"}
+    {
+     "let": {
+      "b": "=body(a.body)"
+     }
+    },
+    {
+     "do": "=tip_shape(b)"
+    },
+    {
+     "let": {
+      "before": "=volume(b)",
+      "op": "={'fuse': 'Fuse', 'cut': 'Cut', 'common': 'Common'}.get(a.get('op', 'fuse'))"
+     }
+    },
+    {
+     "refuse": "op: fuse, cut or common.",
+     "when": "=op is None"
+    },
+    {
+     "let": {
+      "others": "=[]"
+     }
+    },
+    {
+     "each": "r",
+     "in": "=ref_list(a.bodies) or []",
+     "steps": [
+      {
+       "let": {
+        "o": "=body(r)"
+       }
+      },
+      {
+       "refuse": {
+        "fmt": "bodies: other bodies than {b.Label} itself."
+       },
+       "when": "=o is b"
+      },
+      {
+       "push": {
+        "others": "=o"
+       }
+      }
+     ]
+    },
+    {
+     "refuse": "bodies: [body names] — the other PartDesign bodies to fuse with, cut away or keep the common part of (a plain Part solid first becomes a body with pd_clone).",
+     "when": "=not others"
+    },
+    {
+     "let": {
+      "toolsWere": "=tools_before(others)",
+      "boxBefore": "=box_words(b.Shape.BoundBox) if not b.Shape.isNull() else None"
+     }
+    },
+    {
+     "let": {
+      "f": "=new(b, 'PartDesign::Boolean', a.name or op)"
+     }
+    },
+    {
+     "set": {
+      "f.Type": "=op"
+     }
+    },
+    {
+     "do": "=f.addObjects(others)"
+    },
+    {
+     "set": {
+      "b.Tip": "=f"
+     },
+     "when": "=b.Tip != f"
+    }
    ],
    "answer": {
     "via": "settle",
@@ -42884,6 +42950,12 @@
       "put": {
        "bodies": "=[o.Label for o in others]"
       }
+     },
+     {
+      "put": {
+       "partialCut": "=cut_share(f.Label, op, toolsWere, out, boxBefore)"
+      },
+      "when": "=cut_share(f.Label, op, toolsWere, out, boxBefore)"
      }
     ]
    }
@@ -45060,7 +45132,7 @@
     {"refuse": "documents: a list of open documents by name, label or .FCStd path (the current one when left out).", "when": "=not is_list(refs) or not all([is_str(r) and r for r in refs])"},
     {"let": {"listed": "=listed_docs()", "picked": "=[]"}},
     {"let": {"docs": "=list(listed.values())"}},
-    {"each": "r", "in": "=refs", "steps": [{"let": {"d, hits": "=doc_hits(r, listed)"}}, {"refuse": {"fmt": "{r!r}: {len(hits)} open documents have that name or label — give the name in brackets: {doc_names(hits)}."}, "when": "=len(hits) > 1"}, {"let": {"d": "=d if d is not None else hits[0] if hits else own_doc(r)"}}, {"refuse": {"fmt": "{r!r}: no open document by that name, label or path — open, as label (name): {doc_names(docs)}. doc_switch with no arguments lists them with their files."}, "code": "not_found", "when": "=d is None"}, {"push": {"picked": "=d"}, "when": "=not any([d.Name == x.Name for x in picked])"}]},
+    {"each": "r", "in": "=refs", "steps": [{"let": {"d, hits": "=doc_hits(r, listed)"}}, {"refuse": {"fmt": "{r!r}: {len(hits)} open documents have that name or label, or had that label before its save — give the name in brackets: {doc_names(hits)}."}, "when": "=len(hits) > 1"}, {"let": {"d": "=d if d is not None else hits[0] if hits else own_doc(r)"}}, {"refuse": {"fmt": "{r!r}: no open document by that name, label or path — open, as label (name): {doc_names(docs)}. doc_switch with no arguments lists them with their files."}, "code": "not_found", "when": "=d is None"}, {"push": {"picked": "=d"}, "when": "=not any([d.Name == x.Name for x in picked])"}]},
     {"let": {"lost": "=[d.Label + ' (' + d.Name + ')' for d in picked if unsaved(d)]", "lostRec": "=[{'name': d.Name, 'label': d.Label} for d in picked if unsaved(d)]"}},
     {"when": "=lost and not a.get('discard')", "then": [{"let": {"marks": "=touched_marks(picked, lost)"}}, {"let": {"which": "=' (objects marked changed — ' + marks + ')' if marks else ''"}}, {"refuse": {"fmt": "Changed since saved: {', '.join(lost)}{which} — nothing was closed. doc_close {{ documents, discard: true }} closes without saving, and the changes are lost."}, "code": "invalid_state"}]},
     {"let": {"closed": "=[]", "was": "=current_name()"}},
@@ -45203,7 +45275,7 @@
     {"let": {"d": "=current()"}},
     {"let": {"label_was": "=d.Label"}},
     {"when": "=a.get('path')", "then": [{"let": {"p": "=where(a.path, '.FCStd')", "mine": "=abspath(d.FileName) if d.FileName else None"}}, {"refuse": {"fmt": "{p} is another FreeCAD document already there: another name, or overwrite: true once the person says to replace it."}, "when": "=exists(p) and abspath(p) != mine and not a.get('overwrite') and not agent_file(d, p)"}, {"do": ["=makedirs(dirname(p))", "=d.saveAs(p)"]}], "else": [{"when": "=d.FileName", "then": [{"do": "=d.save()"}, {"let": {"p": "=d.FileName"}}], "else": [{"let": {"p": "=free_name(where((d.Label or d.Name) + '.FCStd'), a.get('overwrite'))"}}, {"do": "=d.saveAs(p)"}]}]},
-    {"do": ["=saved(d)", "=note_agent_file(d, p)"]}
+    {"do": ["=saved(d)", "=note_agent_file(d, p)", "=note_label_was(d, label_was)"]}
    ],
    "answer": {"fields": {"document": "=d.Name", "label": "=d.Label", "path": "=p", "bytes": "=filesize(p)", "labelWas": {"when": "=d.Label != label_was", "value": "=label_was"}, "linksLost": {"when": "=lost_links(p)", "value": "=lost_links(p)"}, "visibleSolids": "=visible_solids(d)"}}
   },

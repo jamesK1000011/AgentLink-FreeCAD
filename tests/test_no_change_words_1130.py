@@ -38,6 +38,9 @@ class Sh:
     def __init__(self, a, b): self.BoundBox = BB(a, b)
 out["copies"] = fe.copies_words("Mirrored", [Sh((0, 7.5, 0), (15, 22.5, 5))], Sh((0, 0, 0), (60, 30, 5)), False)
 out["cuts"] = fe.copies_words("LinearPattern", [Sh((i * 10, 0, -5), (i * 10 + 4, 4, 0)) for i in range(5)], Sh((0, 0, 0), (60, 30, 5)), True)
+out["share"] = fe.cut_share("Boolean", "Cut", [("Cyl", 3534.29, "x 12.5..27.5, y 7.5..22.5, z 0..20")], {"volumeChange": -1767.15}, "x 0..40, y 0..30, z -10..10")
+out["full"] = fe.cut_share("Boolean", "Cut", [("Cyl", 3534.29, "b")], {"volumeChange": -3534.29})
+out["fuse"] = fe.cut_share("Boolean", "Fuse", [("Cyl", 3534.29, "b")], {"volumeChange": 10})
 d = {"feature": "P", "type": "LP", "volume": 1, "noChange": "x", "copies": 2}
 fe.lead(d, "noChange")
 out["lead"] = list(d)
@@ -70,6 +73,12 @@ class NoChange(unittest.TestCase):
         self.assertIsNone(self.out["meets"])
         self.assertIsNone(self.out["no_tool"])
         self.assertIsNone(self.out["first"])
+
+    def test_a_cut_that_removed_part_of_its_tools(self):
+        # s1129c QA fix 3
+        self.assertEqual(self.out["share"], "Boolean removed 1767.15 of the tools' 3534.29 mm³: Cyl at x 12.5..27.5, y 7.5..22.5, z 0..20; the body before was at x 0..40, y 0..30, z -10..10.")
+        self.assertIsNone(self.out["full"])
+        self.assertIsNone(self.out["fuse"])
 
 
 if __name__ == "__main__":

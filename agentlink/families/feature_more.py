@@ -178,4 +178,7 @@ def tools(session):
                "plane_ref": lambda *x: pc.plane_ref(*x), "axis_ref": lambda *x: pc.axis_ref(*x), "support_prop": pc.support_prop,
                # the family's
                "PRIMS": PRIMS, "prim_sizes": primsizes.sizes, "place": placement, "gear_profile": lambda b, a, kind, teeth, m: gear_profile(doc(), b, a, kind, teeth, m)}
+    from . import feature as _fe  # s1129c QA fix 3: pd_boolean's partial-cut sentence
+
+    helpers.update({"tools_before": _fe.tools_before, "cut_share": _fe.cut_share, "box_words": _fe._box_words})
     return runners.tools(GROUP, s, helpers, family="feature_more")

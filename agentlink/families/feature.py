@@ -205,6 +205,37 @@ def _box_words(bb):
     return f"x {r(bb.XMin)}..{r(bb.XMax)}, y {r(bb.YMin)}..{r(bb.YMax)}, z {r(bb.ZMin)}..{r(bb.ZMax)}"
 
 
+def tools_before(others):
+    """[(label, volume, box words)] of a boolean's tool bodies, read before the call."""
+    out = []
+    for o in others:
+        try:
+            sh = o.Shape
+            out.append((o.Label, float(sh.Volume), _box_words(sh.BoundBox)))
+        except Exception:  # noqa: BLE001 - one tool not read
+            continue
+    return out
+
+
+def cut_share(label, op, tools, out, box_before=None):
+    """s1129c QA fix 3: one sentence when a Cut removed less than its tools'
+    volume (a tool half outside the body), from the measured volumes and boxes.
+    None when it removed all of it, or for Fuse and Common."""
+    try:
+        if op != "Cut" or not tools or out.get("volumeChange") is None:
+            return None
+        tv = sum(v for _l, v, _b in tools)
+        removed = -float(out["volumeChange"])
+        if tv <= 0.01 or removed >= tv - max(0.01, 1e-6 * tv):
+            return None
+        where = "; ".join(f"{lab} at {b}" for lab, _v, b in tools)
+        body = f"; the body before was at {box_before}" if box_before else ""
+        r = lambda v: f"{round(v, 2) + 0.0:g}"
+        return f"{label} removed {r(max(removed, 0.0))} of the tools' {r(tv)} mm³: {where}{body}."
+    except Exception:  # noqa: BLE001 - a reading only
+        return None
+
+
 def copies_words(label, copies, old, subtractive, most=3):
     """One sentence for copies that changed nothing: where the first copies
     are, and the body before. Added material inside the body adds nothing; a

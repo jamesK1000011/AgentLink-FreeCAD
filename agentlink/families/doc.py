@@ -789,6 +789,15 @@ def tools(session):
         docs = list(listed.values())
         rp = os.path.abspath(where(r)) if r.lower().endswith(".fcstd") else None
         d = listed.get(r) or next((x for x in docs if x.Name == r), None)
+        # s1129c QA fix 6: r is the label a document had before doc_save gave it
+        # the file's name, and another open document carries r: both are said
+        # (a model closed the empty first document, not the saved one).
+        was = (getattr(s, "_label_was", None) or {}).get(r)
+        saved_one = next((x for x in docs if x.Name == was), None) if was else None
+        if saved_one is not None:
+            named = d or next((x for x in docs if x.Label == r and x.Name != was), None)
+            if named is not None and named.Name != was:
+                return None, [named, saved_one]
         if d is not None:
             # s1129b QA fix 6: "ShortLoft" was one document's Name and the newer
             # one's label, and the older one was closed: both are said.
@@ -798,6 +807,11 @@ def tools(session):
             return d, []
         return None, ([x for x in docs if x.Label == r] or [x for x in docs if r.lower() in (x.Name.lower(), x.Label.lower())]
                       or [x for x in docs if rp and os.path.abspath(x.FileName or "") == rp])
+
+    def note_label_was(d, label_was):
+        """doc_save gave d the file's name as its label: kept for doc_close (fix 6)."""
+        if d.Label != label_was:
+            s.__dict__.setdefault("_label_was", {})[label_was] = d.Name
 
     def own_doc(r):
         """The session's own document when r is its name or label (the name
@@ -1314,7 +1328,7 @@ def tools(session):
         "new_doc": new_doc, "open_doc": lambda p: FreeCAD.openDocument(p), "close_doc": close_doc,
         "listed_docs": lambda: FreeCAD.listDocuments(), "same_label": lambda d, base=None: same_label_rows(s, d, base), "doc_hits": doc_hits, "own_doc": own_doc, "doc_names": doc_names, "open_labels": open_labels,
         "unsaved": unsaved, "touched_marks": touched_marks, "current_name": current_name, "back_to": back_to, "recent_files": recent_files, "open_at": open_at,
-        "unit_of": unit_of, "verify_units": verify_units, "is_changed": is_changed, "unchanged": unchanged, "free_name": free_name, "agent_file": agent_file, "note_agent_file": note_agent_file, "saved": saved, "modified_state": modified_state, "lost_links": lost_links, "visible_solids": visible_solids,
+        "unit_of": unit_of, "verify_units": verify_units, "is_changed": is_changed, "unchanged": unchanged, "free_name": free_name, "agent_file": agent_file, "note_agent_file": note_agent_file, "saved": saved, "modified_state": modified_state, "lost_links": lost_links, "visible_solids": visible_solids, "note_label_was": note_label_was,
         # files
         "isfile": os.path.isfile, "exists": os.path.exists, "abspath": os.path.abspath, "basename": os.path.basename, "dirname": os.path.dirname,
         "makedirs": lambda p: os.makedirs(p, exist_ok=True), "filesize": os.path.getsize, "stem": lambda p: os.path.splitext(os.path.basename(p))[0],
