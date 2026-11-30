@@ -1906,8 +1906,11 @@ class Server:
         # s1130a QA 5.1: the built-in checks too, on every route (a run step, a direct
         # call), not only when the call has its own expect. A batch step's checks are
         # taken by the batch itself (tools.py), so they are not taken twice here.
+        # A batch row's own tool: the batch took its checks (tools.py sets _row_tool);
+        # a call made inside that row (run's step) is checked here.
+        row_own = in_batch and self.__dict__.pop("_row_tool", None) == t_w.name if t_w is not None else False
         if t_w is not None and (_exp.has(params.get("arguments")) or (
-                not in_batch and isinstance(params.get("arguments"), dict) and _exp.builtins(t_w.name, params["arguments"]))):
+                not row_own and isinstance(params.get("arguments"), dict) and _exp.builtins(t_w.name, params["arguments"]))):
             try:
                 params = {**params, "arguments": dict(params["arguments"])}
                 checks = _exp.take(t_w, params["arguments"])

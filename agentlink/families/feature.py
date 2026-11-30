@@ -859,7 +859,12 @@ def tools(session):
         rows = body.get("results") or []
         if body.get("refused") or len(rows) < 2 or not all(isinstance(r, dict) and r.get("ok") for r in rows[:2]):
             ref = body.get("refused") or {}
-            raise ToolError(ref.get("code") or "failed", f"mirror_across: {ref.get('tool', 'a call')} was refused, and both calls were taken back — {ref.get('error') or 'no words'}")
+            words = ref.get("error") or ref.get("why")
+            if not words and ref.get("expected"):
+                e0 = ref["expected"][0]
+                words = f"{e0.get('path')} {e0.get('got')!r} did not hold {e0.get('wanted')} ({e0.get('builtIn') or 'a check'})"
+            raise ToolError(ref.get("code") or "failed", f"mirror_across: {ref.get('tool', 'a call')} was refused, and both calls were taken back — {words or 'no words'}"
+                            + (f". The plane was {normal} = {at:g}" + (f" ({read_as['at']})" if read_as else "") + "." if isinstance(at, (int, float)) else ""))
         out = {"plane": {"datum": (rows[0].get("result") or {}).get("plane") or name, "squareTo": normal, "at": at, "from": base},
                **({"readAs": read_as} if read_as else {}), "mirrored": rows[1].get("result")}
         return out

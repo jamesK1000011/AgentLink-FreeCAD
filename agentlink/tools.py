@@ -2934,12 +2934,26 @@ def build_server(session, name="freecad-agentlink", version="1.0.0", lean=None):
         if first_doc:
             new.insert(0, {"tool": "doc_new", "name": into.strip()})
         shift = 1 if len(new) > len(calls) else 0
-        got = server.call({"name": "batch", "arguments": {"calls": new, "stopOnError": False}})
-        try:
-            body = json.loads(got["content"][0]["text"])
-        except (ValueError, KeyError, IndexError, TypeError):
-            raise ToolError("failed", "the replay's batch gave no answer that can be read.") from None
-        rows = body.get("results") or []
+        # The batch stops at a refusal; the replay goes on from the call after it
+        # (start), so every call runs once and is compared.
+        rows, start, body, guard = [None] * len(new), 0, {}, 0
+        while start < len(new) and guard < len(new) + 1:
+            guard += 1
+            got = server.call({"name": "batch", "arguments": {"calls": new, "start": start}})
+            try:
+                body = json.loads(got["content"][0]["text"])
+            except (ValueError, KeyError, IndexError, TypeError):
+                raise ToolError("failed", "the replay's batch gave no answer that can be read.") from None
+            if not isinstance(body, dict) or "results" not in body:
+                break
+            for j, r in enumerate(body.get("results") or []):
+                if start + j < len(rows):
+                    rows[start + j] = r
+            ref = body.get("refused") or {}
+            if isinstance(ref.get("call"), int) and ref["call"] >= start:
+                start = ref["call"] + 1
+            else:
+                break
         differ, same = [], 0
         for i, c in enumerate(calls):
             t = c.get("tool") if isinstance(c, dict) else None
@@ -3385,6 +3399,7 @@ def build_server(session, name="freecad-agentlink", version="1.0.0", lean=None):
                     server.__dict__.pop("_want_row", None)
 
                     def _pass_call(pa, _name=c["tool"]):
+                        server._row_tool = _name  # its checks are this batch's (protocol.call)
                         pr = server.call({"name": _name, "arguments": pa})
                         try:
                             pb = _json.loads(pr["content"][0]["text"])
@@ -3405,6 +3420,7 @@ def build_server(session, name="freecad-agentlink", version="1.0.0", lean=None):
                     body = l_body
                     ok = l_ok
                 elif miss is None:
+                    server._row_tool = c["tool"]  # its checks are this batch's (protocol.call)
                     r = server.call({"name": c["tool"], "arguments": args})
                     if _prof is not None:
                         _prof.disable()
