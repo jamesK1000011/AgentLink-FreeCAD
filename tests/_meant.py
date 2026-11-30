@@ -514,6 +514,11 @@ def schema(name, old):
     if name in ("pd_pad", "pd_pocket"):
         # 30 Nov (owner): direction, a world axis, sets FreeCAD's Reversed.
         new["properties"]["direction"] = {"type": "string", "enum": ["+X", "-X", "+Y", "-Y", "+Z", "-Z"]}
+    if name == "pd_linear_pattern":
+        # 30 Nov: FreeCAD 1.1's second direction, a grid.
+        new["properties"].update({"direction2": {"type": "string"}, "count2": {"type": "integer", "minimum": 1},
+                                  "spacing2": {"type": "number", "exclusiveMinimum": 0}, "length2": {"type": "number"},
+                                  "reversed2": {"type": "boolean"}})
     if name == "sketch_new":
         # 30 Nov: sketch_new { edge, mode, at } hangs the sketch on an edge, as sketch_attach does.
         new["properties"]["edge"] = {"type": "string"}

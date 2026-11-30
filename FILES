@@ -459,6 +459,7 @@ tests/test_flat_lists_1127.py
 tests/test_frame_in_1128.py
 tests/test_gaps_redteam.py
 tests/test_grab_stacked.py
+tests/test_grid_pattern_1130.py
 tests/test_gui_input.py
 tests/test_gui_link_dialog.py
 tests/test_gui_popups.py

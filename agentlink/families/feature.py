@@ -136,13 +136,13 @@ def _axis_line(ref):
 def pattern_copies(f):
     """The Placements FreeCAD puts the original at for each copy of a
     PolarPattern or LinearPattern (the original first is left out), as its
-    getTransformations works them out (FreeCAD 1.1 sources); None when they
-    are not read (another axis kind, a second direction)."""
+    getTransformations works them out (FreeCAD 1.1 sources), with the second
+    direction as a grid; None when they are not read (another axis kind).""" 
     V = FreeCAD.Vector
     n = int(getattr(f, "Occurrences", 1) or 1)
-    if n < 2:
-        return []
     t = str(getattr(f, "TypeId", ""))
+    if n < 2 and not (t == "PartDesign::LinearPattern" and int(getattr(f, "Occurrences2", 1) or 1) > 1):
+        return []
     rev = -1.0 if getattr(f, "Reversed", False) else 1.0
     mode = str(getattr(f, "Mode", "Extent"))
     if t == "PartDesign::PolarPattern":
@@ -161,17 +161,31 @@ def pattern_copies(f):
             out.append(FreeCAD.Placement(base - rot.multVec(base), rot))
         return out
     if t == "PartDesign::LinearPattern":
-        if int(getattr(f, "Occurrences2", 1) or 1) > 1:
+        def axis(dir_prop, n_k, mode_k, length_k, offset_k, rev_k):
+            if n_k < 2:
+                return V(0, 0, 0), 0.0
+            line = _axis_line(getattr(f, dir_prop, None))
+            if line is None:
+                return None
+            d = V(line[1])
+            if d.Length < 1e-12:
+                return None
+            d.normalize()
+            md = str(getattr(f, mode_k, "Extent"))
+            L, O = getattr(f, length_k), getattr(f, offset_k)
+            step = float(getattr(O, "Value", O)) if md == "Spacing" else float(getattr(L, "Value", L)) / (n_k - 1)
+            return d, (-1.0 if getattr(f, rev_k, False) else 1.0) * step
+
+        n2 = int(getattr(f, "Occurrences2", 1) or 1)
+        one = axis("Direction", n, "Mode", "Length", "Offset", "Reversed") if n > 1 else (V(0, 0, 0), 0.0)
+        two = axis("Direction2", n2, "Mode2", "Length2", "Offset2", "Reversed2") if n2 > 1 else (V(0, 0, 0), 0.0)
+        if one is None or two is None:
             return None
-        line = _axis_line(getattr(f, "Direction", None))
-        if line is None:
-            return None
-        d = V(line[1])
-        if d.Length < 1e-12:
-            return None
-        d.normalize()
-        step = float(getattr(f.Offset, "Value", f.Offset)) if mode == "Spacing" else float(getattr(f.Length, "Value", f.Length)) / (n - 1)
-        return [FreeCAD.Placement(d * (rev * step * k), FreeCAD.Rotation()) for k in range(1, n)]
+        (d1, s1), (d2, s2) = one, two
+        # FreeCAD 1.1's second direction: every place of the first times
+        # every place of the second (a grid), the original at (0, 0).
+        return [FreeCAD.Placement(d1 * (s1 * i) + d2 * (s2 * j), FreeCAD.Rotation())
+                for j in range(n2) for i in range(max(n, 1)) if (i, j) != (0, 0)]
     return None
 
 

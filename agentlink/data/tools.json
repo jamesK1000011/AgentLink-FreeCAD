@@ -15308,6 +15308,23 @@
      },
      "reversed": {
       "means": "Reverses the direction"
+     },
+     "direction2": {
+      "means": "the second direction, for a grid (FreeCAD 1.1's Direction2): the same forms as direction"
+     },
+     "count2": {
+      "means": "how many along direction2, the original counted (FreeCAD's Occurrences2)"
+     },
+     "spacing2": {
+      "means": "mm from one copy to the next along direction2",
+      "unit": "mm"
+     },
+     "length2": {
+      "means": "mm from the first to the last along direction2 (FreeCAD's Length2)",
+      "unit": "mm"
+     },
+     "reversed2": {
+      "means": "true goes the other way along direction2 (FreeCAD's Reversed2)"
      }
     },
     "links": [
@@ -15333,7 +15350,8 @@
      "This tool sets one direction",
      "FreeCAD 1.1's LinearPattern also has Direction2 and Occurrences2",
      "This tool does not set Direction2 and Occurrences2",
-     "In normalSpan, 0 is the sketch plane, and + is the way the normal points"
+     "In normalSpan, 0 is the sketch plane, and + is the way the normal points",
+     "With direction2 (FreeCAD 1.1), the copies make a grid: every place along direction times every place along direction2"
     ],
     "returns": {
      "result": {
@@ -15487,6 +15505,23 @@
      },
      "reversed": {
       "type": "boolean"
+     },
+     "direction2": {
+      "type": "string"
+     },
+     "count2": {
+      "type": "integer",
+      "minimum": 1
+     },
+     "spacing2": {
+      "type": "number",
+      "exclusiveMinimum": 0
+     },
+     "length2": {
+      "type": "number"
+     },
+     "reversed2": {
+      "type": "boolean"
      }
     },
     "required": [
@@ -15499,40 +15534,202 @@
    "date": "2026-11-16",
    "runner": "steps",
    "steps": [
-    {"let": {"b": "=body(a.body)"}},
-    {"do": "=tip_shape(b)"},
-    {"let": {"before": "=volume(b)", "refs": "=a.features", "whole": "=is_str(a.features) and a.features.strip().lower() in ('all', 'body', 'whole body')"}},
-    {"let": {"refs": "=[refs]"}, "when": "=is_str(refs) and not whole"},
-    {"refuse": "features: [names] — the features to repeat (feature_list names them) — or \"all\" for the whole body.", "when": "=not whole and (not is_list(refs) or not refs or not all(is_str(r) for r in refs))"},
-    {"let": {"orig": "=None if whole else [in_body(b, r, ['PartDesign::']) for r in refs]", "prior": "=b.Tip", "ref": "=axis_ref(b, a.get('direction', 'x'), None, 'direction')[0]"}},
-    {"let": {"f": "=new(b, 'PartDesign::LinearPattern', 'LinearPattern')"}},
+    {
+     "let": {
+      "b": "=body(a.body)"
+     }
+    },
+    {
+     "do": "=tip_shape(b)"
+    },
+    {
+     "let": {
+      "before": "=volume(b)",
+      "refs": "=a.features",
+      "whole": "=is_str(a.features) and a.features.strip().lower() in ('all', 'body', 'whole body')"
+     }
+    },
+    {
+     "let": {
+      "refs": "=[refs]"
+     },
+     "when": "=is_str(refs) and not whole"
+    },
+    {
+     "refuse": "features: [names] — the features to repeat (feature_list names them) — or \"all\" for the whole body.",
+     "when": "=not whole and (not is_list(refs) or not refs or not all(is_str(r) for r in refs))"
+    },
+    {
+     "let": {
+      "orig": "=None if whole else [in_body(b, r, ['PartDesign::']) for r in refs]",
+      "prior": "=b.Tip",
+      "ref": "=axis_ref(b, a.get('direction', 'x'), None, 'direction')[0]"
+     }
+    },
+    {
+     "let": {
+      "f": "=new(b, 'PartDesign::LinearPattern', 'LinearPattern')"
+     }
+    },
     {
      "when": "=whole",
      "then": [
-      {"let": {"took": "=whole_body(f, b, prior)"}},
-      {"refuse": {"fmt": "{b.Label} has no pad, pocket or other additive or subtractive feature to repeat."}, "code": "invalid_state", "when": "=took is None"}
+      {
+       "let": {
+        "took": "=whole_body(f, b, prior)"
+       }
+      },
+      {
+       "refuse": {
+        "fmt": "{b.Label} has no pad, pocket or other additive or subtractive feature to repeat."
+       },
+       "code": "invalid_state",
+       "when": "=took is None"
+      }
      ],
      "else": [
-      {"set": {"f.Originals": "=orig"}}
+      {
+       "set": {
+        "f.Originals": "=orig"
+       }
+      }
      ]
     },
-    {"let": {"n": "=a.count"}},
-    {"let": {"n": "=int(n)"}, "when": "=n is not None and is_float(n) and n.is_integer()"},
-    {"refuse": "count: a whole number, 1 or more, the original counted.", "when": "=n is not None and (not is_int(n) or n < 1)"},
-    {"set": {"f.Occurrences": "=n"}, "when": "=n is not None"},
-    {"set": {"f.Direction": "=ref"}},
-    {"let": {"step": "=a.get('spacing', a.get('length'))"}},
-    {"refuse": "spacing (mm between copies) or length (mm, first to last): over 0.", "when": "=step is not None and (not is_num(step) or step <= 0)"},
-    {"set": {"f.Length": "=float(step) * (f.Occurrences - 1) if 'spacing' in a else float(step)"}, "when": "=step is not None"},
-    {"set": {"f.Reversed": true}, "when": "=a.reversed"}
+    {
+     "let": {
+      "n": "=a.count"
+     }
+    },
+    {
+     "let": {
+      "n": "=int(n)"
+     },
+     "when": "=n is not None and is_float(n) and n.is_integer()"
+    },
+    {
+     "refuse": "count: a whole number, 1 or more, the original counted.",
+     "when": "=n is not None and (not is_int(n) or n < 1)"
+    },
+    {
+     "set": {
+      "f.Occurrences": "=n"
+     },
+     "when": "=n is not None"
+    },
+    {
+     "set": {
+      "f.Direction": "=ref"
+     }
+    },
+    {
+     "let": {
+      "step": "=a.get('spacing', a.get('length'))"
+     }
+    },
+    {
+     "refuse": "spacing (mm between copies) or length (mm, first to last): over 0.",
+     "when": "=step is not None and (not is_num(step) or step <= 0)"
+    },
+    {
+     "set": {
+      "f.Length": "=float(step) * (f.Occurrences - 1) if 'spacing' in a else float(step)"
+     },
+     "when": "=step is not None"
+    },
+    {
+     "set": {
+      "f.Reversed": true
+     },
+     "when": "=a.reversed"
+    },
+    {
+     "refuse": "count2, spacing2, length2 and reversed2: with direction2 only.",
+     "when": "=any([k in a for k in ('count2', 'spacing2', 'length2', 'reversed2')]) and 'direction2' not in a"
+    },
+    {
+     "when": "='direction2' in a",
+     "then": [
+      {
+       "refuse": {
+        "fmt": "direction2: this FreeCAD ({version()}) has no second pattern direction (FreeCAD 1.1 added Direction2)."
+       },
+       "code": "unavailable",
+       "when": "=not has_prop(f, 'Direction2')"
+      },
+      {
+       "set": {
+        "f.Direction2": "=axis_ref(b, a.direction2, None, 'direction2')[0]"
+       }
+      },
+      {
+       "let": {
+        "n2": "=a.get('count2')"
+       }
+      },
+      {
+       "refuse": "count2: a whole number, 1 or more, the original counted.",
+       "when": "=n2 is not None and (not is_int(n2) or n2 < 1)"
+      },
+      {
+       "set": {
+        "f.Occurrences2": "=n2"
+       },
+       "when": "=n2 is not None"
+      },
+      {
+       "set": {
+        "f.Mode2": "Extent"
+       },
+       "when": "=has_prop(f, 'Mode2')"
+      },
+      {
+       "let": {
+        "step2": "=a.get('spacing2', a.get('length2'))"
+       }
+      },
+      {
+       "refuse": "spacing2 (mm between copies) or length2 (mm, first to last): over 0.",
+       "when": "=step2 is not None and (not is_num(step2) or step2 <= 0)"
+      },
+      {
+       "set": {
+        "f.Length2": "=float(step2) * (f.Occurrences2 - 1) if 'spacing2' in a else float(step2)"
+       },
+       "when": "=step2 is not None"
+      },
+      {
+       "set": {
+        "f.Reversed2": true
+       },
+       "when": "=a.get('reversed2')"
+      }
+     ]
+    }
    ],
    "answer": {
     "via": "settle",
-    "with": ["=b", "=f", "pd_linear_pattern", "=before"],
+    "with": [
+     "=b",
+     "=f",
+     "pd_linear_pattern",
+     "=before"
+    ],
     "then": [
-     {"put": {"repeated": "=took"}, "when": "=whole"},
-     {"do": "=out.update(pattern_facts(b, f))"}, {"do": "=lead(out, 'noChange')"},
-     {"do": "=not_given(out, a, {'direction': 'x', 'count': f.Occurrences, 'length': None if 'spacing' in a else num_json(f.Length), 'reversed': False})"}
+     {
+      "put": {
+       "repeated": "=took"
+      },
+      "when": "=whole"
+     },
+     {
+      "do": "=out.update(pattern_facts(b, f))"
+     },
+     {
+      "do": "=lead(out, 'noChange')"
+     },
+     {
+      "do": "=not_given(out, a, {'direction': 'x', 'count': f.Occurrences, 'length': None if 'spacing' in a else num_json(f.Length), 'reversed': False})"
+     }
     ]
    }
   },
