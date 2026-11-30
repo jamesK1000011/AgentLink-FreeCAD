@@ -2985,10 +2985,12 @@ def build_server(session, name="freecad-agentlink", version="1.0.0", lean=None):
                 elif out.get("expectStop") is not None:
                     # It ran, and its change stays (unless rollback): a check of its answer did not hold.
                     res = r.get("result") if isinstance(r.get("result"), dict) else {}
-                    if res.get("noChange"):
+                    why = res.get("noChange") or res.get("sections")
+                    if why:
                         # s1129c QA fix 5: the cause, from the call's own answer, before
-                        # the check (a model read the check alone as a test to get around).
-                        ref["why"] = res["noChange"]
+                        # the check (a model read the check alone as a test to get around):
+                        # noChange, or a pipe's or loft's sections facts.
+                        ref["why"] = why
                     ref.update({"code": "expectNotHeld", "expected": out.pop("expectStop"), "status": "rolled_back" if r.get("takenBack") else "done"})
                 else:
                     ref.update({"code": err.get("code"), "kind": err.get("kind"), "error": strip_kind(err.get("message"))})
