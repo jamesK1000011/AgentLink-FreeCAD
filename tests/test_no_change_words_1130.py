@@ -29,6 +29,8 @@ out["down"] = pc.no_meet_words(F(), PL((0, 0, 5)), V(0, 0, -1), {"span": [0, 5]}
 out["tilted"] = pc.no_meet_words(F(), PL((0, 0, 0)), V(0.6, 0, 0.8), {"span": [0, 15]}, {"span": [-3, 0]}, 0.0)
 out["meets"] = pc.no_meet_words(F(), PL((0, 0, 0)), V(0, 0, 1), {"span": [0, 15]}, {"span": [-5, 5]}, 5.0)
 out["no_tool"] = pc.no_meet_words(F(), PL((0, 0, 0)), V(0, 0, 1), {"span": [0, 15]}, {}, None)
+# s1129c QA fix 2: a first feature (no body before it, span 0 to 0) gets no "do not meet"
+out["first"] = pc.no_meet_words(F(), PL((0, 0, 0)), V(0, 0, 1), {"span": [0, 0]}, {"span": [0, 0]}, 0.0)
 from agentlink.families import feature as fe
 class BB:
     def __init__(self, a, b): (self.XMin, self.YMin, self.ZMin), (self.XMax, self.YMax, self.ZMax) = a, b
@@ -67,6 +69,7 @@ class NoChange(unittest.TestCase):
     def test_nothing_when_they_meet_or_not_read(self):
         self.assertIsNone(self.out["meets"])
         self.assertIsNone(self.out["no_tool"])
+        self.assertIsNone(self.out["first"])
 
 
 if __name__ == "__main__":

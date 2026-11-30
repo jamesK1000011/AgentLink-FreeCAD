@@ -15994,7 +15994,7 @@
     },
     "effects": [
      "The sketches must have the same edge count and matching start corners, or the loft twists",
-     "In normalSpan, 0 is the sketch plane, and + is the way the normal points"
+     "In normalSpan, 0 is the sketch plane, and + is the way the normal points", "Built-in check: volumeChange is at least 0.01 mm³, or with subtractive at most -0.01 mm³. If it fails, it is in expected, and it stops a batch"
     ],
     "returns": {
      "result": {
@@ -16208,7 +16208,7 @@
      "The circle makes a sketch square to the path at its start",
      "It has two circles (a tube); with no wall, one (a rod)",
      "In normalSpan, 0 is the sketch plane, and + is the way the normal points",
-     "FreeCAD's AdditivePipe page asks for the profile square to the path and attached to a vertex of the path. sketch_new { edge: \"PathSketch.Edge1\" } makes such a profile sketch at the path's start"
+     "FreeCAD's AdditivePipe page asks for the profile square to the path and attached to a vertex of the path. sketch_new { edge: \"PathSketch.Edge1\" } makes such a profile sketch at the path's start", "Built-in check: volumeChange is at least 0.01 mm³, or with subtractive at most -0.01 mm³. If it fails, it is in expected, and it stops a batch"
     ],
     "returns": {
      "result": {

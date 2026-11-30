@@ -12,6 +12,8 @@
     "equalsInput": {"type": "string"},
     "ifGiven": {"type": "string"},
     "ifExtent": {"type": "string"},
+    "ifTrue": {"type": "string"},
+    "ifNot": {"type": "string"},
     "why": {"type": "string", "minLength": 1}
    }}},
   "source": {"type": "string", "minLength": 1},

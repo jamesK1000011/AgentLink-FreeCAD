@@ -688,7 +688,12 @@ class Session:
                 return o
         ms = [o.Label for o in self.doc.Objects if geo.mesh_of(o) is not None and getattr(o, "Shape", None) is None]
         meshes = f" Meshes (meshobj_* tools, export writes them): {', '.join(ms[:20])}." if ms else ""
-        raise ToolError("not_found", f"body {ref!r}: not here — the bodies: {', '.join(o.Label for o in bs)}.{meshes}")
+        # s1129c QA fix 7: an empty PartDesign Body is listed too (a model looked
+        # 20 calls for a way to reach "BlockBody", which the list left out).
+        have = {o.Name for o in bs}
+        empty = [f"{o.Label} (PartDesign Body, no solid yet)" for o in self.doc.Objects
+                 if o.TypeId == "PartDesign::Body" and o.Name not in have and not (getattr(o, "Tip", None) is not None and o.Tip.Name in have)]
+        raise ToolError("not_found", f"body {ref!r}: not here — the bodies: {', '.join([o.Label for o in bs] + empty)}.{meshes}")
 
     def unique(self, label, own=None):
         """label, or "label 2" … when another object has it as its label or
@@ -2979,6 +2984,11 @@ def build_server(session, name="freecad-agentlink", version="1.0.0", lean=None):
                     ref["buildFailed"] = True
                 elif out.get("expectStop") is not None:
                     # It ran, and its change stays (unless rollback): a check of its answer did not hold.
+                    res = r.get("result") if isinstance(r.get("result"), dict) else {}
+                    if res.get("noChange"):
+                        # s1129c QA fix 5: the cause, from the call's own answer, before
+                        # the check (a model read the check alone as a test to get around).
+                        ref["why"] = res["noChange"]
                     ref.update({"code": "expectNotHeld", "expected": out.pop("expectStop"), "status": "rolled_back" if r.get("takenBack") else "done"})
                 else:
                     ref.update({"code": err.get("code"), "kind": err.get("kind"), "error": strip_kind(err.get("message"))})

@@ -126,6 +126,9 @@ class WhereAndExact(unittest.TestCase):
         self.assertEqual(got[0]["foundAt"], {"a.volume": 10000})
         self.assertEqual(got[1]["note"], "equals is exact; atLeast and atMost give a range")
         self.assertNotIn("note", expectkey.check(body, expectkey.form({"path": "a.volume", "equals": 10000}))[0])
+        # s1129c QA fix 8: more places in equals than in the answer are said.
+        g = expectkey.check({"volume": 14137.17}, expectkey.form({"path": "volume", "equals": 14137.166941829}))[0]
+        self.assertEqual(g["note"], "equals is exact; atLeast and atMost give a range; got has 2 decimal places, equals has 9")
 
 
 class Flat(unittest.TestCase):

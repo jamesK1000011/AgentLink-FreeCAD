@@ -370,6 +370,7 @@ tests/test_bicycle_params_1121.py
 tests/test_bicycle_runs_1121.py
 tests/test_bim_data.py
 tests/test_bim_gaps.py
+tests/test_builtin_kinds_1130.py
 tests/test_cam.py
 tests/test_cam_more.py
 tests/test_cam_paths_drawn.py

@@ -1652,7 +1652,10 @@ def settle(session, body, feat, tool, before=None, must_change=None, hint="", se
         delta = out["volume"] - before
         out["volumeChange"] = round(delta, 2) + 0.0  # never "-0.0"
         tid = str(getattr(feat, "TypeId", ""))
-        if abs(delta) <= 0.01 and ("Loft" in tid or "Pipe" in tid):
+        # s1129c QA fix 2: also a volume change of the wrong sign for the
+        # feature's kind (5 pipe answers had a negative volume and no words).
+        wrong_sign = (delta < -0.01 and "Additive" in tid) or (delta > 0.01 and "Subtractive" in tid)
+        if (abs(delta) <= 0.01 or wrong_sign) and ("Loft" in tid or "Pipe" in tid):
             # s1129a QA fix 1: a pipe that built with volume 0 (its profile in the
             # path's plane) said nothing on why; the inputs' planes, measured.
             geom = section_facts(feat)
@@ -1789,9 +1792,11 @@ def section_facts(feat):
             # for. FreeCAD's PartDesign AdditivePipe page: a cross-section not
             # square to the path in 3D can lead to issues; the page attaches
             # the profile's sketch to a vertex of the path.
-            out.append("FreeCAD's AdditivePipe page asks for the profile square to the path (0° or 180° here) "
-                       "and its sketch attached to a vertex of the path. "
-                       f"sketch_new {{ edge: \"{first_edge}\" }} makes a sketch square to the path at its start")
+            # s1129c QA fix 2: "square to the path" was read as 90° twice; the
+            # angle is said as the normal's direction, one reading only.
+            out.append("FreeCAD's AdditivePipe page asks for the profile's normal along the path's tangent at its start "
+                       f"(0° or 180°; here {round(ang, 1):g}°) and its sketch attached to a vertex of the path. "
+                       f"sketch_new {{ edge: \"{first_edge}\" }} makes such a sketch at the path's start")
     except Exception:  # noqa: BLE001 - not read
         return ""
     return ("; ".join(out) + ".") if out else ""
@@ -2710,6 +2715,10 @@ def no_meet_words(feat, pl, n, along, tool_along, overlap):
         if overlap is None or overlap > 0 or not along or not tool_along:
             return None
         (b0, b1), (t0, t1) = along["span"], tool_along["span"]
+        if abs(float(b1) - float(b0)) < 1e-9:
+            # s1129c QA fix 2: no body before the call (a first feature): there is
+            # nothing for it to meet, so "they do not meet" is no cause.
+            return None
         nv = (float(n.x), float(n.y), float(n.z))
         i = max(range(3), key=lambda k: abs(nv[k]))
         base = (float(pl.Base.x), float(pl.Base.y), float(pl.Base.z))

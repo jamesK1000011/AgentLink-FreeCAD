@@ -148,6 +148,10 @@ def builtins(name, args):
         given = c.get("ifGiven")
         if given is not None and not (isinstance(a.get(given), (int, float)) and not isinstance(a.get(given), bool)):
             continue
+        if c.get("ifTrue") is not None and a.get(c["ifTrue"]) is not True:
+            continue
+        if c.get("ifNot") is not None and a.get(c["ifNot"]) is True:
+            continue
         ext = c.get("ifExtent")
         if ext is not None and str(a.get("extent", ext)).lower() != ext:
             continue
@@ -208,7 +212,16 @@ def check(body, checks):
                 rec["foundAt"] = near
         elif not ok and "equals" in e and isinstance(e["equals"], (int, float)) and not isinstance(e["equals"], bool) \
                 and any(isinstance(v, (int, float)) and not isinstance(v, bool) for v in found):
-            rec["note"] = "equals is exact; atLeast and atMost give a range"
+            # s1129c QA fix 8: the answer gives mm and mm³ to 0.01, so an equals
+            # with more places cannot hold; said as a fact of the answer.
+            def places(x):
+                t = repr(float(x))
+                return 0 if "e" in t else len(t.split(".")[1].rstrip("0"))
+
+            g = next(v for v in found if isinstance(v, (int, float)) and not isinstance(v, bool))
+            dw, dg = places(e["equals"]), places(g)
+            rec["note"] = "equals is exact; atLeast and atMost give a range" + (
+                f"; got has {dg} decimal places, equals has {dw}" if dw > max(dg, 2) else "")
         out.append(rec)
     return out
 
