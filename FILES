@@ -67,6 +67,7 @@ agentlink/diffing.py
 agentlink/docstates.py
 agentlink/dxfread.py
 agentlink/echo.py
+agentlink/elementmap.py
 agentlink/emptywhy.py
 agentlink/examples.py
 agentlink/expectkey.py
@@ -423,6 +424,7 @@ tests/test_echo_window.py
 tests/test_edges_by_direction_1124.py
 tests/test_eff_a.py
 tests/test_eff_rel.py
+tests/test_elementmap_1130.py
 tests/test_examples_1122.py
 tests/test_expect_1128.py
 tests/test_exploded_view.py

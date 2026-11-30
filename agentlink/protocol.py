@@ -33,6 +33,17 @@ def _docs_open():
         return None
 
 
+def _mapped(session, tool, fn, args):
+    """fn() with element names that follow FreeCAD's element map (agentlink/elementmap.py):
+    a name the hub gave before is read as the map names it now. Not for a batch
+    (its calls each come through here) or with no session."""
+    if session is None or tool.name in ("batch", "run", "fast"):
+        return fn()
+    from . import elementmap
+
+    return elementmap.wrap(session, fn, args)
+
+
 def _settled(fn):
     """fn run, then any document it opened from a copy in a temporary folder
     (a recovered copy, a checkpoint opened beside its file) marked
@@ -2113,9 +2124,9 @@ class Server:
                     # every changing call, on the thread the tool runs on:
                     # what FreeCAD says went red, onto the answer as "health".
                     # A batch's calls each carry their own.
-                    out = self.run(tool, lambda: _settled(lambda: _with_health(s, tool, args)))
+                    out = self.run(tool, lambda: _settled(lambda: _mapped(s, tool, lambda: _with_health(s, tool, args), args)))
                 else:
-                    out = self.run(tool, lambda: _settled(lambda: tool.fn(args)))
+                    out = self.run(tool, lambda: _settled(lambda: _mapped(s, tool, lambda: tool.fn(args), args)))
             except BaseException:
                 if coedit is not None:
                     coedit.settle(edit0)
