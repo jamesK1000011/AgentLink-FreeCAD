@@ -211,7 +211,7 @@ proven on a test model    ░░░░░░░░░░░░░░░░░░
 
 ## 2. Tools
 
-Agent Link (core) declares 429 tools in 33 groups. The source is `scripts/tool_summary.py`. A lean group is in the classic list from the start.
+Agent Link (core) declares 430 tools in 33 groups. The source is `scripts/tool_summary.py`. A lean group is in the classic list from the start.
 
 | Group | Tools | Lean |
 |---|---:|---|
@@ -222,7 +222,7 @@ Agent Link (core) declares 429 tools in 33 groups. The source is `scripts/tool_s
 | `model` | 27 | – |
 | `measure` | 6 | – |
 | `sketch` | 22 | – |
-| `feature` | 30 | – |
+| `feature` | 31 | – |
 | `param` | 6 | – |
 | `sheet` | 12 | – |
 | `material` | 4 | – |
@@ -261,7 +261,7 @@ The source is `docs/stats/addons.json`: each add-on's own tool data (its `data/t
 | Tutor-FreeCAD | `dbf53e1` | 3 | 3 | 1 | – |
 | Workshop-FreeCAD | `5fc0102` | 60 | 60 | 17 | – |
 
-With all these add-ons installed, Agent Link has 641 tools: 429 of the hub and 212 of the add-ons.
+With all these add-ons installed, Agent Link has 642 tools: 430 of the hub and 212 of the add-ons.
 `library_pack` is in this count. Workshop's library_pack is an alias of ScanRuler-FreeCAD's pack_write when ScanRuler-FreeCAD is installed (the V1 bundle): callable by name, never listed (docs/hardening/addons4-findings.md, item 6).
 
 ## 3. Token cost of the tool list
@@ -275,7 +275,7 @@ Each token number is the estimated size of the `tools/list` answer: the tool nam
 | classic | ste | 25 | 31,214 | 8,918 |
 | classic | full | 25 | 43,487 | 12,425 |
 
-So with the default (static, ste), the tool list costs about 2,402 tokens for 6 tools. With every hub group turned on, the list has 429 tools, 536,836 characters and about 153,382 tokens (style full).
+So with the default (static, ste), the tool list costs about 2,402 tokens for 6 tools. With every hub group turned on, the list has 430 tools, 537,807 characters and about 153,659 tokens (style full).
 
 - static: only the base is listed (`session_state`, `batch`, `guide_read`, `tool_find`, `approve_file`, `approve_code`). The agent finds the other tools with `tool_find`.
 - classic: the lean groups are listed (`core`, `view`).

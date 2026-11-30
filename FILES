@@ -527,6 +527,7 @@ tests/test_meshdist.py
 tests/test_meshformats.py
 tests/test_meshobj.py
 tests/test_millsim.py
+tests/test_mirror_across_1130.py
 tests/test_model.py
 tests/test_model_more.py
 tests/test_more_families.py

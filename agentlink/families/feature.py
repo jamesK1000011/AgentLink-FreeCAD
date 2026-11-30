@@ -812,4 +812,50 @@ def tools(session):
                "key_values": key_values, "profile_sketch": profile_sketch, "users_of": users_of, "multi_steps": multi_steps, "whole_body": whole_body,
                "pipe_path": lambda b, ref, edges, sk=None: pipe_path(doc(), b, ref, edges, sk), "tube_spec": tube_spec, "path_closed": path_closed, "closed_tube_words": closed_tube_words,
                "tube_profile": lambda *x: tube_profile(s, *x), "pipe_options": pipe_options, "not_given": pc.not_given, "thread_change": thread_change, "fit_word": fit_word}
-    return runners.tools(GROUP, s, helpers)
+    def mirror_across(a):
+        """Helper (owner, 30 Nov: mirror by plane words is a separate helper):
+        a datum plane square to a world axis at a stated place, then FreeCAD's
+        Mirrored across it, in one batch that is taken back whole on a refusal."""
+        normal = str(a.get("normal", "")).strip().lower().lstrip("+")
+        if normal not in ("x", "y", "z"):
+            raise ToolError("invalid_input", "normal: x, y or z — the axis the mirror plane is square to (x: a plane like YZ).")
+        if "at" not in a:
+            raise ToolError("invalid_input", "at: where the plane crosses that axis, in mm, or \"centre\" (the middle of the body's box along it).")
+        base = {"x": "YZ", "y": "XZ", "z": "XY"}[normal]
+        b = pc.pd_body(doc(), a.get("body"))
+        at, read_as = a["at"], None
+        if isinstance(at, str) and at.strip().lower() in ("centre", "center", "middle"):
+            bb = b.Shape.BoundBox
+            lo, hi = {"x": (bb.XMin, bb.XMax), "y": (bb.YMin, bb.YMax), "z": (bb.ZMin, bb.ZMax)}[normal]
+            at = round((lo + hi) / 2.0, 6) + 0.0
+            read_as = {"at": f"the middle of {b.Label}'s box along {normal}: ({round(lo, 4):g} + {round(hi, 4):g}) / 2 = {at:g}"}
+        elif not (isinstance(at, (int, float)) and not isinstance(at, bool)):
+            raise ToolError("invalid_input", "at: a number in mm or \"centre\".")
+        name = a.get("name") or f"Mirror{normal.upper()}{str(at).replace('.', '_').replace('-', 'm')}"
+        calls = [{"tool": "pd_datum_plane", "body": b.Label, "plane": base, "offset": float(at), "name": name},
+                 {"tool": "pd_mirrored", "body": b.Label, "features": a.get("features", "all"), "plane": name}]
+        got = s.server.call({"name": "batch", "arguments": {"calls": calls, "rollback": True}})
+        try:
+            body = json.loads(got["content"][0]["text"])
+        except (ValueError, KeyError, IndexError, TypeError):
+            raise ToolError("failed", "the helper's batch gave no answer that can be read.") from None
+        rows = body.get("results") or []
+        if body.get("refused") or len(rows) < 2 or not all(isinstance(r, dict) and r.get("ok") for r in rows[:2]):
+            ref = body.get("refused") or {}
+            raise ToolError(ref.get("code") or "failed", f"mirror_across: {ref.get('tool', 'a call')} was refused, and both calls were taken back — {ref.get('error') or 'no words'}")
+        out = {"plane": {"datum": (rows[0].get("result") or {}).get("plane") or name, "squareTo": normal, "at": at, "from": base},
+               **({"readAs": read_as} if read_as else {}), "mirrored": rows[1].get("result")}
+        return out
+
+    from ..protocol import Tool
+
+    return runners.tools(GROUP, s, helpers) + [Tool(
+        "mirror_across",
+        "Helper: mirror features across a plane square to a world axis at a stated place, in one call. It makes a datum plane (pd_datum_plane from "
+        "XY, XZ or YZ with offset) and FreeCAD's Mirrored across it (pd_mirrored). normal: x, y or z. at: mm along that axis, or \"centre\" (the middle of the "
+        "body's box along it; readAs shows the sum). features: the features to mirror, or \"all\" (the default). The two calls are one batch: a refusal takes both back. "
+        "Answer: plane { datum, squareTo, at, from }, readAs, mirrored (pd_mirrored's whole answer). at is in the body's own coordinates.",
+        {"type": "object", "properties": {"body": {"type": "string"}, "features": {"anyOf": [{"type": "array", "items": {"type": "string"}}, {"type": "string"}]},
+                                           "normal": {"type": "string", "enum": ["x", "y", "z", "+x", "+y", "+z"]}, "at": {"anyOf": [{"type": "number"}, {"type": "string"}]},
+                                           "name": {"type": "string"}}, "required": ["normal", "at"], "additionalProperties": False},
+        mirror_across, changes=True, group=GROUP)]

@@ -773,7 +773,7 @@
   ]
  },
  "hubTools": {
-  "total": 429,
+  "total": 430,
   "groups": [
    {
     "group": "core",
@@ -812,7 +812,7 @@
    },
    {
     "group": "feature",
-    "tools": 30,
+    "tools": 31,
     "lean": false
    },
    {
@@ -982,10 +982,10 @@
    }
   ],
   "allHubListed": {
-   "tools": 429,
-   "chars": 536836,
+   "tools": 430,
+   "chars": 537807,
    "estimatedCards": 29,
-   "tokens": 153382
+   "tokens": 153659
   },
   "base": [
    "session_state",
@@ -1120,7 +1120,7 @@
    }
   ],
   "addonToolsLoaded": 212,
-  "totalAllInstalled": 641
+  "totalAllInstalled": 642
  },
  "timings": {
   "note": "no timing data in the repo yet"

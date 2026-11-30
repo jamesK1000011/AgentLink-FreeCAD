@@ -223,6 +223,7 @@
   "meshobj_transform": {"workbench": "MeshWorkbench", "commands": ["Mesh_Scale"], "words": ["mesh", "stl", "triangles", "scale", "move", "rotate", "mirror"], "source": "FreeCAD 1.1.0 source; Agent Link", "date": "2026-11-16"},
   "meshobj_trim": {"workbench": "MeshWorkbench", "commands": ["Mesh_TrimByPlane", "MeshPart_TrimByPlane"], "words": ["mesh", "stl", "triangles", "cut", "plane", "clip"], "source": "FreeCAD 1.1.0 source; Agent Link", "date": "2026-11-16"},
   "meshobj_unwrap": {"workbench": "MeshWorkbench", "commands": ["MeshPart_CreateFlatMesh", "MeshPart_CreateFlatFace"], "words": ["mesh", "stl", "triangles", "flatten", "unfold", "pattern"], "source": "FreeCAD 1.1.0 source; Agent Link", "date": "2026-11-16"},
+  "mirror_across": {"workbench": null, "commands": [], "words": ["flip", "copy", "symmetric", "datum", "plane", "offset", "middle"], "source": "FreeCAD 1.1.0 source; Agent Link", "date": "2026-11-16"},
   "note_add": {"workbench": null, "commands": [], "words": ["comment", "pin", "question", "remark", "annotation"], "source": "FreeCAD 1.1.0 source; Agent Link", "date": "2026-11-16"},
   "note_answer": {"workbench": null, "commands": [], "words": ["reply", "comment"], "source": "FreeCAD 1.1.0 source; Agent Link", "date": "2026-11-16"},
   "note_delete": {"workbench": null, "commands": [], "words": ["remove", "comment"], "source": "FreeCAD 1.1.0 source; Agent Link", "date": "2026-11-16"},
