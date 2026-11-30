@@ -2811,6 +2811,12 @@ def build_server(session, name="freecad-agentlink", version="1.0.0", lean=None):
         # What ran, kept in a file as it runs (BatchRecord): an answer lost to
         # a dropped call or a forced restart is read from there.
         record = BatchRecord(s.out_dir, total, first)
+        try:
+            # the calls as sent, so record_replay can run them again (owner, 30 Nov)
+            if isinstance(a.get("calls"), list):
+                record.head["sent"] = json.loads(json.dumps(a["calls"], default=str))
+        except Exception:  # noqa: BLE001 - the record without them
+            pass
         if record.path:
             try:
                 from . import paths as _paths
@@ -2918,9 +2924,11 @@ def build_server(session, name="freecad-agentlink", version="1.0.0", lean=None):
                 rec = json.load(f)
         except (OSError, ValueError) as e:
             raise ToolError("not_found", f"{name}: not a batch record that can be read ({type(e).__name__}).") from None
-        calls, results = rec.get("calls") or [], rec.get("results") or []
-        if not calls:
-            raise ToolError("invalid_input", f"{name}: the record has no calls.")
+        if rec.get("first"):
+            raise ToolError("invalid_input", f"{name}: this record began at call {rec['first']} (start); replay a record that ran from call 0.")
+        calls, results = rec.get("sent") or [], rec.get("results") or []
+        if not isinstance(calls, list) or not calls:
+            raise ToolError("invalid_input", f"{name}: the record has no calls as sent (records from before 30 Nov keep only the answers).")
         new, first_doc = [], True
         for c in calls:
             t = c.get("tool") if isinstance(c, dict) else None
