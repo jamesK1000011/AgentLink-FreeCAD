@@ -158,7 +158,7 @@ def builtins(name, args):
         rec = {"path": c["path"], "builtIn": c["why"], "skipMissing": True}
         if "equalsInput" in c:
             rec["equals"] = float(a[c["equalsInput"]])
-        for k in ("atLeast", "atMost"):
+        for k in ("atLeast", "atMost", "absAtLeast", "equalsPath"):
             if k in c:
                 rec[k] = c[k]
         out.append(rec)
@@ -201,7 +201,17 @@ def check(body, checks):
         found = livescript.walk(body, walk_path(e["path"], i))
         if not found and e.get("skipMissing"):
             continue  # a built-in check of a key this answer does not have
-        ok, wanted, got = livescript.check_one(found, e)
+        if "equalsPath" in e:
+            # a built-in check against another part of the same answer (s1130a QA 5.3)
+            other = livescript.walk(body, walk_path(e["equalsPath"], i))
+            if not other:
+                continue
+            e = {**{k: v for k, v in e.items() if k != "equalsPath"}, "equals": other[0]}
+        if "absAtLeast" in e:
+            nums = [v for v in found if isinstance(v, (int, float)) and not isinstance(v, bool)]
+            ok, wanted, got = bool(nums) and all(abs(v) >= e["absAtLeast"] for v in nums), {"absAtLeast": e["absAtLeast"]}, (nums[0] if len(nums) == 1 else nums)
+        else:
+            ok, wanted, got = livescript.check_one(found, e)
         rec = {"path": e["path"], "holds": bool(ok), "wanted": wanted, "got": _short(got)}
         if e.get("builtIn"):
             rec["builtIn"] = e["builtIn"]

@@ -58,7 +58,7 @@ def take(tool, args):
 
 # The parts the call layer and the hub put on any answer (agentlink/protocol.py
 # and the families' finish): a what that names one of them is never refused.
-HUB_PARTS = ("result", "health", "step", "readAs", "filled", "notGiven", "expected", "expectHeld", "namesChanged", "now",
+HUB_PARTS = ("result", "health", "roundHoles", "holeRadii", "step", "readAs", "filled", "notGiven", "expected", "expectHeld", "namesChanged", "now",
              "options", "next", "warning", "warnings", "notice", "whereYouAre", "around", "ms", "record", "sketchNote",
              "agentDocumentOwner", "leftOut")
 _KNOWN = {}

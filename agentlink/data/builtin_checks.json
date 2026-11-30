@@ -2,7 +2,7 @@
  "$schema": "builtin_checks.schema.json",
  "dataVersion": "1.0.0",
  "licence": "LGPL-2.1-or-later",
- "about": "Built-in checks of mirror tools (owner, 29 Nov 13:40 and 30 Nov 1a): what the FreeCAD feature is defined to do, checked on its own answer, the same way as the model's own expect. On by default; the test setting AGENTLINK_BUILTIN_CHECKS=0 turns them off. The model may add its own expect on the same path (both must hold); it cannot turn one off. A check whose path is not in the answer is not run. ifGiven: run only when that input is a number; ifTrue / ifNot: run only when that input is true / is not true; equalsInput: the value must equal that input.",
+ "about": "Built-in checks of mirror tools (owner, 29 Nov 13:40 and 30 Nov 1a): what the FreeCAD feature is defined to do, checked on its own answer, the same way as the model's own expect. On by default; the test setting AGENTLINK_BUILTIN_CHECKS=0 turns them off. The model may add its own expect on the same path (both must hold); it cannot turn one off. A check whose path is not in the answer is not run. ifGiven: run only when that input is a number; ifTrue / ifNot: run only when that input is true / is not true; absAtLeast: the size of the value, either sign; equalsPath: the value must equal another part of the same answer; equalsInput: the value must equal that input.",
  "entries": {
   "pd_pad": {"checks": [
    {"path": "volumeChange", "atLeast": 0.01, "why": "PartDesign Pad adds material"},
@@ -28,6 +28,19 @@
    {"path": "volumeChange", "atLeast": 0.01, "ifNot": "subtractive", "why": "PartDesign AdditiveLoft adds material"},
    {"path": "volumeChange", "atMost": -0.01, "ifTrue": "subtractive", "why": "PartDesign SubtractiveLoft removes material"}
   ], "source": "FreeCAD PartDesign: AdditiveLoft adds, SubtractiveLoft removes", "date": "2026-11-30"},
+  "pd_primitive": {"checks": [
+   {"path": "volumeChange", "atLeast": 0.01, "ifNot": "subtractive", "why": "a PartDesign additive primitive adds material"},
+   {"path": "volumeChange", "atMost": -0.01, "ifTrue": "subtractive", "why": "a PartDesign subtractive primitive removes material"}
+  ], "source": "FreeCAD PartDesign: Additive and Subtractive primitives", "date": "2026-11-30"},
+  "pd_mirrored": {"checks": [
+   {"path": "volumeChange", "absAtLeast": 0.01, "why": "PartDesign Mirrored repeats the features: its copy changes the body"}
+  ], "source": "FreeCAD PartDesign: Mirrored transforms the features it repeats", "date": "2026-11-30"},
+  "pd_linear_pattern": {"checks": [
+   {"path": "copiesChanging", "equalsPath": "copies.count", "why": "PartDesign LinearPattern repeats the features: each copy changes the body"}
+  ], "source": "FreeCAD PartDesign: LinearPattern transforms the features it repeats", "date": "2026-11-30"},
+  "pd_polar_pattern": {"checks": [
+   {"path": "copiesChanging", "equalsPath": "copies.count", "why": "PartDesign PolarPattern repeats the features: each copy changes the body"}
+  ], "source": "FreeCAD PartDesign: PolarPattern transforms the features it repeats", "date": "2026-11-30"},
   "pd_hole": {"checks": [
    {"path": "volumeChange", "atMost": -0.01, "why": "PartDesign Hole removes material"}
   ], "source": "FreeCAD PartDesign: Hole is a subtractive feature", "date": "2026-11-30"}

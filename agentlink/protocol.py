@@ -1903,7 +1903,11 @@ class Server:
         from . import expectkey as _exp
 
         checks = None
-        if t_w is not None and _exp.has(params.get("arguments")):
+        # s1130a QA 5.1: the built-in checks too, on every route (a run step, a direct
+        # call), not only when the call has its own expect. A batch step's checks are
+        # taken by the batch itself (tools.py), so they are not taken twice here.
+        if t_w is not None and (_exp.has(params.get("arguments")) or (
+                not in_batch and isinstance(params.get("arguments"), dict) and _exp.builtins(t_w.name, params["arguments"]))):
             try:
                 params = {**params, "arguments": dict(params["arguments"])}
                 checks = _exp.take(t_w, params["arguments"])

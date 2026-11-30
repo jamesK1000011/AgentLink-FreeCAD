@@ -1639,6 +1639,37 @@ def profile_words(feat):
     return ""
 
 
+def round_holes(shape):
+    """(count, radii) of the round holes in a solid (s1130a QA 5.4: the brief
+    says compare holes, and only pd_hole counted them): a hole is a full
+    cylindrical face whose normal points to its axis (material around it);
+    faces that share an axis line and a radius are one hole."""
+    seen = []
+    try:
+        for f in shape.Faces:
+            srf = f.Surface
+            if type(srf).__name__ != "Cylinder":
+                continue
+            u0, u1, v0, v1 = f.ParameterRange
+            if abs((u1 - u0) - 2 * math.pi) > 1e-6:
+                continue
+            mid = f.valueAt((u0 + u1) / 2, (v0 + v1) / 2)
+            n = f.normalAt((u0 + u1) / 2, (v0 + v1) / 2)
+            ax, c = srf.Axis, srf.Center
+            off = (mid - c) - ax * (mid - c).dot(ax)
+            if off.Length < 1e-9 or n.dot(off) >= 0:
+                continue  # a boss or a pin: the material is inside the cylinder
+            r = round(float(srf.Radius), 3)
+            # one key per axis line: the point of the line nearest the origin
+            foot = c - ax * c.dot(ax)
+            key = (r, round(foot.x, 3), round(foot.y, 3), round(foot.z, 3), round(abs(ax.x), 4), round(abs(ax.y), 4), round(abs(ax.z), 4))
+            if key not in seen:
+                seen.append(key)
+    except Exception:  # noqa: BLE001 - not read
+        return None
+    return len(seen), sorted({k[0] for k in seen})
+
+
 def settle(session, body, feat, tool, before=None, must_change=None, hint="", seen=None):
     """Recompute; refuse (the call's transaction is rolled back) if FreeCAD
     reports that the feature or anything after it failed, with FreeCAD's
@@ -1698,6 +1729,11 @@ def settle(session, body, feat, tool, before=None, must_change=None, hint="", se
             out["bounds"] = span_rec(geo.bound_box(body.Shape))
         except Exception:  # noqa: BLE001 - a reading only
             pass
+        rh = round_holes(body.Shape)
+        if rh is not None:
+            out["roundHoles"] = rh[0]
+            if rh[0]:
+                out["holeRadii"] = rh[1]
     keep = {}
     # The body rebuilt before this call's own change (FreeCAD rebuilds a
     # feature when its sketch leaves edit, as the window does): the volume

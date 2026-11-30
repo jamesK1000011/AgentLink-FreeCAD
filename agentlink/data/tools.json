@@ -15618,7 +15618,7 @@
      "A mirrored modelled thread changes its hand",
      "In normalSpan, 0 is the sketch plane, and + is the way the normal points",
      "\"all\" is FreeCAD 1.1's TransformMode \"Whole shape\"",
-     "Else \"all\" is every pad and pocket up to the tip"
+     "Else \"all\" is every pad and pocket up to the tip", "Built-in check: volumeChange is 0.01 mm³ or more, either sign. If it fails, it is in expected, and it stops a batch"
     ],
     "returns": {
      "result": {
@@ -15883,7 +15883,7 @@
      "FreeCAD 1.1's LinearPattern also has Direction2 and Occurrences2",
      "This tool does not set Direction2 and Occurrences2",
      "In normalSpan, 0 is the sketch plane, and + is the way the normal points",
-     "With direction2 (FreeCAD 1.1), the copies make a grid: every place along direction times every place along direction2"
+     "With direction2 (FreeCAD 1.1), the copies make a grid: every place along direction times every place along direction2", "Built-in check: copiesChanging equals copies.count (each copy changes the body). If it fails, it is in expected, and it stops a batch"
     ],
     "returns": {
      "result": {
@@ -16414,7 +16414,7 @@
      "On a failure, it refuses with FreeCAD's error; nothing is kept"
     ],
     "effects": [
-     "In normalSpan, 0 is the sketch plane, and + is the way the normal points"
+     "In normalSpan, 0 is the sketch plane, and + is the way the normal points", "Built-in check: copiesChanging equals copies.count (each copy changes the body). If it fails, it is in expected, and it stops a batch"
     ]
    },
    "inputSchema": {
@@ -42334,7 +42334,7 @@
      "It is parametric, attached to the XY plane of the body",
      "X, Y and Z are the body's axes; rotate turns them",
      "A primitive has no constraints to the rest",
-     "The answer is the same as pd_pad"
+     "The answer is the same as pd_pad", "Built-in check: volumeChange is at least 0.01 mm³, or with subtractive at most -0.01 mm³. If it fails, it is in expected, and it stops a batch"
     ],
     "returns": {
      "made": {

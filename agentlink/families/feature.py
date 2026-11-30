@@ -247,6 +247,23 @@ def copies_words(label, copies, old, subtractive, most=3):
             f"({_box_words(old.BoundBox)}).")
 
 
+PRIMITIVE_KINDS = ("Box", "Cylinder", "Sphere", "Cone", "Ellipsoid", "Torus", "Prism", "Wedge")
+
+
+def own_solid(o):
+    """A feature's own solid (AddSubShape) where FreeCAD puts it in the body.
+    A PartDesign primitive keeps its AddSubShape at the origin and its place in
+    its Placement (checked on FreeCAD 1.1.3, 30 Nov: a SubtractiveCylinder at
+    x 20 had AddSubShape x -2.5..2.5; s1130a QA 5.2); sketch-based features
+    have it in place."""
+    sh = o.AddSubShape
+    kind = str(getattr(o, "TypeId", "")).split("::")[-1]
+    if kind.startswith(("Additive", "Subtractive")) and kind.replace("Additive", "").replace("Subtractive", "") in PRIMITIVE_KINDS:
+        sh = sh.copy()
+        sh.Placement = o.Placement.multiply(sh.Placement)
+    return sh
+
+
 def pattern_facts(b, f, tol=0.01):
     """{copies: { count, occurrences, volumeEach: [mm³ each copy alone], material: removed | added }, copiesChanging, pairsSharingVolume} for a PolarPattern or LinearPattern of features (s1127f QA:
     8 copies of a hole cut less than 8 holes, and nothing said so): each
@@ -257,7 +274,7 @@ def pattern_facts(b, f, tol=0.01):
     try:
         base = getattr(f, "BaseFeature", None)
         old = base.Shape if base is not None else None
-        tools = [o.AddSubShape for o in (getattr(f, "Originals", None) or []) if not o.AddSubShape.isNull()]
+        tools = [own_solid(o) for o in (getattr(f, "Originals", None) or []) if not o.AddSubShape.isNull()]
         places = pattern_copies(f)
         if old is None or old.isNull() or not tools or places is None or not places:
             return {}
@@ -321,17 +338,17 @@ def mirror_facts(b, f, out, tol=0.01):
             return {}
         base_f = getattr(f, "BaseFeature", None)
         old = base_f.Shape if base_f is not None else None
-        tools = [o.AddSubShape for o in (getattr(f, "Originals", None) or []) if not o.AddSubShape.isNull()]
+        tools = [own_solid(o) for o in (getattr(f, "Originals", None) or []) if not o.AddSubShape.isNull()]
         link = getattr(f, "MirrorPlane", None)
         if old is None or old.isNull() or not tools or not link:
             return {}
-        obj, subs = link[0], list(link[1] or [])
+        obj, subs = link[0], [x for x in (link[1] or []) if x]  # an origin plane's subs can be [''] (s1130a QA 5.2)
         V = FreeCAD.Vector
         if subs and str(subs[0]).startswith("Face"):
             face = obj.Shape.getElement(subs[0])
             u0, u1, v0, v1 = face.ParameterRange
             pt, n = face.valueAt((u0 + u1) / 2, (v0 + v1) / 2), face.normalAt((u0 + u1) / 2, (v0 + v1) / 2)
-        elif str(getattr(obj, "TypeId", "")) == "App::Plane" and not subs:
+        elif str(getattr(obj, "TypeId", "")) in ("App::Plane", "PartDesign::Plane") and not subs:
             pl = obj.Placement
             pt, n = pl.Base, pl.Rotation.multVec(V(0, 0, 1))
         else:

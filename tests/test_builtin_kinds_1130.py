@@ -23,5 +23,17 @@ class Kinds(unittest.TestCase):
             self.assertIn("removes", got[0]["builtIn"])
 
 
+    def test_primitive_and_copies(self):
+        # s1130a QA 5.3: primitives by kind; patterns: each copy changes the body; mirror: either sign
+        self.assertEqual(ek.builtins("pd_primitive", {"kind": "cylinder", "subtractive": True})[0]["atMost"], -0.01)
+        pat = ek.builtins("pd_linear_pattern", {})
+        recs = ek.check({"copies": {"count": 4}, "copiesChanging": 2}, pat)
+        self.assertEqual([(r["holds"], r["wanted"], r["got"]) for r in recs], [(False, {"equals": 4}, 2)])
+        self.assertTrue(ek.check({"copies": {"count": 4}, "copiesChanging": 4}, pat)[0]["holds"])
+        mir = ek.builtins("pd_mirrored", {})
+        self.assertFalse(ek.check({"volumeChange": 0.0}, mir)[0]["holds"])
+        self.assertTrue(ek.check({"volumeChange": -98.2}, mir)[0]["holds"])
+
+
 if __name__ == "__main__":
     unittest.main()
