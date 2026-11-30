@@ -12189,6 +12189,17 @@
      "taper": {
       "means": "Taper angle",
       "unit": "deg"
+     },
+     "direction": {
+      "means": "the world axis the pad goes along, in place of reversed: the hub sets FreeCAD's Reversed to match. The sketch's normal must lie along that axis",
+      "values": [
+       "+X",
+       "-X",
+       "+Y",
+       "-Y",
+       "+Z",
+       "-Z"
+      ]
      }
     },
     "links": [
@@ -12225,9 +12236,14 @@
      "A feature that changes no volume answers volumeChange 0",
      "A dress-up whose shape FreeCAD's check says is not valid answers valid: false. Where the volume changed is the where record.",
      "In normalSpan, 0 is the sketch plane, and + is the way the normal points",
-     "With reversed true, the extrusion goes against direction.along", "Built-in checks: volumeChange is at least 0.01 mm³, and stored.Length is the length sent. One that fails is in expected, and it stops a batch"],
+     "With reversed true, the extrusion goes against direction.along",
+     "Built-in checks: volumeChange is at least 0.01 mm³, and stored.Length is the length sent. One that fails is in expected, and it stops a batch",
+     "direction (+X … -Z, world axes) sets FreeCAD's Reversed so the pad goes that way. The answer's direction gives the way it went"
+    ],
     "returns": {
-     "upTo": {"means": "the face extent up_to_face went up to, as FreeCAD names it (\"Face8\")"},
+     "upTo": {
+      "means": "the face extent up_to_face went up to, as FreeCAD names it (\"Face8\")"
+     },
      "result": {
       "means": "the facts of the change that no other key has; the keys beside it"
      },
@@ -12352,7 +12368,8 @@
     "refusalNotes": [
      "On a failure, it refuses with FreeCAD's error; nothing is kept"
     ],
-    "hints": ["A face by words: \"top\", \"top.max[2]\", \"top.min[1]\", \"top.all\", \"z.max[1]\". Also bottom, front, rear, left, right, and x, y. The answer names the face it took.", 
+    "hints": [
+     "A face by words: \"top\", \"top.max[2]\", \"top.min[1]\", \"top.all\", \"z.max[1]\". Also bottom, front, rear, left, right, and x, y. The answer names the face it took.",
      "Query again after a change"
     ]
    },
@@ -12390,6 +12407,17 @@
       "type": "number",
       "exclusiveMinimum": -90,
       "exclusiveMaximum": 90
+     },
+     "direction": {
+      "type": "string",
+      "enum": [
+       "+X",
+       "-X",
+       "+Y",
+       "-Y",
+       "+Z",
+       "-Z"
+      ]
      }
     },
     "required": [],
@@ -12400,30 +12428,193 @@
    "date": "2026-11-16",
    "runner": "steps",
    "steps": [
-    {"let": {"b": "=body(a.body)", "sk": "=sketch_of(a.sketch, b)"}},
-    {"refuse": {"fmt": "{sk.Label} is not in {b.Label}: a feature takes a sketch of its own body."}, "when": "=not b.hasObject(sk)"},
-    {"let": {"before": "=volume(b)", "tip": "=solid_tip(b)"}},
-    {"refuse": {"fmt": "face is the face to go up to (extent up_to_face), not where the cut starts: with length, leave face out. A feature starts at its sketch and goes the length from there; reversed: true goes the other way."}, "when": "=a.face is not None and not a.extent and a.get('length') is not None"},
-    {"let": {"types": "={'length': 'Length', 'up_to_face': 'UpToFace', 'up_to_first': 'UpToFirst', 'up_to_last': 'UpToLast'}", "typ": "=a.extent or ('up_to_face' if a.face is not None else 'length')", "why": "=\" — a pad has no through_all: up_to_last goes to the body's far side.\" if typ == 'through_all' else '.'"}},
-    {"refuse": {"fmt": "extent {typ!r}: one of length, up_to_face, up_to_first, up_to_last{why}"}, "when": "=typ not in types"},
-    {"let": {"side": "=a.sides or 'one'"}},
-    {"refuse": {"fmt": "sides {side!r}: one, two (with length2) or symmetric."}, "when": "=side not in ('one', 'two', 'symmetric')"},
-    {"refuse": {"fmt": "extent {typ}: {b.Label} has no solid to go up to yet — the first pad takes extent length."}, "code": "invalid_state", "when": "=typ != 'length' and tip is None"},
-    {"let": {"L": "=a.length"}},
-    {"refuse": "length: mm, over 0 — or extent up_to_face | up_to_first | up_to_last.", "when": "=typ == 'length' and L is not None and (not is_num(L) or L <= 0)"},
-    {"let": {"L2": "=a.length2"}},
-    {"refuse": "length2: mm, over 0. It is the length on the other side of the sketch (length is this side's).", "when": "=side == 'two' and typ == 'length' and L2 is not None and (not is_num(L2) or L2 <= 0)"},
-    {"let": {"taper": "=a.taper"}},
-    {"refuse": "taper: degrees, under 90 (positive widens it away from the sketch; extent length only).", "when": "=taper and (not is_number(taper) or abs(taper) >= 90)"},
-    {"let": {"up_face": null}},
-    {"when": "=typ == 'up_to_face'", "then": [{"refuse": "extent up_to_face: give face — { side: \"+z\" } or { at: [x,y,z], normal: [x,y,z] } on the body, or \"Face8\" as shape_query names it.", "when": "=a.face is None"}, {"let": {"up_faces": "=find_faces(ref_shape(b, tip.Shape), [a.face], ref_names(b, tip))"}}, {"refuse": {"fmt": "face {a.face!r} names {len(up_faces)} faces ({', '.join(up_faces)}); extent up_to_face takes one face. Nothing was changed."}, "when": "=len(up_faces) != 1"}, {"let": {"up_face": "=up_faces[0]"}}]},
-    {"let": {"f": "=new(b, 'PartDesign::Pad', 'Pad')"}},
-    {"set": {"f.Profile": "=sk"}},
-    {"choose": "=typ", "of": {"up_to_face": [{"set": {"f.Type": "UpToFace", "f.UpToFace": "=(tip, [up_face])"}}], "length": [{"set": {"f.Length": "=float(L)"}, "when": "=L is not None"}]}, "else": [{"set": {"f.Type": "=types[typ]"}}]},
-    {"let": {"sided": "=set_sides(f, side, L2 if typ == 'length' else None)"}},
-    {"refuse": {"fmt": "sides two with extent {typ}: this FreeCAD ({version()}) has two sides for extent length only."}, "code": "unavailable", "when": "=not sided"},
-    {"set": {"f.Reversed": true}, "when": "=a.reversed"},
-    {"set": {"f.TaperAngle": "=float(taper)"}, "when": "=taper and has_prop(f, 'TaperAngle')"}
+    {
+     "let": {
+      "b": "=body(a.body)",
+      "sk": "=sketch_of(a.sketch, b)"
+     }
+    },
+    {
+     "refuse": {
+      "fmt": "{sk.Label} is not in {b.Label}: a feature takes a sketch of its own body."
+     },
+     "when": "=not b.hasObject(sk)"
+    },
+    {
+     "let": {
+      "before": "=volume(b)",
+      "tip": "=solid_tip(b)"
+     }
+    },
+    {
+     "refuse": {
+      "fmt": "face is the face to go up to (extent up_to_face), not where the cut starts: with length, leave face out. A feature starts at its sketch and goes the length from there; reversed: true goes the other way."
+     },
+     "when": "=a.face is not None and not a.extent and a.get('length') is not None"
+    },
+    {
+     "let": {
+      "types": "={'length': 'Length', 'up_to_face': 'UpToFace', 'up_to_first': 'UpToFirst', 'up_to_last': 'UpToLast'}",
+      "typ": "=a.extent or ('up_to_face' if a.face is not None else 'length')",
+      "why": "=\" — a pad has no through_all: up_to_last goes to the body's far side.\" if typ == 'through_all' else '.'"
+     }
+    },
+    {
+     "refuse": {
+      "fmt": "extent {typ!r}: one of length, up_to_face, up_to_first, up_to_last{why}"
+     },
+     "when": "=typ not in types"
+    },
+    {
+     "let": {
+      "side": "=a.sides or 'one'"
+     }
+    },
+    {
+     "refuse": {
+      "fmt": "sides {side!r}: one, two (with length2) or symmetric."
+     },
+     "when": "=side not in ('one', 'two', 'symmetric')"
+    },
+    {
+     "refuse": {
+      "fmt": "extent {typ}: {b.Label} has no solid to go up to yet — the first pad takes extent length."
+     },
+     "code": "invalid_state",
+     "when": "=typ != 'length' and tip is None"
+    },
+    {
+     "let": {
+      "L": "=a.length"
+     }
+    },
+    {
+     "refuse": "length: mm, over 0 — or extent up_to_face | up_to_first | up_to_last.",
+     "when": "=typ == 'length' and L is not None and (not is_num(L) or L <= 0)"
+    },
+    {
+     "let": {
+      "L2": "=a.length2"
+     }
+    },
+    {
+     "refuse": "length2: mm, over 0. It is the length on the other side of the sketch (length is this side's).",
+     "when": "=side == 'two' and typ == 'length' and L2 is not None and (not is_num(L2) or L2 <= 0)"
+    },
+    {
+     "let": {
+      "taper": "=a.taper"
+     }
+    },
+    {
+     "refuse": "taper: degrees, under 90 (positive widens it away from the sketch; extent length only).",
+     "when": "=taper and (not is_number(taper) or abs(taper) >= 90)"
+    },
+    {
+     "let": {
+      "up_face": null
+     }
+    },
+    {
+     "when": "=typ == 'up_to_face'",
+     "then": [
+      {
+       "refuse": "extent up_to_face: give face — { side: \"+z\" } or { at: [x,y,z], normal: [x,y,z] } on the body, or \"Face8\" as shape_query names it.",
+       "when": "=a.face is None"
+      },
+      {
+       "let": {
+        "up_faces": "=find_faces(ref_shape(b, tip.Shape), [a.face], ref_names(b, tip))"
+       }
+      },
+      {
+       "refuse": {
+        "fmt": "face {a.face!r} names {len(up_faces)} faces ({', '.join(up_faces)}); extent up_to_face takes one face. Nothing was changed."
+       },
+       "when": "=len(up_faces) != 1"
+      },
+      {
+       "let": {
+        "up_face": "=up_faces[0]"
+       }
+      }
+     ]
+    },
+    {
+     "refuse": "direction or reversed: one of them (direction sets FreeCAD's Reversed).",
+     "when": "='direction' in a and 'reversed' in a"
+    },
+    {
+     "refuse": "direction: with sides one only (two sides and symmetric go both ways).",
+     "when": "='direction' in a and (a.sides or 'one') != 'one'"
+    },
+    {
+     "let": {
+      "dir_rev": "=direction_reversed(sk, a.direction, 'pad') if 'direction' in a else False"
+     }
+    },
+    {
+     "let": {
+      "f": "=new(b, 'PartDesign::Pad', 'Pad')"
+     }
+    },
+    {
+     "set": {
+      "f.Profile": "=sk"
+     }
+    },
+    {
+     "choose": "=typ",
+     "of": {
+      "up_to_face": [
+       {
+        "set": {
+         "f.Type": "UpToFace",
+         "f.UpToFace": "=(tip, [up_face])"
+        }
+       }
+      ],
+      "length": [
+       {
+        "set": {
+         "f.Length": "=float(L)"
+        },
+        "when": "=L is not None"
+       }
+      ]
+     },
+     "else": [
+      {
+       "set": {
+        "f.Type": "=types[typ]"
+       }
+      }
+     ]
+    },
+    {
+     "let": {
+      "sided": "=set_sides(f, side, L2 if typ == 'length' else None)"
+     }
+    },
+    {
+     "refuse": {
+      "fmt": "sides two with extent {typ}: this FreeCAD ({version()}) has two sides for extent length only."
+     },
+     "code": "unavailable",
+     "when": "=not sided"
+    },
+    {
+     "set": {
+      "f.Reversed": true
+     },
+     "when": "=a.reversed or dir_rev"
+    },
+    {
+     "set": {
+      "f.TaperAngle": "=float(taper)"
+     },
+     "when": "=taper and has_prop(f, 'TaperAngle')"
+    }
    ],
    "answer": {
     "via": "settle",
@@ -12455,7 +12646,9 @@
   "pd_pocket": {
    "group": "feature",
    "card": {
-    "hints": ["A face by words: \"top\", \"top.max[2]\", \"top.min[1]\", \"top.all\", \"z.max[1]\". Also bottom, front, rear, left, right, and x, y. The answer names the face it took."],
+    "hints": [
+     "A face by words: \"top\", \"top.max[2]\", \"top.min[1]\", \"top.all\", \"z.max[1]\". Also bottom, front, rear, left, right, and x, y. The answer names the face it took."
+    ],
     "does": "Pocket a closed sketch out of the body.",
     "inputNotes": {
      "body": {
@@ -12505,6 +12698,17 @@
      "taper": {
       "means": "a positive angle makes the pocket wider as it goes in, a negative one narrower (as FreeCAD's TaperAngle)",
       "unit": "deg"
+     },
+     "direction": {
+      "means": "the world axis the pocket goes along, in place of reversed: the hub sets FreeCAD's Reversed to match. The sketch's normal must lie along that axis",
+      "values": [
+       "+X",
+       "-X",
+       "+Y",
+       "-Y",
+       "+Z",
+       "-Z"
+      ]
      }
     },
     "links": [
@@ -12541,9 +12745,14 @@
      "A cut that splits the body leaves 2 solids",
      "Its AllowCompound allows this, and health says so",
      "In normalSpan, 0 is the sketch plane, and + is the way the normal points",
-     "With reversed true, the extrusion goes against direction.along", "Built-in checks: volumeChange is at most -0.01 mm³, and stored.Length is the length sent. One that fails is in expected, and it stops a batch"],
+     "With reversed true, the extrusion goes against direction.along",
+     "Built-in checks: volumeChange is at most -0.01 mm³, and stored.Length is the length sent. One that fails is in expected, and it stops a batch",
+     "direction (+X … -Z, world axes) sets FreeCAD's Reversed so the pocket goes that way. The answer's direction gives the way it went"
+    ],
     "returns": {
-     "upTo": {"means": "the face extent up_to_face went up to, as FreeCAD names it (\"Face8\")"},
+     "upTo": {
+      "means": "the face extent up_to_face went up to, as FreeCAD names it (\"Face8\")"
+     },
      "result": {
       "means": "the facts of the change that no other key has; the keys beside it"
      },
@@ -12703,6 +12912,17 @@
       "type": "number",
       "exclusiveMinimum": -90,
       "exclusiveMaximum": 90
+     },
+     "direction": {
+      "type": "string",
+      "enum": [
+       "+X",
+       "-X",
+       "+Y",
+       "-Y",
+       "+Z",
+       "-Z"
+      ]
      }
     },
     "required": [],
@@ -12713,57 +12933,218 @@
    "date": "2026-11-16",
    "runner": "steps",
    "steps": [
-    {"let": {"b": "=body(a.body)", "sk": "=sketch_of(a.sketch, b)"}},
-    {"refuse": {"fmt": "{sk.Label} is not in {b.Label}: a feature takes a sketch of its own body."}, "when": "=not b.hasObject(sk)"},
-    {"let": {"before": "=volume(b)", "tip": "=solid_tip(b)"}},
-    {"refuse": {"fmt": "{b.Label} has no solid to pocket."}, "code": "invalid_state", "when": "=tip is None"},
-    {"refuse": {"fmt": "face is the face to go up to (extent up_to_face), not where the cut starts: with length, leave face out. A feature starts at its sketch and goes the length from there; reversed: true goes the other way."}, "when": "=a.face is not None and not a.extent and a.get('length') is not None"},
-    {"let": {"types": "={'length': 'Length', 'up_to_face': 'UpToFace', 'up_to_first': 'UpToFirst', 'through_all': 'ThroughAll'}", "typ": "=a.extent or ('up_to_face' if a.face is not None else 'length')", "why": "=' — a pocket has no up_to_last: through_all.' if typ == 'up_to_last' else '.'"}},
-    {"refuse": {"fmt": "extent {typ!r}: one of length, up_to_face, up_to_first, through_all{why}"}, "when": "=typ not in types"},
-    {"let": {"side": "=a.sides or 'one'"}},
-    {"refuse": {"fmt": "sides {side!r}: one, two (with length2) or symmetric."}, "when": "=side not in ('one', 'two', 'symmetric')"},
-    {"let": {"L": "=a.length"}},
-    {"refuse": "length: mm, over 0 — or extent up_to_face | up_to_first | through_all.", "when": "=typ == 'length' and L is not None and (not is_num(L) or L <= 0)"},
-    {"let": {"L2": "=a.length2"}},
-    {"refuse": "length2: mm, over 0. It is the length on the other side of the sketch (length is this side's).", "when": "=side == 'two' and typ == 'length' and L2 is not None and (not is_num(L2) or L2 <= 0)"},
-    {"let": {"taper": "=a.taper"}},
-    {"refuse": "taper: degrees, under 90 (positive widens it away from the sketch; extent length only).", "when": "=taper and (not is_number(taper) or abs(taper) >= 90)"},
-    {"let": {"up_face": null}},
+    {
+     "let": {
+      "b": "=body(a.body)",
+      "sk": "=sketch_of(a.sketch, b)"
+     }
+    },
+    {
+     "refuse": {
+      "fmt": "{sk.Label} is not in {b.Label}: a feature takes a sketch of its own body."
+     },
+     "when": "=not b.hasObject(sk)"
+    },
+    {
+     "let": {
+      "before": "=volume(b)",
+      "tip": "=solid_tip(b)"
+     }
+    },
+    {
+     "refuse": {
+      "fmt": "{b.Label} has no solid to pocket."
+     },
+     "code": "invalid_state",
+     "when": "=tip is None"
+    },
+    {
+     "refuse": {
+      "fmt": "face is the face to go up to (extent up_to_face), not where the cut starts: with length, leave face out. A feature starts at its sketch and goes the length from there; reversed: true goes the other way."
+     },
+     "when": "=a.face is not None and not a.extent and a.get('length') is not None"
+    },
+    {
+     "let": {
+      "types": "={'length': 'Length', 'up_to_face': 'UpToFace', 'up_to_first': 'UpToFirst', 'through_all': 'ThroughAll'}",
+      "typ": "=a.extent or ('up_to_face' if a.face is not None else 'length')",
+      "why": "=' — a pocket has no up_to_last: through_all.' if typ == 'up_to_last' else '.'"
+     }
+    },
+    {
+     "refuse": {
+      "fmt": "extent {typ!r}: one of length, up_to_face, up_to_first, through_all{why}"
+     },
+     "when": "=typ not in types"
+    },
+    {
+     "let": {
+      "side": "=a.sides or 'one'"
+     }
+    },
+    {
+     "refuse": {
+      "fmt": "sides {side!r}: one, two (with length2) or symmetric."
+     },
+     "when": "=side not in ('one', 'two', 'symmetric')"
+    },
+    {
+     "let": {
+      "L": "=a.length"
+     }
+    },
+    {
+     "refuse": "length: mm, over 0 — or extent up_to_face | up_to_first | through_all.",
+     "when": "=typ == 'length' and L is not None and (not is_num(L) or L <= 0)"
+    },
+    {
+     "let": {
+      "L2": "=a.length2"
+     }
+    },
+    {
+     "refuse": "length2: mm, over 0. It is the length on the other side of the sketch (length is this side's).",
+     "when": "=side == 'two' and typ == 'length' and L2 is not None and (not is_num(L2) or L2 <= 0)"
+    },
+    {
+     "let": {
+      "taper": "=a.taper"
+     }
+    },
+    {
+     "refuse": "taper: degrees, under 90 (positive widens it away from the sketch; extent length only).",
+     "when": "=taper and (not is_number(taper) or abs(taper) >= 90)"
+    },
+    {
+     "let": {
+      "up_face": null
+     }
+    },
     {
      "when": "=typ == 'up_to_face'",
      "then": [
-      {"refuse": "extent up_to_face: give face — { side: \"+z\" } or { at: [x,y,z], normal: [x,y,z] } on the body, or \"Face8\" as shape_query names it.", "when": "=a.face is None"},
-      {"let": {"up_faces": "=find_faces(ref_shape(b, tip.Shape), [a.face], ref_names(b, tip))"}}, {"refuse": {"fmt": "face {a.face!r} names {len(up_faces)} faces ({', '.join(up_faces)}); extent up_to_face takes one face. Nothing was changed."}, "when": "=len(up_faces) != 1"}, {"let": {"up_face": "=up_faces[0]"}}
+      {
+       "refuse": "extent up_to_face: give face — { side: \"+z\" } or { at: [x,y,z], normal: [x,y,z] } on the body, or \"Face8\" as shape_query names it.",
+       "when": "=a.face is None"
+      },
+      {
+       "let": {
+        "up_faces": "=find_faces(ref_shape(b, tip.Shape), [a.face], ref_names(b, tip))"
+       }
+      },
+      {
+       "refuse": {
+        "fmt": "face {a.face!r} names {len(up_faces)} faces ({', '.join(up_faces)}); extent up_to_face takes one face. Nothing was changed."
+       },
+       "when": "=len(up_faces) != 1"
+      },
+      {
+       "let": {
+        "up_face": "=up_faces[0]"
+       }
+      }
      ]
     },
-    {"let": {"f": "=new(b, 'PartDesign::Pocket', 'Pocket')"}},
-    {"set": {"f.Profile": "=sk"}},
+    {
+     "refuse": "direction or reversed: one of them (direction sets FreeCAD's Reversed).",
+     "when": "='direction' in a and 'reversed' in a"
+    },
+    {
+     "refuse": "direction: with sides one only (two sides and symmetric go both ways).",
+     "when": "='direction' in a and (a.sides or 'one') != 'one'"
+    },
+    {
+     "let": {
+      "dir_rev": "=direction_reversed(sk, a.direction, 'pocket') if 'direction' in a else False"
+     }
+    },
+    {
+     "let": {
+      "f": "=new(b, 'PartDesign::Pocket', 'Pocket')"
+     }
+    },
+    {
+     "set": {
+      "f.Profile": "=sk"
+     }
+    },
     {
      "choose": "=typ",
      "of": {
       "up_to_face": [
-       {"set": {"f.Type": "UpToFace", "f.UpToFace": "=(tip, [up_face])"}}
+       {
+        "set": {
+         "f.Type": "UpToFace",
+         "f.UpToFace": "=(tip, [up_face])"
+        }
+       }
       ],
       "length": [
-       {"set": {"f.Length": "=float(L)"}, "when": "=L is not None"}
+       {
+        "set": {
+         "f.Length": "=float(L)"
+        },
+        "when": "=L is not None"
+       }
       ]
      },
      "else": [
-      {"set": {"f.Type": "=types[typ]"}}
+      {
+       "set": {
+        "f.Type": "=types[typ]"
+       }
+      }
      ]
     },
-    {"let": {"sided": "=set_sides(f, side, L2 if typ == 'length' else None)"}},
-    {"refuse": {"fmt": "sides two with extent {typ}: this FreeCAD ({version()}) has two sides for extent length only."}, "code": "unavailable", "when": "=not sided"},
-    {"set": {"f.Reversed": true}, "when": "=a.reversed"},
-    {"set": {"f.TaperAngle": "=float(taper)"}, "when": "=taper and has_prop(f, 'TaperAngle')"}
+    {
+     "let": {
+      "sided": "=set_sides(f, side, L2 if typ == 'length' else None)"
+     }
+    },
+    {
+     "refuse": {
+      "fmt": "sides two with extent {typ}: this FreeCAD ({version()}) has two sides for extent length only."
+     },
+     "code": "unavailable",
+     "when": "=not sided"
+    },
+    {
+     "set": {
+      "f.Reversed": true
+     },
+     "when": "=a.reversed or dir_rev"
+    },
+    {
+     "set": {
+      "f.TaperAngle": "=float(taper)"
+     },
+     "when": "=taper and has_prop(f, 'TaperAngle')"
+    }
    ],
    "answer": {
     "via": "settle",
-    "with": ["=b", "=f", "=tool", "=before"],
+    "with": [
+     "=b",
+     "=f",
+     "=tool",
+     "=before"
+    ],
     "then": [
-     {"put": {"upTo": "=up_face"}, "when": "=up_face"},
-     {"put": {"sketchDof": "=sk.DoF"}, "when": "=get(sk, 'DoF')"},
-     {"do": "=not_given(out, a, {'extent': typ, 'length': num_json(f.Length) if typ == 'length' else None, 'sides': 'one', 'length2': num_json(f.Length2) if side == 'two' and typ == 'length' else None, 'reversed': False, 'taper': 0})"}
+     {
+      "put": {
+       "upTo": "=up_face"
+      },
+      "when": "=up_face"
+     },
+     {
+      "put": {
+       "sketchDof": "=sk.DoF"
+      },
+      "when": "=get(sk, 'DoF')"
+     },
+     {
+      "do": "=not_given(out, a, {'extent': typ, 'length': num_json(f.Length) if typ == 'length' else None, 'sides': 'one', 'length2': num_json(f.Length2) if side == 'two' and typ == 'length' else None, 'reversed': False, 'taper': 0})"
+     }
     ]
    }
   },
@@ -13237,6 +13618,176 @@
     {"let": {"st": "=ray_faces(b, a.at, a.toward)"}}
    ],
    "answer": {"fields": {"...": "=st"}}
+  },
+  "face_points": {
+   "group": "feature",
+   "card": {
+    "does": "Read points on one flat face of a body's solid, from the face's measured box. It gives corners in from the edges, or a row by a stated rule",
+    "inputNotes": {
+     "body": {
+      "means": "the body; may be left out when there is one"
+     },
+     "face": {
+      "means": "the face: a word pick or a face name",
+      "forms": [
+       "\"top\"",
+       "\"top.max[1]\"",
+       "\"Pad.Face6\""
+      ]
+     },
+     "inset": {
+      "means": "the four corners of the face's box, this far in from each edge",
+      "unit": "mm"
+     },
+     "occurrences": {
+      "means": "how many points in a row"
+     },
+     "along": {
+      "means": "the world axis the row goes along, on the face",
+      "values": [
+       "x",
+       "y",
+       "z"
+      ]
+     },
+     "ends": {
+      "means": "\"sameAsGap\" makes each end gap the same as the gap between points. A number is the distance in mm of the first and last point from the edges"
+     },
+     "across": {
+      "means": "where the row is the other way on the face: \"centre\" or a coordinate"
+     }
+    },
+    "links": [
+     {
+      "inputs": [
+       "inset",
+       "occurrences"
+      ],
+      "rel": "excludes",
+      "line": "inset alone, or occurrences with along, ends and across"
+     }
+    ],
+    "effects": [
+     "It reads only: nothing changes",
+     "The hub uses no spacing rule of its own: with occurrences, along, ends and across are all needed",
+     "The face must be flat, with its normal along x, y or z. Points are in world mm"
+    ],
+    "returns": {
+     "face": {
+      "means": "the face's real name"
+     },
+     "on": {
+      "means": "the face's plane, as an axis and a coordinate"
+     },
+     "faceBox": {
+      "means": "the face's box on its two axes",
+      "unit": "mm"
+     },
+     "points": {
+      "means": "each point [x, y, z]",
+      "unit": "mm"
+     },
+     "rule": {
+      "means": "the rule in words, with the gap or pitch it gave"
+     },
+     "gap": {
+      "means": "with ends sameAsGap: the gap",
+      "unit": "mm"
+     },
+     "pitch": {
+      "means": "with ends in mm: the distance from one point to the next",
+      "unit": "mm"
+     },
+     "sketchXY": {
+      "means": "on a face whose normal is +Z: the points as [x, y], for a sketch made on that face",
+      "unit": "mm"
+     }
+    },
+    "hints": [
+     "On a top face: sketch_new { face: \"top\" }, then sketch_add { kind: \"circle\", center: \"$each\", radius: 2 } with each: \"$0.sketchXY\""
+    ]
+   },
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "body": {
+      "type": "string"
+     },
+     "face": {
+      "type": "string"
+     },
+     "inset": {
+      "type": "number",
+      "minimum": 0
+     },
+     "occurrences": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 200
+     },
+     "along": {
+      "type": "string",
+      "enum": [
+       "x",
+       "y",
+       "z"
+      ]
+     },
+     "ends": {
+      "anyOf": [
+       {
+        "type": "string",
+        "enum": [
+         "sameAsGap"
+        ]
+       },
+       {
+        "type": "number",
+        "minimum": 0
+       }
+      ]
+     },
+     "across": {
+      "anyOf": [
+       {
+        "type": "string",
+        "enum": [
+         "centre",
+         "center"
+        ]
+       },
+       {
+        "type": "number"
+       }
+      ]
+     }
+    },
+    "required": [
+     "face"
+    ],
+    "additionalProperties": false
+   },
+   "changes": false,
+   "source": "Agent Link",
+   "date": "2026-11-30",
+   "runner": "steps",
+   "steps": [
+    {
+     "let": {
+      "b": "=body(a.body)"
+     }
+    },
+    {
+     "let": {
+      "st": "=face_points(b, a.face, a.get('inset'), a.get('occurrences'), a.get('along'), a.get('ends'), a.get('across'))"
+     }
+    }
+   ],
+   "answer": {
+    "fields": {
+     "...": "=st"
+    }
+   }
   },
   "face_find": {
    "group": "feature",
@@ -15460,7 +16011,7 @@
      "The circle makes a sketch square to the path at its start",
      "It has two circles (a tube); with no wall, one (a rod)",
      "In normalSpan, 0 is the sketch plane, and + is the way the normal points",
-     "FreeCAD's AdditivePipe page asks for the profile square to the path and attached to a vertex of the path"
+     "FreeCAD's AdditivePipe page asks for the profile square to the path and attached to a vertex of the path. sketch_new { edge: \"PathSketch.Edge1\" } makes such a profile sketch at the path's start"
     ],
     "returns": {
      "result": {
@@ -16578,6 +17129,28 @@
      "name": {
       "means": "the label of the new sketch",
       "default": "Sketch"
+     },
+     "edge": {
+      "means": "in place of plane or face: an edge to hang the sketch on, square to it (FreeCAD's NormalToEdge). A path sketch's first edge gives a profile at the start of the path",
+      "forms": [
+       "\"PathSketch.Edge1\"",
+       "\"Binder.Edge1\""
+      ]
+     },
+     "mode": {
+      "means": "on an edge: the attach mode",
+      "values": [
+       "NormalToEdge",
+       "FrenetNB",
+       "FrenetTN",
+       "FrenetTB",
+       "Concentric",
+       "RevolutionSection"
+      ],
+      "default": "NormalToEdge"
+     },
+     "at": {
+      "means": "on an edge: where, 0 (its start) to 1 (its end)"
      }
     },
     "links": [
@@ -16611,7 +17184,8 @@
      "Sketch x is y × normal",
      "An axis shows as +X or as mostly +Z (12° off)",
      "A sketch_add rectangle { corner: [-25, -20], size: [10, 10] } there is a block on one corner of the plate",
-     "attachment.supportType is FreeCAD's TypeId of what the sketch hangs on"
+     "attachment.supportType is FreeCAD's TypeId of what the sketch hangs on",
+     "With edge, the sketch hangs on that edge, square to it, at its start (at: 0) or where at says. The answer gives its frame"
     ],
     "returns": {
      "sketch": {
@@ -16642,6 +17216,15 @@
      },
      "on": {
       "means": "a face: { face: \"+z at z 5\" (its outward side), of (the feature whose face it is), sketchOrigin: [x, y, z] }; isCentre: the face was named by its centre"
+     },
+     "mode": {
+      "means": "with edge: FreeCAD's MapMode it hangs by"
+     },
+     "support": {
+      "means": "with edge: the edge it hangs on"
+     },
+     "at": {
+      "means": "with edge: where on the edge, 0 (its start) to 1 (its end), as FreeCAD stored it"
      },
      "attachment": {
       "means": "setBy { AttachmentOffset: why } when Agent Link wrote the offset; FreeCAD's own value is the identity"
@@ -16679,6 +17262,17 @@
      },
      "name": {
       "type": "string"
+     },
+     "edge": {
+      "type": "string"
+     },
+     "mode": {
+      "type": "string"
+     },
+     "at": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
      }
     },
     "required": [],
@@ -16695,8 +17289,75 @@
      }
     },
     {
-     "refuse": "Give plane (XY, XZ, YZ, a datum plane's name or \"Pad.Face3\") or face (\"Pad.Face6\" or a word pick: \"top\", \"top.max[1]\"), one of them, not both.",
-     "when": "=('plane' in a) == ('face' in a)"
+     "refuse": "Give plane (XY, XZ, YZ, a datum plane's name or \"Pad.Face3\"), face (\"Pad.Face6\" or a word pick: \"top\", \"top.max[1]\") or edge (\"PathSketch.Edge1\"): one of them.",
+     "when": "=sum([1 for k in ('plane', 'face', 'edge') if k in a]) != 1"
+    },
+    {
+     "refuse": "mode and at: with edge only.",
+     "when": "=('mode' in a or 'at' in a) and 'edge' not in a"
+    },
+    {
+     "when": "='edge' in a",
+     "then": [
+      {
+       "let": {
+        "label": "=unique(a.name or 'Sketch')",
+        "sk": "=b.newObject('Sketcher::SketchObject', 'Sketch')"
+       }
+      },
+      {
+       "set": {
+        "sk.Label": "=label"
+       }
+      },
+      {
+       "try": [
+        {
+         "let": {
+          "extra": "=attach_edge(sk, b, a)"
+         }
+        }
+       ],
+       "except": [
+        {
+         "do": "=doc().removeObject(sk.Name)"
+        },
+        {
+         "do": "=doc().recompute()"
+        },
+        {
+         "refuse": {
+          "fmt": "{error} The new sketch was taken away again."
+         },
+         "code": "invalid_input"
+        }
+       ]
+      },
+      {
+       "do": "=doc().recompute()"
+      },
+      {
+       "do": "=note_sketch(sk, a.get('name'))"
+      },
+      {
+       "answer": {
+        "via": "finish",
+        "with": [
+         "=tool",
+         "$fields",
+         false
+        ],
+        "late": true,
+        "fields": {
+         "sketch": "=sk.Label",
+         "body": "=b.Label",
+         "axes": "=axes(world_pl(sk))",
+         "frame": "=frame(world_pl(sk))",
+         "...extra": "=extra"
+        }
+       }
+      }
+     ]
     },
     {
      "let": {
@@ -38617,6 +39278,176 @@
     {"let": {"ten": {"fmt": "{v:.10g}"}}}
    ],
    "answer": {"fields": {"value": "=str(q)", "to": "=to", "result": "=float(ten)", "text": {"fmt": "{v:.6g} {to}"}}}
+  },
+  "object_stack": {
+   "group": "std_more",
+   "card": {
+    "does": "Move an object against a side of another one, from their measured boxes: \"put the lid on top of the box\" in one call",
+    "inputNotes": {
+     "object": {
+      "means": "the object to move: a Body or a Part object (not a feature inside a body)"
+     },
+     "on": {
+      "means": "the object it goes against; it does not move"
+     },
+     "side": {
+      "means": "which side of on: FreeCAD's view words",
+      "values": [
+       "top",
+       "bottom",
+       "right",
+       "left",
+       "rear",
+       "front"
+      ]
+     },
+     "align": {
+      "means": "the other two ways: \"centre\" centres object on on; \"keep\" keeps it where it is",
+      "values": [
+       "centre",
+       "keep"
+      ]
+     },
+     "gap": {
+      "means": "the distance between the two along side",
+      "unit": "mm",
+      "default": 0
+     }
+    },
+    "effects": [
+     "Only object's Placement changes: its position, not its turn",
+     "The hub uses no rule of its own: side and align are both needed",
+     "The answer gives the move, the box after, and the gap FreeCAD measures between the two"
+    ],
+    "returns": {
+     "object": {
+      "means": "the object moved"
+     },
+     "on": {
+      "means": "the object it went against"
+     },
+     "moved": {
+      "means": "the move [dx, dy, dz]",
+      "unit": "mm"
+     },
+     "box": {
+      "means": "object's box after, { x, y, z } as [min, max]",
+      "unit": "mm"
+     },
+     "gap": {
+      "means": "the least distance FreeCAD measures between the two after the move (0: they touch)",
+      "unit": "mm"
+     }
+    }
+   },
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "object": {
+      "type": "string"
+     },
+     "on": {
+      "type": "string"
+     },
+     "side": {
+      "type": "string",
+      "enum": [
+       "top",
+       "bottom",
+       "right",
+       "left",
+       "rear",
+       "front"
+      ]
+     },
+     "align": {
+      "type": "string",
+      "enum": [
+       "centre",
+       "center",
+       "keep"
+      ]
+     },
+     "gap": {
+      "type": "number"
+     }
+    },
+    "required": [
+     "object",
+     "on",
+     "side",
+     "align"
+    ],
+    "additionalProperties": false
+   },
+   "changes": true,
+   "source": "Agent Link",
+   "date": "2026-11-30",
+   "runner": "steps",
+   "steps": [
+    {
+     "let": {
+      "o": "=objs([a.object], 'object')[0]",
+      "t": "=objs([a.on], 'on')[0]"
+     }
+    },
+    {
+     "refuse": "object and on: two objects, not one.",
+     "when": "=o is t"
+    },
+    {
+     "refuse": {
+      "fmt": "object: {o.Label} ({o.TypeId}) has no Placement to move."
+     },
+     "when": "=not has(o, 'Placement')"
+    },
+    {
+     "refuse": {
+      "fmt": "object: {o.Label} is a feature inside a body; move its Body."
+     },
+     "when": "=has(o, 'getParentGeoFeatureGroup') and o.getParentGeoFeatureGroup() is not None and o.getParentGeoFeatureGroup().TypeId == 'PartDesign::Body'"
+    },
+    {
+     "refuse": {
+      "fmt": "{o.Label} or {t.Label} has no shape to measure."
+     },
+     "when": "=not has(o, 'Shape') or o.Shape.isNull() or not has(t, 'Shape') or t.Shape.isNull()"
+    },
+    {
+     "let": {
+      "mv": "=stack_move(o, t, a.side, a.align, float(a.get('gap', 0)))"
+     }
+    },
+    {
+     "set": {
+      "o.Placement": "=placement(o.Placement.Base + V(mv[0], mv[1], mv[2]), o.Placement.Rotation)"
+     }
+    },
+    {
+     "do": "=doc().recompute()"
+    },
+    {
+     "let": {
+      "bb": "=o.Shape.BoundBox",
+      "dist": "=o.Shape.distToShape(t.Shape)[0]"
+     }
+    }
+   ],
+   "answer": {
+    "via": "done",
+    "with": [
+     "=tool",
+     "$fields"
+    ],
+    "fields": {
+     "object": "=o.Label",
+     "on": "=t.Label",
+     "side": "=a.side",
+     "moved": "=[round(x, 4) + 0.0 for x in mv]",
+     "box": "={'x': [round(bb.XMin, 4), round(bb.XMax, 4)], 'y': [round(bb.YMin, 4), round(bb.YMax, 4)], 'z': [round(bb.ZMin, 4), round(bb.ZMax, 4)]}",
+     "gap": "=round(dist, 4) + 0.0"
+    }
+   }
   },
   "object_align": {
    "group": "std_more",

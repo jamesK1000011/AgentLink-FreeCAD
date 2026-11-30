@@ -406,6 +406,7 @@ tests/test_datatd2_data.py
 tests/test_datatd_data.py
 tests/test_datum_skeleton.py
 tests/test_declared.py
+tests/test_direction_1130.py
 tests/test_doc.py
 tests/test_draft.py
 tests/test_each_range_1130.py
@@ -430,6 +431,7 @@ tests/test_ext.py
 tests/test_ext_root_addon.py
 tests/test_extstate.py
 tests/test_face_find_1129.py
+tests/test_face_points_1130.py
 tests/test_face_selectors.py
 tests/test_facepick.py
 tests/test_factsonly_1127.py

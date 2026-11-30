@@ -511,6 +511,14 @@ def schema(name, old):
         new = words(new)
     if name in FACE_1129:
         new["properties"]["face"] = {"type": "string"}
+    if name in ("pd_pad", "pd_pocket"):
+        # 30 Nov (owner): direction, a world axis, sets FreeCAD's Reversed.
+        new["properties"]["direction"] = {"type": "string", "enum": ["+X", "-X", "+Y", "-Y", "+Z", "-Z"]}
+    if name == "sketch_new":
+        # 30 Nov: sketch_new { edge, mode, at } hangs the sketch on an edge, as sketch_attach does.
+        new["properties"]["edge"] = {"type": "string"}
+        new["properties"]["mode"] = {"type": "string"}
+        new["properties"]["at"] = {"type": "number", "minimum": 0, "maximum": 1}
     # the keys in the order the entry keeps them
     return {k: new[k] for k in old}
 

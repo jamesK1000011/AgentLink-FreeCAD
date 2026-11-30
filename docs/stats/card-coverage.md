@@ -3,7 +3,7 @@
 
 Made by scripts/card_coverage.py from agentlink/data/tools.json and examples.json. A row is here when an input has no inputNotes entry or the card has no returns. Example says whether data/examples.json has a written example (every card also gets plain and ready calls made from its schema).
 
-Tools: 395. With every input noted: 395. With returns: 318. With an example: 13.
+Tools: 397. With every input noted: 397. With returns: 320. With an example: 13.
 
 | Tool | Group | Inputs with no note | Returns | Effects | Example | Card chars |
 |---|---|---|---|---|---|---|

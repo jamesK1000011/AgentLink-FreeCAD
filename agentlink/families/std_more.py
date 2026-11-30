@@ -326,6 +326,35 @@ def tools(s):
         except Exception:
             return None
 
+    STACK_SIDES = {"top": (2, 1), "bottom": (2, -1), "right": (0, 1), "left": (0, -1), "rear": (1, 1), "front": (1, -1)}
+
+
+    def stack_move(o, t, side, align, gap=0.0):
+        """object_stack (owner, 30 Nov: "put A on top of B" in one call, no point
+        pairs): the move [dx, dy, dz] that puts o against t's side, gap mm off it,
+        from their measured world boxes. side: FreeCAD's view words (top +Z,
+        bottom -Z, right +X, left -X, rear +Y, front -Y). align, always stated
+        (the hub uses no rule of its own): "centre" centres o on t the other two
+        ways; "keep" keeps o where it is those ways."""
+        if side not in STACK_SIDES:
+            raise ToolError("invalid_input", f"side {side!r}: one of {', '.join(STACK_SIDES)} (FreeCAD's view words).")
+        if align not in ("centre", "center", "keep"):
+            raise ToolError("invalid_input", f"align {align!r}: \"centre\" (o centred on {t.Label} the other two ways) or \"keep\" (o stays where it is those ways).")
+        if not isinstance(gap, (int, float)) or isinstance(gap, bool):
+            raise ToolError("invalid_input", f"gap {gap!r}: mm between the two, 0 for touching.")
+        a, b = o.Shape.BoundBox, t.Shape.BoundBox
+        lo_a, hi_a = (a.XMin, a.YMin, a.ZMin), (a.XMax, a.YMax, a.ZMax)
+        lo_b, hi_b = (b.XMin, b.YMin, b.ZMin), (b.XMax, b.YMax, b.ZMax)
+        k, sign = STACK_SIDES[side]
+        mv = [0.0, 0.0, 0.0]
+        mv[k] = (hi_b[k] + gap - lo_a[k]) if sign > 0 else (lo_b[k] - gap - hi_a[k])
+        if align in ("centre", "center"):
+            for j in range(3):
+                if j != k:
+                    mv[j] = (lo_b[j] + hi_b[j]) / 2 - (lo_a[j] + hi_a[j]) / 2
+        return mv
+
+
     def rigid_fit(P, Q):
         """The rigid move that best lays points P on Q (least squares, no
         scaling; fewer than three pairs: a move only): (its 4 × 4 matrix as
@@ -360,7 +389,7 @@ def tools(s):
                    "shape_kind": shape_kind, "SCAD_COLOURS": SCAD_COLOURS, "no_placement": lambda: FreeCAD.Placement(), "tidy_range": tidy_range,
                    "dot_path": dot_path, "dot_text": dot_text, "dot_draw": dot_draw, "which": which, "write_text": write_text,
                    "gui_up": lambda: bool(getattr(FreeCAD, "GuiUp", False)), "frozen": frozen, "toggle_freeze": toggle_freeze,
-                   "quantity": lambda text: FreeCAD.Units.Quantity(text), "pair_points": pair_points, "rigid_fit": rigid_fit,
+                   "quantity": lambda text: FreeCAD.Units.Quantity(text), "pair_points": pair_points, "rigid_fit": rigid_fit, "stack_move": stack_move,
                    "moved_by": lambda m, pl: FreeCAD.Placement(FreeCAD.Matrix(*m)).multiply(pl), "degrees": math.degrees,
                    "far_doc": lambda to, file: far_doc(s, to, file), "same_tree": lambda fd: same_tree(s, fd),
                    "find_in": lambda fd, ref, what="object": picks.find(fd if fd is not None else d(), ref, what)}

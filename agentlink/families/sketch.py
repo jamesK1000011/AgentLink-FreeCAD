@@ -1810,6 +1810,8 @@ def tools(session):
                "body": lambda ref: pc.pd_body(doc(), ref), "sketch_of": lambda ref, b=None: pc.sketch_of(doc(), ref, b, s), "note_sketch": lambda sk, asked=None: pc.note_made_sketch(s, sk, asked), "status_words": pc.status_words, "body_of": pc.body_of,
                "body_reading": pc.body_reading, "broken": pc.newly_broken, "plane_ref": lambda *x: pc.plane_ref(*x), "face_pick": lambda *x: pc.face_pick(*x), "face_pick_said": lambda *x: pc.face_pick_said(*x), "face_read_as": lambda *x: pc.face_read_as(*x), "face_name": pc.face_name, "support_prop": pc.support_prop, "plane_mode": pc.plane_mode,
                "version": lambda: ".".join(FreeCAD.Version()[:3]),
+               # sketch_new { edge }: hung on an edge as sketch_attach does (30 Nov).
+               "attach_edge": lambda sk, b, a: __import__("agentlink.families.sketch_more", fromlist=["attach_edge"]).attach_edge(doc(), sk, b, a),
                # FreeCAD's own
                "V": V, "placement": FreeCAD.Placement, "setprop": setattr, "vec2": pc.vec2, "is_tuple": lambda x: isinstance(x, tuple),
                "line": lambda a, b: Part.LineSegment(a, b), "wire": lambda edges: Part.Wire(edges), "sort_edges": lambda edges: Part.sortEdges(edges),

@@ -944,6 +944,127 @@ def face_find(body, pick=None, facing=None, type=None, of=None, largest=False):
     return out
 
 
+POINTS_MOST = 200
+
+
+def is_num(v):
+    return isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(float(v))
+
+
+def face_points(body, face, inset=None, occurrences=None, along=None, ends=None, across=None):
+    """Points on one flat face of a body's solid, worked out by the hub from
+    the face's measured box, so the model does no spacing arithmetic
+    (owner, 30 Nov: "four holes on the top, evenly spaced"; the rule is
+    always stated by the model, never guessed):
+      inset d: the four corners of the face's box, d mm in from each edge;
+      occurrences n, along x|y|z, ends "sameAsGap" | e mm, across "centre"
+      | a coordinate: n points along that world axis on the face; with
+      sameAsGap the ends get the same gap as between points (gap = length /
+      (n + 1)); with e the first and last are e mm in from the edges.
+    The face's normal must lie along a world axis. Reads only."""
+    from .. import orient
+
+    tip, shape = tip_shape(body)
+    i = by_word(shape, face) if wordpick.is_pick(face) else None
+    if i is None:
+        m = re.fullmatch(r"(?:[A-Za-z_][A-Za-z0-9_]*\.)?Face(\d+)", str(face or "").strip())
+        if not m or not 1 <= int(m.group(1)) <= len(shape.Faces):
+            raise ToolError("invalid_input", f"face {face!r}: a word pick (\"top\", \"top.max[1]\") or a face name (\"Pad.Face6\"); "
+                                             f"{body.Label}'s solid has Face1 to Face{len(shape.Faces)}.")
+        i = int(m.group(1)) - 1
+    f = shape.Faces[i]
+    who = tip.Label if re.match(r"^[A-Za-z_][A-Za-z0-9_]*$", str(tip.Label)) else tip.Name
+    name = f"{who}.Face{i + 1}"
+    d = face_descs(shape)[i]
+    n = d.get("normal")
+    if d.get("type") != "plane" or n is None:
+        raise ToolError("invalid_input", f"{name} is a {d.get('type')} face: points are laid on a flat face.")
+    k = max(range(3), key=lambda j: abs(n[j]))
+    if abs(abs(n[k]) - 1.0) > 1e-6:
+        raise ToolError("invalid_input", f"{name}'s normal is {orient.axis_word(tuple(n))}, not along a world axis: points are laid on a face square to x, y or z.")
+    bb = f.BoundBox
+    lo, hi = (bb.XMin, bb.YMin, bb.ZMin), (bb.XMax, bb.YMax, bb.ZMax)
+    plane = [a for a in range(3) if a != k]
+    axes = "xyz"
+    r = lambda v: round(float(v), 4) + 0.0
+    out = {"body": body.Label, "face": name, "on": f"{axes[k]} {r(lo[k]):g}",
+           "faceBox": {axes[a]: [r(lo[a]), r(hi[a])] for a in plane}}
+    if inset is not None:
+        if any(x is not None for x in (occurrences, along, ends, across)):
+            raise ToolError("invalid_input", "inset: alone — or occurrences with along, ends and across.")
+        if not is_num(inset) or inset < 0:
+            raise ToolError("invalid_input", f"inset {inset!r}: mm, 0 or more, from each edge of the face's box.")
+        a0, a1 = plane
+        if 2 * inset >= hi[a0] - lo[a0] or 2 * inset >= hi[a1] - lo[a1]:
+            raise ToolError("invalid_input", f"inset {inset:g}: the face's box is {r(hi[a0] - lo[a0]):g} by {r(hi[a1] - lo[a1]):g} mm; "
+                                             f"two insets must be less than each side.")
+        pts = []
+        for u in (lo[a0] + inset, hi[a0] - inset):
+            for v in (lo[a1] + inset, hi[a1] - inset):
+                p = [0.0, 0.0, 0.0]
+                p[k], p[a0], p[a1] = lo[k], u, v
+                pts.append([r(c) for c in p])
+        out.update({"points": pts, "rule": f"the corners of the face's box, {inset:g} mm in from each edge"})
+        return _with_xy(out, k, n)
+    choices = 'occurrences (a count), along (x, y or z on the face), ends ("sameAsGap" or mm from the edge) and across ("centre" or a coordinate)'
+    missing = [k2 for k2, v2 in (("occurrences", occurrences), ("along", along), ("ends", ends), ("across", across)) if v2 is None]
+    if missing:
+        raise ToolError("invalid_input", f"{', '.join(missing)}: missing. Give inset, or {choices}. The hub uses no spacing rule of its own.")
+    if not isinstance(occurrences, int) or isinstance(occurrences, bool) or not 1 <= occurrences <= POINTS_MOST:
+        raise ToolError("invalid_input", f"occurrences {occurrences!r}: a whole count, 1 to {POINTS_MOST}.")
+    ax = str(along).strip().lower()
+    if ax not in ("x", "y", "z") or axes.index(ax) == k:
+        on = " or ".join(axes[a] for a in plane)
+        raise ToolError("invalid_input", f"along {along!r}: {on} (the face lies square to {axes[k]}).")
+    a0 = axes.index(ax)
+    a1 = next(a for a in plane if a != a0)
+    L = hi[a0] - lo[a0]
+    if ends == "sameAsGap":
+        gap = L / (occurrences + 1)
+        us = [lo[a0] + gap * (j + 1) for j in range(occurrences)]
+        rule = f"{occurrences} along {ax}, the ends the same as the gap: gap {r(gap):g} mm"
+        out["gap"] = r(gap)
+    elif is_num(ends) and not isinstance(ends, bool):
+        e = float(ends)
+        if e < 0 or 2 * e > L:
+            raise ToolError("invalid_input", f"ends {ends!r}: mm from each edge, 0 to {r(L / 2):g} (the face is {r(L):g} mm along {ax}).")
+        if occurrences == 1:
+            us = [(lo[a0] + hi[a0]) / 2]
+            rule = f"1 along {ax}: the middle"
+        else:
+            pitch = (L - 2 * e) / (occurrences - 1)
+            us = [lo[a0] + e + pitch * j for j in range(occurrences)]
+            rule = f"{occurrences} along {ax}, the first and last {e:g} mm from the edges: pitch {r(pitch):g} mm"
+            out["pitch"] = r(pitch)
+    else:
+        raise ToolError("invalid_input", f"ends {ends!r}: \"sameAsGap\" or mm from each edge.")
+    if across == "centre" or across == "center":
+        v = (lo[a1] + hi[a1]) / 2
+    elif is_num(across) and not isinstance(across, bool):
+        v = float(across)
+        if not lo[a1] - 1e-6 <= v <= hi[a1] + 1e-6:
+            raise ToolError("invalid_input", f"across {across!r}: a {axes[a1]} on the face, {r(lo[a1]):g} to {r(hi[a1]):g}.")
+    else:
+        raise ToolError("invalid_input", f"across {across!r}: \"centre\" or a {axes[a1]} on the face.")
+    pts = []
+    for u in us:
+        p = [0.0, 0.0, 0.0]
+        p[k], p[a0], p[a1] = lo[k], u, v
+        pts.append([r(c) for c in p])
+    out.update({"points": pts, "rule": rule + f", at {axes[a1]} {r(v):g}"})
+    return _with_xy(out, k, n)
+
+
+def _with_xy(out, k, n):
+    """On a face whose normal is +Z: sketchXY, the points as [x, y]. A
+    sketch made on that face with sketch_new { face } is lined up with the
+    world there, so its x and y are world x and y (its answer's frame says
+    so); on other faces the frame is read from that answer."""
+    if k == 2 and n[2] > 0:
+        out["sketchXY"] = [[p[0], p[1]] for p in out["points"]]
+    return out
+
+
 def extrude_direction(feat):
     """A pad's or pocket's FreeCAD Direction as an axis word, and its
     Reversed: { along: "+Z", reversed: false }; a hole's drill direction
@@ -1648,12 +1769,15 @@ def section_facts(feat):
             ang = math.degrees(n0.getAngle(t)) if n0.Length and t.Length else 0.0
             out.append(f"Profile {p.Label}: normal {_v3(n0)}, centre {_v3(centre)}; path start {_v3(start)}, tangent {_v3(t)}: "
                        f"{round(ang, 1):g}° between the profile's normal and the path, centre {round((centre - start).Length, 3):g} mm from the start")
+            k = next((i for i, x in enumerate(sp[0].Shape.Edges) if x.isSame(e0)), None)
+            first_edge = f"{sp[0].Label}.Edge{k + 1}" if k is not None else f"{sp[0].Label}.Edge1"
             # s1129b QA fix 4: the angle alone did not say what FreeCAD asks
             # for. FreeCAD's PartDesign AdditivePipe page: a cross-section not
             # square to the path in 3D can lead to issues; the page attaches
             # the profile's sketch to a vertex of the path.
             out.append("FreeCAD's AdditivePipe page asks for the profile square to the path (0° or 180° here) "
-                       "and its sketch attached to a vertex of the path")
+                       "and its sketch attached to a vertex of the path. "
+                       f"sketch_new {{ edge: \"{first_edge}\" }} makes a sketch square to the path at its start")
     except Exception:  # noqa: BLE001 - not read
         return ""
     return ("; ".join(out) + ".") if out else ""
@@ -2534,6 +2658,31 @@ def tool_span(feat, body, sk, pl):
         return {"sketch": sk.Label, "span": rl.range_rec(along)}
     except Exception:  # noqa: BLE001 - a reading only
         return {}
+
+
+AXIS_WORDS = {"+X": (1, 0, 0), "-X": (-1, 0, 0), "+Y": (0, 1, 0), "-Y": (0, -1, 0), "+Z": (0, 0, 1), "-Z": (0, 0, -1)}
+
+
+def direction_reversed(sk, word, kind):
+    """FreeCAD's Reversed for a pad or pocket that must go along the world
+    axis word (owner, 30 Nov: direction "+Z" in place of a sign). A Pad goes
+    along its sketch's normal and a Pocket against it, Reversed flips that.
+    The sketch's normal must lie along the axis; otherwise refused with the
+    normal it has."""
+    w = str(word or "").strip().upper()
+    if w not in AXIS_WORDS:
+        raise ToolError("invalid_input", f"direction {word!r}: one of {', '.join(AXIS_WORDS)} (world axes).")
+    n = sk.getGlobalPlacement().Rotation.multVec(FreeCAD.Vector(0, 0, 1))
+    d = FreeCAD.Vector(*AXIS_WORDS[w])
+    dot = n.x * d.x + n.y * d.y + n.z * d.z
+    if abs(abs(dot) - 1.0) > 1e-6:
+        from .. import orient
+
+        raise ToolError("invalid_input", f"direction {w}: {sk.Label}'s normal is {orient.axis_word((n.x, n.y, n.z))} "
+                                         f"[{n.x:.3g}, {n.y:.3g}, {n.z:.3g}], not along {w[1]}. A {kind} goes along its sketch's normal: "
+                                         f"give a direction along it, or a sketch square to {w[1]}.")
+    along_normal = dot > 0
+    return (not along_normal) if kind == "pad" else along_normal
 
 
 def no_meet_words(feat, pl, n, along, tool_along, overlap):

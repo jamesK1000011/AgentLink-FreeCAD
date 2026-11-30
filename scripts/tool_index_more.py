@@ -419,6 +419,8 @@ TOOLS = {
     "sketch_point": ([], "frame world convert coordinates point plane local"),
     "face_at": ([], "ray face hit point normal pick which face world"),
     "face_find": ([], "which facing largest cylinder top side name"),
+    "face_points": ([], "points holes evenly spaced inset corners row spacing"),
+    "object_stack": ([], "put on top mate against place lid"),
     "attach_modes": ([], "attach attachment mapmode modes suggest references support"),
     "sketch_state": ([], "dof solver degrees freedom constrained conflicts closed"),
     "sketch_to_bspline": (["Sketcher_BSplineConvertToNURBS"], "convert nurbs spline"),

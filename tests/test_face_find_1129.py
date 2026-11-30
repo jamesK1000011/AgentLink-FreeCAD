@@ -97,6 +97,16 @@ class Schema(unittest.TestCase):
             self.assertIn("face_find", d[t]["card"]["inputNotes"]["face"]["means"], t)
         self.assertFalse(d["face_find"]["changes"])
 
+    def test_sketch_new_takes_an_edge_as_sketch_attach_does(self):
+        with open(os.path.join(ROOT, "agentlink", "data", "tools.json"), encoding="utf-8") as f:
+            d = json.load(f)["entries"]
+        new, att = d["sketch_new"], d["sketch_attach"]
+        for k in ("edge", "mode", "at"):
+            self.assertEqual(new["inputSchema"]["properties"][k], att["inputSchema"]["properties"][k], k)
+        self.assertIn("NormalToEdge", new["card"]["inputNotes"]["edge"]["means"])
+        self.assertIn("one of them", new["steps"][1]["refuse"])
+        self.assertIn("sketch_new { edge:", " ".join(d["pd_pipe"]["card"]["effects"]))
+
 
 if __name__ == "__main__":
     unittest.main()

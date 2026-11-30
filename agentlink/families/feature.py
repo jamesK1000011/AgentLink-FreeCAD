@@ -753,7 +753,7 @@ def tools(session):
         return pc.settle(s, b, f, tool, before, must_change, hint=hint, **({} if seen is None else {"seen": seen}))
 
     # What the tools' entries (agentlink/data/tools.json) call by name.
-    helpers = {"ray_faces": pc.ray_faces, "face_find": pc.face_find, "rev_axis": rev_axis, "world_axes": pc.world_axes, "doc": doc, "settle": settle, "new": new, "snapshot": lambda tool: s.snapshot(tool), "steps": lambda: len(s.steps),
+    helpers = {"ray_faces": pc.ray_faces, "face_find": pc.face_find, "face_points": pc.face_points, "rev_axis": rev_axis, "world_axes": pc.world_axes, "doc": doc, "settle": settle, "new": new, "snapshot": lambda tool: s.snapshot(tool), "steps": lambda: len(s.steps),
                "body": lambda ref: pc.pd_body(doc(), ref), "sketch_of": lambda ref, b=None: pc.sketch_of(doc(), ref, b, s), "in_body": pc.in_body,
                "volume": pc.volume, "tip_shape": pc.tip_shape, "solid_tip": solid_tip, "body_reading": pc.body_reading, "short": pc.short, "version": version,
                # FreeCAD's own
@@ -763,7 +763,7 @@ def tools(session):
                "edge_words": pc.edge_words, "plane_ref": lambda *x: pc.plane_ref(*x), "axis_ref": lambda *x: pc.axis_ref(*x), "support_prop": pc.support_prop,
                "ref_snapshot": pc.ref_snapshot, "repair_refs": pc.repair_refs, "broken": pc.newly_broken,
                # the family's
-               "has_prop": has, "own_keys": own_keys, "set_sides": set_sides, "thread_key": thread_key, "lead": lead, "mirror_facts": mirror_facts, "thread_pick": thread_pick, "hole_spots": hole_spots, "hole_size_facts": hole_size_facts, "pattern_facts": pattern_facts, "holes_cut": pc.holes_cut,
+               "has_prop": has, "own_keys": own_keys, "set_sides": set_sides, "thread_key": thread_key, "lead": lead, "mirror_facts": mirror_facts, "direction_reversed": pc.direction_reversed, "thread_pick": thread_pick, "hole_spots": hole_spots, "hole_size_facts": hole_size_facts, "pattern_facts": pattern_facts, "holes_cut": pc.holes_cut,
                "key_values": key_values, "profile_sketch": profile_sketch, "users_of": users_of, "multi_steps": multi_steps, "whole_body": whole_body,
                "pipe_path": lambda b, ref, edges, sk=None: pipe_path(doc(), b, ref, edges, sk), "tube_spec": tube_spec, "path_closed": path_closed, "closed_tube_words": closed_tube_words,
                "tube_profile": lambda *x: tube_profile(s, *x), "pipe_options": pipe_options, "not_given": pc.not_given, "thread_change": thread_change, "fit_word": fit_word}
