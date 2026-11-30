@@ -378,7 +378,8 @@ def used_change(sk, mark, only_changed=False):
     solidsWas } (the box and solids only when they differ); { body,
     measured: false, reason: recomputeHeld | notRecomputed } when the
     document's recompute is held (a batch with build: "end") or an object
-    of the body waits for a recompute. None when there is no mark or it is
+    of the body still waits after a recompute here (recomputed: true when this
+    read recomputed the document). None when there is no mark or it is
     another sketch.
     only_changed: None too when the volume, the box and the solids are as
     they were (a constraint that moves nothing of the body)."""
@@ -391,10 +392,21 @@ def used_change(sk, mark, only_changed=False):
         if getattr(getattr(sk, "Document", None), "RecomputesFrozen", False) is True:
             # The State flags are not read here: only what is known is said.
             return {"body": body.Label, **HELD}
-        for o in [body, *list(getattr(body, "Group", None) or [])]:
-            if "Touched" in (getattr(o, "State", None) or ()):
-                # On FreeCAD the features wait for a recompute after a sketch
-                # tool (27 Nov, a real run): said plainly, not passed over.
+        def touched():
+            return any("Touched" in (getattr(o, "State", None) or ()) for o in [body, *list(getattr(body, "Group", None) or [])])
+
+        recomputed = False
+        if touched():
+            # On FreeCAD the features wait for a recompute after a sketch tool
+            # (27 Nov, a real run). s1129b QA fix 8: the document is recomputed
+            # here, so the change to the features that use the sketch is
+            # measured, not left as "not recomputed".
+            try:
+                sk.Document.recompute()
+                recomputed = True
+            except Exception:  # noqa: BLE001 - said as not recomputed below
+                pass
+            if touched():
                 return {"body": body.Label, **NOT_RECOMPUTED}
         shape = body.Shape
         if shape is None or shape.isNull():
@@ -404,6 +416,8 @@ def used_change(sk, mark, only_changed=False):
         if only_changed and same:
             return None
         rec = {"body": body.Label, "volumeChange": rl.n2(vol - mark["volume"]), "volume": rl.n2(vol)}
+        if recomputed:
+            rec["recomputed"] = True
         if any(abs(a - b) > rl.TOL for a, b in zip(box, mark["box"])):
             rec["boxBefore"], rec["boxNow"] = rl.box_rec(mark["box"]), rl.box_rec(box)
         if solids != mark["solids"]:

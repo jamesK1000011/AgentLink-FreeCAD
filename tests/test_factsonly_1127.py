@@ -570,6 +570,25 @@ class MeasuredFactsCorrected(unittest.TestCase):
         self.assertEqual(got[1], {"sketch": "Base", "usedBy": ["Pad"], "profileOf": ["Pad"], "change": got[0]})
 
 
+    def test_the_used_sketch_note_measures_after_a_recompute(self):
+        # s1129b QA fix 8 (30 Nov): the document is recomputed, then the change is measured.
+        got = child('''
+        feat = types.SimpleNamespace(Label="Pad", Name="Pad", TypeId="PartDesign::Pad", State=["Touched"])
+        def recompute():
+            feat.State = []
+        sk = types.SimpleNamespace(Label="Base", Name="Base", TypeId="Sketcher::SketchObject", InList=[feat], State=[], Document=types.SimpleNamespace(RecomputesFrozen=False, recompute=recompute))
+        feat.Profile = (sk, [])
+        class BB:
+            XMin, YMin, ZMin, XMax, YMax, ZMax = 0, 0, 0, 1, 1, 1
+        shape = types.SimpleNamespace(Volume=60.0, Solids=[1], BoundBox=BB(), isNull=lambda: False)
+        body = types.SimpleNamespace(Label="Body", Name="Body", Group=[sk, feat], State=[], Shape=shape, hasObject=lambda o: True)
+        pc.body_of = lambda o: body
+        pc.exact_box = lambda sh: (0, 1, 0, 1, 0, 1)
+        mark = {"sketch": "Base", "body": "Body", "volume": 72.0, "box": (0, 1, 0, 1, 0, 1), "solids": 1}
+        print(json.dumps(pc.used_change(sk, mark)))
+        ''')
+        self.assertEqual(got, {"body": "Body", "volumeChange": -12.0, "volume": 60.0, "recomputed": True})
+
 class HubFactsOfTheBrief(unittest.TestCase):
     """Decision 10: the facts that only the test brief gave are in the
     descriptions that every client gets (the static list's own, and the
