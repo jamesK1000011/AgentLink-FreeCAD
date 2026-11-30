@@ -412,8 +412,8 @@ Each token number is the estimated size of the `tools/list` answer: the tool nam
 |---|---:|---:|
 | static (default), ste | 6 | 2,393 |
 | static, full | 6 | 5,970 |
-| classic, ste | 24 | 8,653 |
-| classic, full | 24 | 12,160 |
+| classic, ste | 24 | 8,729 |
+| classic, full | 24 | 12,236 |
 <!-- stats:end -->
 
 ## Add-ons

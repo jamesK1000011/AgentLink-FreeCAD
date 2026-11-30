@@ -342,6 +342,17 @@ def get_tool(server, session, a):
         raise ToolError("invalid_input", "what: \"Pad.Length\", \"Body.volume\", \"Body.Edge7.length\", \"sketch.dof\", \"active.body\", or a list of up to 20.")
     out, missed = {}, {}
     for x in whats:
+        if x.strip().startswith("held."):
+            # a part held back from a large answer (agentlink/answershape.py, owner 30 Nov)
+            from . import answershape
+
+            try:
+                out[x.strip()] = answershape.held(session, x.strip())
+            except KeyError:
+                if len(whats) == 1:
+                    raise ToolError("not_found", f"{x.strip()}: no held part by that ref in this session (the hub keeps the last {answershape.HELD_MAX}).") from None
+                missed[x.strip()] = "no held part by that ref in this session"
+            continue
         # One value that cannot be read does not lose the others (live, 22
         # Nov: a body with no material had no mass, and the whole list was
         # refused). A single what still refuses as before.

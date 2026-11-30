@@ -786,7 +786,8 @@ def tools(session):
         cut = []
         cover = {}
         try:
-            img, across, drawn = render.compose(layers, views, w, h, frame=frame, section=section, mapinfo=mapinfo, stop_at=stop_at, cut=cut, cover=cover)
+            axes_seen = {} if a.get("axes", True) is not False else None
+            img, across, drawn = render.compose(layers, views, w, h, frame=frame, section=section, mapinfo=mapinfo, stop_at=stop_at, cut=cut, cover=cover, axes=axes_seen)
         finally:
             if marked:
                 keep.clear_heavy_call()
@@ -812,6 +813,9 @@ def tools(session):
             out["cut"] = {"views": cut, "stoppedAtSeconds": RENDER_STOP}
         if summary:
             out["map"] = summary
+        if axes_seen:
+            # ranking item 43: the axis marker drawn in each view, and how each axis lies on screen
+            out["axes"] = axes_seen
         if section:
             out["section"] = section
         if frame:
@@ -942,7 +946,7 @@ def tools(session):
             "Answer keys: info { of, from (lastSolve | lastHeat), blend, yield, spans (tolerance | searchRadius), curvature, clippedPercent }; unreadPercent: the share of "
             "points the map read no value on (grey); expected { low, mid, high, from }. thinned { layers, targetSeconds, rate (pastRenders | firstRender), work }; "
             "detailCapped { asked, used, reason (mapSample | blendTooSlow), nodes, estimateSeconds, budgetSeconds, trianglesFrom, trianglesTo }; cut { views, stoppedAtSeconds }; "
-            "hidden and notDrawn: the part names. The wall map reads a closed solid (body_check) and reaches as far as reach. A wall thicker than reach is grey. "
+            "hidden and notDrawn: the part names. Each view has the world axis marker in its lower-left corner: X red, Y green, Z blue. An axis toward or away from the viewer is a dot marked + or -. axes gives how each axis lies on screen in each view. axes: false leaves the marker out. The wall map reads a closed solid (body_check) and reaches as far as reach. A wall thicker than reach is grey. "
             "A larger zoom or fewer views draws finer.",
             obj({
                 "view": vschema, "views": vschema,
@@ -950,7 +954,7 @@ def tools(session):
                 "section": {"type": "object"}, "zoom": {"type": "object"},
                 "objects": {}, "layers": {"type": "array", "items": {"type": "string"}},
                 "reach": {"type": "number"}, "tolerance": {"type": "number"}, "deform": {"description": "map stress: draw the deformed shape, displacements times this (\"auto\" scales the largest to a twentieth of the part)."}, "detail": {"type": "integer", "description": "How many small triangles a map is read on (wall 16000, stress 30000): more is finer and slower; capped to what the render can draw in time (detailCapped says so)."},
-                "width": {"type": "integer"}, "height": {"type": "integer"}, "inline": {"type": "boolean"}, "path": {"type": "string"},
+                "width": {"type": "integer"}, "height": {"type": "integer"}, "inline": {"type": "boolean"}, "path": {"type": "string"}, "axes": {"type": "boolean"},
             }),
             view_render,
         ),

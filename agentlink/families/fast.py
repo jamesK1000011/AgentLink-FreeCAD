@@ -80,6 +80,7 @@ def tools(session):
                      "what: \"Pad.Length\" (a property), \"Body.volume\" (also area, mass, centerOfMass, size), "
                      "\"Body.Edge7.length\" (an edge or a face: length, radius, area), \"sketch.dof\" (also closedWires, wiresMeet), "
                      "\"active.body\", \"active.sketch\", \"selection\" or \"bodies\". "
+                     "\"held.h3\" reads a part that a large answer held back (its held ref). "
                      "body and sketch in lower case are the current ones. what can be a list of up to 20. "
                      "Answer: { what: value }, for example { \"Body.volume\": \"1520 mm³\" }. In a list, a value that cannot be read goes in missed, with why. "
                      "It uses the readers of object_get, measure, measure_mass and sketch_state. "

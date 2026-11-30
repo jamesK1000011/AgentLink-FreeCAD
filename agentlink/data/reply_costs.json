@@ -1,0 +1,575 @@
+{
+ "$schema": "reply_costs.schema.json",
+ "dataVersion": "1.0.0",
+ "licence": "LGPL-2.1-or-later",
+ "about": "Typical answer sizes per tool (ranking item 10/48, owner 30 Nov): the median tokens of a whole answer, the largest seen, and the median of each part of 20 tokens or more, so a model can choose what by cost. Typical values on the date given; they change with the document. Rebuilt by scripts/reply_costs.py from session records.",
+ "entries": {
+  "bim_pipe": {
+   "typicalTokens": 84,
+   "largestTokens": 84,
+   "answers": 1,
+   "parts": {
+    "health": 42
+   },
+   "source": "measured: the median of 1 answers in 280 test runs (s1126-s1130a session records), about 4 characters a token",
+   "date": "2026-11-30"
+  },
+  "body_check": {
+   "typicalTokens": 57,
+   "largestTokens": 342,
+   "answers": 91,
+   "parts": {
+    "intended": 67,
+    "each": 50,
+    "practice": 32,
+    "expected": 23,
+    "result": 22
+   },
+   "source": "measured: the median of 91 answers in 280 test runs (s1126-s1130a session records), about 4 characters a token",
+   "date": "2026-11-30"
+  },
+  "doc_close": {
+   "typicalTokens": 39,
+   "largestTokens": 128,
+   "answers": 173,
+   "parts": {
+    "note": 22
+   },
+   "source": "measured: the median of 173 answers in 280 test runs (s1126-s1130a session records), about 4 characters a token",
+   "date": "2026-11-30"
+  },
+  "doc_new": {
+   "typicalTokens": 35,
+   "largestTokens": 256,
+   "answers": 366,
+   "parts": {
+    "note": 30
+   },
+   "source": "measured: the median of 366 answers in 280 test runs (s1126-s1130a session records), about 4 characters a token",
+   "date": "2026-11-30"
+  },
+  "doc_save": {
+   "typicalTokens": 75,
+   "largestTokens": 99,
+   "answers": 185,
+   "parts": {
+    "note": 31,
+    "path": 25,
+    "visibleSolids": 21
+   },
+   "source": "measured: the median of 185 answers in 280 test runs (s1126-s1130a session records), about 4 characters a token",
+   "date": "2026-11-30"
+  },
+  "doc_switch": {
+   "typicalTokens": 19,
+   "largestTokens": 19,
+   "answers": 1,
+   "parts": {},
+   "source": "measured: the median of 1 answers in 280 test runs (s1126-s1130a session records), about 4 characters a token",
+   "date": "2026-11-30"
+  },
+  "draft_shape": {
+   "typicalTokens": 34,
+   "largestTokens": 34,
+   "answers": 1,
+   "parts": {},
+   "source": "measured: the median of 1 answers in 280 test runs (s1126-s1130a session records), about 4 characters a token",
+   "date": "2026-11-30"
+  },
+  "feature_list": {
+   "typicalTokens": 174,
+   "largestTokens": 174,
+   "answers": 1,
+   "parts": {
+    "features": 142
+   },
+   "source": "measured: the median of 1 answers in 280 test runs (s1126-s1130a session records), about 4 characters a token",
+   "date": "2026-11-30"
+  },
+  "feature_remove": {
+   "typicalTokens": 101,
+   "largestTokens": 175,
+   "answers": 3,
+   "parts": {},
+   "source": "measured: the median of 3 answers in 280 test runs (s1126-s1130a session records), about 4 characters a token",
+   "date": "2026-11-30"
+  },
+  "get": {
+   "typicalTokens": 8,
+   "largestTokens": 99,
+   "answers": 27,
+   "parts": {
+    "missed": 65
+   },
+   "source": "measured: the median of 27 answers in 280 test runs (s1126-s1130a session records), about 4 characters a token",
+   "date": "2026-11-30"
+  },
+  "measure": {
+   "typicalTokens": 66,
+   "largestTokens": 108,
+   "answers": 13,
+   "parts": {
+    "a": 29,
+    "b": 28,
+    "expected": 21
+   },
+   "source": "measured: the median of 13 answers in 280 test runs (s1126-s1130a session records), about 4 characters a token",
+   "date": "2026-11-30"
+  },
+  "measure_mass": {
+   "typicalTokens": 101,
+   "largestTokens": 105,
+   "answers": 21,
+   "parts": {
+    "bodies": 81
+   },
+   "source": "measured: the median of 21 answers in 280 test runs (s1126-s1130a session records), about 4 characters a token",
+   "date": "2026-11-30"
+  },
+  "object_delete": {
+   "typicalTokens": 76,
+   "largestTokens": 76,
+   "answers": 1,
+   "parts": {
+    "alongWith": 31
+   },
+   "source": "measured: the median of 1 answers in 280 test runs (s1126-s1130a session records), about 4 characters a token",
+   "date": "2026-11-30"
+  },
+  "object_set": {
+   "typicalTokens": 97,
+   "largestTokens": 97,
+   "answers": 1,
+   "parts": {
+    "set": 41
+   },
+   "source": "measured: the median of 1 answers in 280 test runs (s1126-s1130a session records), about 4 characters a token",
+   "date": "2026-11-30"
+  },
+  "part_boolean": {
+   "typicalTokens": 171,
+   "largestTokens": 219,
+   "answers": 9,
+   "parts": {
+    "inputsLeft": 57,
+    "hiddenNote": 55,
+    "health": 49,
+    "expected": 38
+   },
+   "source": "measured: the median of 9 answers in 280 test runs (s1126-s1130a session records), about 4 characters a token",
+   "date": "2026-11-30"
+  },
+  "part_primitive": {
+   "typicalTokens": 78,
+   "largestTokens": 153,
+   "answers": 67,
+   "parts": {
+    "expected": 23
+   },
+   "source": "measured: the median of 67 answers in 280 test runs (s1126-s1130a session records), about 4 characters a token",
+   "date": "2026-11-30"
+  },
+  "part_sweep": {
+   "typicalTokens": 150,
+   "largestTokens": 154,
+   "answers": 4,
+   "parts": {
+    "problems": 77,
+    "health": 34
+   },
+   "source": "measured: the median of 4 answers in 280 test runs (s1126-s1130a session records), about 4 characters a token",
+   "date": "2026-11-30"
+  },
+  "part_transform": {
+   "typicalTokens": 90,
+   "largestTokens": 90,
+   "answers": 4,
+   "parts": {
+    "health": 30
+   },
+   "source": "measured: the median of 4 answers in 280 test runs (s1126-s1130a session records), about 4 characters a token",
+   "date": "2026-11-30"
+  },
+  "part_wire": {
+   "typicalTokens": 52,
+   "largestTokens": 80,
+   "answers": 19,
+   "parts": {
+    "use": 31
+   },
+   "source": "measured: the median of 19 answers in 280 test runs (s1126-s1130a session records), about 4 characters a token",
+   "date": "2026-11-30"
+  },
+  "pd_body_new": {
+   "typicalTokens": 51,
+   "largestTokens": 75,
+   "answers": 365,
+   "parts": {},
+   "source": "measured: the median of 365 answers in 280 test runs (s1126-s1130a session records), about 4 characters a token",
+   "date": "2026-11-30"
+  },
+  "pd_boolean": {
+   "typicalTokens": 222,
+   "largestTokens": 417,
+   "answers": 12,
+   "parts": {
+    "result": 90,
+    "where": 37
+   },
+   "source": "measured: the median of 12 answers in 280 test runs (s1126-s1130a session records), about 4 characters a token",
+   "date": "2026-11-30"
+  },
+  "pd_chamfer": {
+   "typicalTokens": 257,
+   "largestTokens": 296,
+   "answers": 12,
+   "parts": {
+    "on": 111,
+    "stored": 34
+   },
+   "source": "measured: the median of 12 answers in 280 test runs (s1126-s1130a session records), about 4 characters a token",
+   "date": "2026-11-30"
+  },
+  "pd_clone": {
+   "typicalTokens": 45,
+   "largestTokens": 130,
+   "answers": 9,
+   "parts": {
+    "note": 33,
+    "health": 28
+   },
+   "source": "measured: the median of 9 answers in 280 test runs (s1126-s1130a session records), about 4 characters a token",
+   "date": "2026-11-30"
+  },
+  "pd_datum": {
+   "typicalTokens": 36,
+   "largestTokens": 36,
+   "answers": 1,
+   "parts": {},
+   "source": "measured: the median of 1 answers in 280 test runs (s1126-s1130a session records), about 4 characters a token",
+   "date": "2026-11-30"
+  },
+  "pd_datum_plane": {
+   "typicalTokens": 37,
+   "largestTokens": 44,
+   "answers": 2,
+   "parts": {},
+   "source": "measured: the median of 2 answers in 280 test runs (s1126-s1130a session records), about 4 characters a token",
+   "date": "2026-11-30"
+  },
+  "pd_draft": {
+   "typicalTokens": 262,
+   "largestTokens": 268,
+   "answers": 10,
+   "parts": {
+    "result": 62,
+    "stored": 26
+   },
+   "source": "measured: the median of 10 answers in 280 test runs (s1126-s1130a session records), about 4 characters a token",
+   "date": "2026-11-30"
+  },
+  "pd_fillet": {
+   "typicalTokens": 173,
+   "largestTokens": 439,
+   "answers": 15,
+   "parts": {
+    "result": 89,
+    "on": 69
+   },
+   "source": "measured: the median of 15 answers in 280 test runs (s1126-s1130a session records), about 4 characters a token",
+   "date": "2026-11-30"
+  },
+  "pd_hole": {
+   "typicalTokens": 343,
+   "largestTokens": 517,
+   "answers": 37,
+   "parts": {
+    "stored": 145,
+    "result": 64,
+    "made": 36,
+    "expected": 32,
+    "noChange": 25
+   },
+   "source": "measured: the median of 37 answers in 280 test runs (s1126-s1130a session records), about 4 characters a token",
+   "date": "2026-11-30"
+  },
+  "pd_linear_pattern": {
+   "typicalTokens": 320,
+   "largestTokens": 447,
+   "answers": 12,
+   "parts": {
+    "result": 94,
+    "stored": 54,
+    "where": 47
+   },
+   "source": "measured: the median of 12 answers in 280 test runs (s1126-s1130a session records), about 4 characters a token",
+   "date": "2026-11-30"
+  },
+  "pd_loft": {
+   "typicalTokens": 179,
+   "largestTokens": 192,
+   "answers": 10,
+   "parts": {
+    "made": 47,
+    "result": 23,
+    "health": 20
+   },
+   "source": "measured: the median of 10 answers in 280 test runs (s1126-s1130a session records), about 4 characters a token",
+   "date": "2026-11-30"
+  },
+  "pd_mirrored": {
+   "typicalTokens": 238,
+   "largestTokens": 307,
+   "answers": 8,
+   "parts": {
+    "result": 72,
+    "stored": 23
+   },
+   "source": "measured: the median of 8 answers in 280 test runs (s1126-s1130a session records), about 4 characters a token",
+   "date": "2026-11-30"
+  },
+  "pd_pad": {
+   "typicalTokens": 157,
+   "largestTokens": 600,
+   "answers": 167,
+   "parts": {
+    "made": 141,
+    "stored": 71,
+    "where": 35,
+    "result": 24,
+    "expected": 20
+   },
+   "source": "measured: the median of 167 answers in 280 test runs (s1126-s1130a session records), about 4 characters a token",
+   "date": "2026-11-30"
+  },
+  "pd_pipe": {
+   "typicalTokens": 211,
+   "largestTokens": 384,
+   "answers": 38,
+   "parts": {
+    "sections": 106,
+    "made": 47,
+    "health": 31,
+    "result": 28,
+    "opens": 24,
+    "noChange": 24,
+    "stored": 23,
+    "where": 21
+   },
+   "source": "measured: the median of 38 answers in 280 test runs (s1126-s1130a session records), about 4 characters a token",
+   "date": "2026-11-30"
+  },
+  "pd_pocket": {
+   "typicalTokens": 204,
+   "largestTokens": 500,
+   "answers": 69,
+   "parts": {
+    "result": 84,
+    "stored": 71,
+    "made": 48,
+    "expected": 33,
+    "where": 24,
+    "noChange": 24
+   },
+   "source": "measured: the median of 69 answers in 280 test runs (s1126-s1130a session records), about 4 characters a token",
+   "date": "2026-11-30"
+  },
+  "pd_polar_pattern": {
+   "typicalTokens": 196,
+   "largestTokens": 426,
+   "answers": 20,
+   "parts": {
+    "noChange": 60,
+    "stored": 43,
+    "result": 40,
+    "where": 32
+   },
+   "source": "measured: the median of 20 answers in 280 test runs (s1126-s1130a session records), about 4 characters a token",
+   "date": "2026-11-30"
+  },
+  "pd_primitive": {
+   "typicalTokens": 201,
+   "largestTokens": 299,
+   "answers": 66,
+   "parts": {
+    "made": 141,
+    "health": 27,
+    "expected": 23
+   },
+   "source": "measured: the median of 66 answers in 280 test runs (s1126-s1130a session records), about 4 characters a token",
+   "date": "2026-11-30"
+  },
+  "pd_revolution": {
+   "typicalTokens": 219,
+   "largestTokens": 294,
+   "answers": 16,
+   "parts": {
+    "made": 50,
+    "stored": 34,
+    "expected": 29,
+    "health": 27,
+    "result": 20
+   },
+   "source": "measured: the median of 16 answers in 280 test runs (s1126-s1130a session records), about 4 characters a token",
+   "date": "2026-11-30"
+  },
+  "pd_thickness": {
+   "typicalTokens": 238,
+   "largestTokens": 251,
+   "answers": 8,
+   "parts": {
+    "result": 62,
+    "stored": 25
+   },
+   "source": "measured: the median of 8 answers in 280 test runs (s1126-s1130a session records), about 4 characters a token",
+   "date": "2026-11-30"
+  },
+  "pick": {
+   "typicalTokens": 144,
+   "largestTokens": 144,
+   "answers": 1,
+   "parts": {
+    "axes": 32,
+    "frame": 26,
+    "note": 21
+   },
+   "source": "measured: the median of 1 answers in 280 test runs (s1126-s1130a session records), about 4 characters a token",
+   "date": "2026-11-30"
+  },
+  "recompute": {
+   "typicalTokens": 126,
+   "largestTokens": 126,
+   "answers": 6,
+   "parts": {
+    "health": 38,
+    "errors": 33,
+    "note": 30
+   },
+   "source": "measured: the median of 6 answers in 280 test runs (s1126-s1130a session records), about 4 characters a token",
+   "date": "2026-11-30"
+  },
+  "run": {
+   "typicalTokens": 57,
+   "largestTokens": 258,
+   "answers": 17,
+   "parts": {
+    "made": 144,
+    "bodies": 84,
+    "open": 45,
+    "path": 25
+   },
+   "source": "measured: the median of 17 answers in 280 test runs (s1126-s1130a session records), about 4 characters a token",
+   "date": "2026-11-30"
+  },
+  "session_state": {
+   "typicalTokens": 144,
+   "largestTokens": 519,
+   "answers": 4,
+   "parts": {
+    "steps": 253,
+    "options": 118,
+    "bodies": 42,
+    "documents": 37,
+    "note": 34
+   },
+   "source": "measured: the median of 4 answers in 280 test runs (s1126-s1130a session records), about 4 characters a token",
+   "date": "2026-11-30"
+  },
+  "shape_query": {
+   "typicalTokens": 68,
+   "largestTokens": 68,
+   "answers": 1,
+   "parts": {
+    "items": 55
+   },
+   "source": "measured: the median of 1 answers in 280 test runs (s1126-s1130a session records), about 4 characters a token",
+   "date": "2026-11-30"
+  },
+  "sketch_add": {
+   "typicalTokens": 177,
+   "largestTokens": 475,
+   "answers": 616,
+   "parts": {
+    "result": 49,
+    "sketchNote": 42,
+    "state": 39,
+    "sameAs": 28,
+    "health": 22,
+    "fromWorld": 22
+   },
+   "source": "measured: the median of 616 answers in 280 test runs (s1126-s1130a session records), about 4 characters a token",
+   "date": "2026-11-30"
+  },
+  "sketch_array": {
+   "typicalTokens": 98,
+   "largestTokens": 98,
+   "answers": 3,
+   "parts": {
+    "health": 37
+   },
+   "source": "measured: the median of 3 answers in 280 test runs (s1126-s1130a session records), about 4 characters a token",
+   "date": "2026-11-30"
+  },
+  "sketch_constrain": {
+   "typicalTokens": 221,
+   "largestTokens": 356,
+   "answers": 32,
+   "parts": {
+    "state": 129,
+    "result": 43,
+    "health": 27
+   },
+   "source": "measured: the median of 32 answers in 280 test runs (s1126-s1130a session records), about 4 characters a token",
+   "date": "2026-11-30"
+  },
+  "sketch_edit": {
+   "typicalTokens": 172,
+   "largestTokens": 231,
+   "answers": 12,
+   "parts": {
+    "state": 93,
+    "done": 30,
+    "sameAs": 27,
+    "health": 26,
+    "bodyAfter": 26
+   },
+   "source": "measured: the median of 12 answers in 280 test runs (s1126-s1130a session records), about 4 characters a token",
+   "date": "2026-11-30"
+  },
+  "sketch_merge": {
+   "typicalTokens": 59,
+   "largestTokens": 59,
+   "answers": 1,
+   "parts": {},
+   "source": "measured: the median of 1 answers in 280 test runs (s1126-s1130a session records), about 4 characters a token",
+   "date": "2026-11-30"
+  },
+  "sketch_new": {
+   "typicalTokens": 153,
+   "largestTokens": 306,
+   "answers": 484,
+   "parts": {
+    "attachment": 47,
+    "result": 46,
+    "axes": 32,
+    "picked": 32,
+    "filled": 27,
+    "frame": 26,
+    "note": 21
+   },
+   "source": "measured: the median of 484 answers in 280 test runs (s1126-s1130a session records), about 4 characters a token",
+   "date": "2026-11-30"
+  },
+  "tool_find": {
+   "typicalTokens": 515,
+   "largestTokens": 1271,
+   "answers": 32,
+   "parts": {
+    "card": 278,
+    "tools": 231
+   },
+   "source": "measured: the median of 32 answers in 280 test runs (s1126-s1130a session records), about 4 characters a token",
+   "date": "2026-11-30"
+  }
+ }
+}

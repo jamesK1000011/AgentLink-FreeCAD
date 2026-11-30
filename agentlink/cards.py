@@ -44,7 +44,7 @@ SHOWN_AS = (("minimum", "min"), ("maximum", "max"), ("exclusiveMinimum", "over")
             ("multipleOf", "multipleOf"), ("minItems", "minItems"), ("maxItems", "maxItems"))
 RELS = ("excludes", "needs", "with", "overrides", "order")
 # The order of the kinds in an answer.
-ORDER = ("tool", "group", "changes", "does", "freecad", "otherNames", "inputs", "inputNotes", "links", "effects", "returns", "examples",
+ORDER = ("tool", "group", "changes", "does", "freecad", "otherNames", "inputs", "inputNotes", "links", "effects", "returns", "replyCost", "examples",
          "refusals", "refusalNotes", "hints")
 
 
@@ -315,12 +315,37 @@ def serve(t, extra=None, want=None):
         on = othernames.for_tool(t.name)
         if on:
             out["otherNames"] = on
+    rc = reply_cost(t.name)
+    if rc:
+        out["replyCost"] = rc
     if "refusalNotes" in asked and c.get("refusalNotes"):
         out["refusalNotes"] = c["refusalNotes"]
     if c.get("hints") and ("hints" in asked or helplevel.shown("hint")):
         out["hints"] = c["hints"]
     out = defaults_cut(out, want)
     return {k: out[k] for k in sorted(out, key=lambda k: ORDER.index(k) if k in ORDER else len(ORDER))}
+
+
+_COSTS = {}
+
+
+def reply_cost(name):
+    """The tool's typical answer size (data/reply_costs.json, ranking item 10/48):
+    { typicalTokens, largestTokens, parts: { part: tokens }, from }; None when not measured."""
+    if not _COSTS:
+        import json
+        import os
+
+        try:
+            with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "reply_costs.json"), encoding="utf-8") as f:
+                _COSTS.update(json.load(f).get("entries") or {})
+        except (OSError, ValueError):
+            _COSTS["_none"] = {}
+    e = _COSTS.get(name)
+    if not e:
+        return None
+    return {"typicalTokens": e["typicalTokens"], "largestTokens": e["largestTokens"], **({"parts": e["parts"]} if e.get("parts") else {}),
+            "from": f"{e['answers']} answers, {e['date']}"}
 
 
 # The card's default fields, one named data setting (owner, 29 Nov: a

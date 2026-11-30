@@ -3375,6 +3375,15 @@ def build_server(session, name="freecad-agentlink", version="1.0.0", lean=None):
                         shown = _selw2.apply(c["tool"], body, want_row)
                     except ToolError as _we:
                         shown = {**body, "whatError": _we.message}
+                if ok and isinstance(shown, dict):
+                    # delta and lazy answers on the row shown (agentlink/answershape.py);
+                    # answers[] keeps the whole answer for $from / $at.
+                    from . import answershape as _shp
+
+                    try:
+                        shown = _shp.shape(s, c["tool"], shown, _shp.expand(want_row)[0] if want_row else None)
+                    except Exception:  # noqa: BLE001 - the row as it is
+                        pass
                 exp_recs = None
                 if ok and miss is None and checks_row is not None:
                     from . import expectkey as _expk2

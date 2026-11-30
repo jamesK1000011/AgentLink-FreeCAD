@@ -93,7 +93,9 @@ def refuse_before(tool, want, args):
     parts = known_parts(getattr(tool, "name", None))
     if not parts or not want:
         return
-    bad = [w for w in want if w.split(".")[0] not in parts]
+    from . import answershape
+
+    bad = [w for w in want if w.split(".")[0] not in parts and w not in answershape.SETS]
     if not bad:
         return
     props = (getattr(tool, "schema", None) or {}).get("properties") or {}
@@ -124,7 +126,10 @@ def answer(body, want):
     """The answer narrowed to want (see the module's words)."""
     if not isinstance(body, dict) or not want:
         return body
-    missing = [w for w in want if w not in body]
+    from . import answershape
+
+    want, members = answershape.expand(want)  # named sets: brief, geometry, health (owner, 30 Nov)
+    missing = [w for w in want if w not in body and w not in members]
     if missing:
         return {**body, "whatNotFound": missing, "whatNames": sorted(body)}
     out = {k: body[k] for k in body if k in want}

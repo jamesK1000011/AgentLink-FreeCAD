@@ -33,6 +33,13 @@ class CardSets(unittest.TestCase):
         self.assertEqual(got["effects"], ["e"])
         self.assertEqual(got["onRequest"], ["links"])
 
+    def test_reply_cost_is_measured_data(self):
+        # ranking item 10/48 (owner, 30 Nov): data/reply_costs.json
+        rc = cards.reply_cost("sketch_add")
+        self.assertGreater(rc["typicalTokens"], 0)
+        self.assertIn("answers", rc["from"])
+        self.assertIsNone(cards.reply_cost("no_such_tool"))
+
     def test_named_fields_are_never_cut(self):
         os.environ["AGENTLINK_CARD_DEFAULTS"] = "v1"
         self.assertEqual(cards.defaults_cut(dict(CARD), want=["returns"]), CARD)

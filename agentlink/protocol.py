@@ -1007,7 +1007,7 @@ def check_input(schema, args, tool=None):
             args[alt] = args.pop(k)
             read_as.append({"given": k, "as": alt})  # said each time (27 Nov: an input name read as another)
     # what is the hub-level selection key (agentlink/selectwhat.py), not a tool's input.
-    unknown = [k for k in args if k not in props and k not in ("what", "expect", "expectPath", "expectOp", "expectValue")]
+    unknown = [k for k in args if k not in props and k not in ("what", "whatDefault", "expect", "expectPath", "expectOp", "expectValue")]
     if unknown and schema.get("additionalProperties") is False and tool in FORGIVING_READS:
         # A pure read: a field it does not have is ignored and named, not
         # refused. Nothing can go wrong in a read, and a refusal costs the
@@ -1847,6 +1847,25 @@ class Server:
                     _sel.refuse_before(t_w, want, params["arguments"])
             except ToolError as e:
                 return self.refusal(e.code, e.message)
+        # whatDefault: the session's default what (agentlink/answershape.py), off the arguments too.
+        from . import answershape as _shape
+
+        if s is not None and isinstance(params.get("arguments"), dict) and "whatDefault" in params["arguments"]:
+            try:
+                params = {**params, "arguments": dict(params["arguments"])}
+                _shape.set_default(s, params["arguments"].pop("whatDefault"))
+            except ToolError as e:
+                return self.refusal(e.code, e.message)
+        in_batch = s is not None and getattr(s, "batch_now", None) is not None
+        in_force = None
+        if want is None and s is not None and not in_batch and t_w is not None and not _sel.takes_own(t_w) \
+                and t_w.name not in _shape.SKIP and _shape.default(s):
+            want = in_force = list(_shape.default(s))
+        if s is not None:
+            try:
+                _shape.mark_before(s)
+            except Exception:  # noqa: BLE001 - a reading only
+                pass
         # expect: the hub-level checks of the answer (agentlink/expectkey.py), off the arguments too.
         from . import expectkey as _exp
 
@@ -1871,11 +1890,17 @@ class Server:
         self.want_now = want if want is not None else self.__dict__.pop("_want_row", None)
         try:
             result = self._call_core(params)
-            if (want is not None or checks is not None) and isinstance(result, dict) and not result.get("isError"):
+            shaping = s is not None and not in_batch and t_w is not None and (_shape.delta_on() or _shape.lazy_on())
+            if (want is not None or checks is not None or shaping) and isinstance(result, dict) and not result.get("isError"):
                 try:
                     body = json.loads(result["content"][0]["text"])
                     recs = _exp.check(body, checks) if checks is not None else None
                     shown = _sel.apply(t_w.name, body, want) if want is not None else body
+                    if shaping:
+                        # delta and lazy answers (agentlink/answershape.py): on the answer shown only
+                        shown = _shape.shape(s, t_w.name, shown, _shape.expand(want)[0] if want and not in_force else None)
+                    if in_force and isinstance(shown, dict):
+                        shown["whatInForce"] = in_force
                     shown = _exp.put(shown, recs)
                     result = {**result, "content": [{"type": "text", "text": compact(shown)}] + result["content"][1:]}
                 except ToolError as e:
@@ -1885,6 +1910,10 @@ class Server:
         finally:
             self.want_now = None
             if s is not None:
+                try:
+                    _shape.mark_after(s)
+                except Exception:  # noqa: BLE001 - a reading only
+                    pass
                 got, sk, before = s.filled_now, s.sketch_now, getattr(s, "sketch_before", None)
                 s.filled_now, s.sketch_now, s.sketch_before = held
         if s is not None:

@@ -20,6 +20,7 @@ agentlink/activity.py
 agentlink/addon_scan.py
 agentlink/anchors.py
 agentlink/annotate.py
+agentlink/answershape.py
 agentlink/appliesnow.py
 agentlink/approvals.py
 agentlink/around.py
@@ -55,6 +56,8 @@ agentlink/data/readers.json
 agentlink/data/readers.schema.json
 agentlink/data/reason_codes.json
 agentlink/data/reason_codes.schema.json
+agentlink/data/reply_costs.json
+agentlink/data/reply_costs.schema.json
 agentlink/data/ste.json
 agentlink/data/stock.json
 agentlink/data/stock.schema.json
@@ -274,6 +277,7 @@ scripts/card_coverage.py
 scripts/hardening_status.py
 scripts/next_hint_use.py
 scripts/release.py
+scripts/reply_costs.py
 scripts/stats.py
 scripts/ste_check.py
 scripts/ste_originals.json
@@ -345,12 +349,14 @@ tests/_flat_1127b.py
 tests/_meant.py
 tests/_pd_base.py
 tests/_records_help_1.py
+tests/conftest.py
 tests/data/freecad-1.1.0-commands.txt
 tests/test_activity_words.py
 tests/test_addon_test.py
 tests/test_anchors_1129.py
 tests/test_answer_records_1128.py
 tests/test_answers_where_1126.py
+tests/test_answershape_1130.py
 tests/test_app_install.py
 tests/test_app_open_1118.py
 tests/test_approvals.py
@@ -358,6 +364,7 @@ tests/test_as_person.py
 tests/test_asm_datum_repick.py
 tests/test_assembly.py
 tests/test_assembly_more.py
+tests/test_axis_marker_1130.py
 tests/test_batch_chain_fc.py
 tests/test_batch_lines.py
 tests/test_batch_nested_81b.py

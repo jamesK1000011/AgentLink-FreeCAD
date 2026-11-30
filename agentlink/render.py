@@ -336,12 +336,53 @@ def png(img):
     return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 2, 0, 0, 0)) + chunk(b"IDAT", zlib.compress(raw, 6)) + chunk(b"IEND", b"")
 
 
-def compose(layers, views, width, height, frame=None, section=None, mapinfo=None, stop_at=None, cut=None, cover=None):
+AXIS_COLOURS = {"X": (0.93, 0.30, 0.30), "Y": (0.35, 0.80, 0.35), "Z": (0.40, 0.55, 0.98)}  # FreeCAD's own red, green, blue
+
+
+def _line(img, x0, y0, x1, y1, colour, width=2):
+    """A straight line of pixels from (x0, y0) to (x1, y1)."""
+    h, w = img.shape[:2]
+    n = int(max(abs(x1 - x0), abs(y1 - y0))) + 1
+    for i in range(n + 1):
+        t = i / max(n, 1)
+        x, y = int(round(x0 + (x1 - x0) * t)), int(round(y0 + (y1 - y0) * t))
+        if 0 <= y < h - width and 0 <= x < w - width:
+            img[y:y + width, x:x + width] = colour
+
+
+def axis_marker(img, view, x, y, size=26):
+    """The world X, Y and Z axes as seen in view, drawn from (x, y) (s1129
+    ranking item 43: the model reads the orientation from the picture). An axis
+    that points at the viewer or away from it is drawn as a dot with + or -.
+    Returns what each axis looks like on screen: { X: "right", … }."""
+    right, upv, back = _basis(view)
+    seen = {}
+    for name, v in (("X", (1, 0, 0)), ("Y", (0, 1, 0)), ("Z", (0, 0, 1))):
+        v = np.array(v, dtype=float)
+        sx, sy = float(np.dot(v, right)), -float(np.dot(v, upv))
+        col = AXIS_COLOURS[name]
+        if math.hypot(sx, sy) < 0.2:
+            toward = float(np.dot(v, back)) > 0
+            img[y - 2:y + 3, x - 2:x + 3] = col
+            text(img, name + ("+" if toward else "-"), x + 6, y - 14 if name == "Z" else y + 4, colour=col, scale=1)
+            seen[name] = "toward the viewer" if toward else "away from the viewer"
+            continue
+        x1, y1 = x + sx * size, y + sy * size
+        _line(img, x, y, x1, y1, col)
+        text(img, name, int(x1 + (4 if sx >= 0 else -10)), int(y1 + (-10 if sy < 0 else 2)), colour=col, scale=1)
+        horiz = "right" if sx > 0.2 else "left" if sx < -0.2 else ""
+        vert = "up" if sy < -0.2 else "down" if sy > 0.2 else ""
+        seen[name] = " and ".join(w for w in (vert, horiz) if w)
+    return seen
+
+
+def compose(layers, views, width, height, frame=None, section=None, mapinfo=None, stop_at=None, cut=None, cover=None, axes=None):
     """One picture: a view, or a grid of views each fitted; the map's legend
     under them. (image, per-view mm across, drawn). stop_at: a time past
     which no further view is drawn and a view in hand stops drawing its
     large triangles; cut (a list) gets the views left short; cover (a dict)
-    each drawn view's share of pixels covered (draw)."""
+    each drawn view's share of pixels covered (draw); axes (a dict): the axis
+    marker is drawn in each view, and gets what each axis looks like there.""" 
     import time as _t
 
     n = len(views)
@@ -365,6 +406,8 @@ def compose(layers, views, width, height, frame=None, section=None, mapinfo=None
             img[r * ch:(r + 1) * ch, c * cw] = BG * 0.6
             img[r * ch, c * cw:(c + 1) * cw] = BG * 0.6
         text(img, v.upper(), c * cw + 8, r * ch + 8, scale=2)
+        if axes is not None:
+            axes[v] = axis_marker(img, v, c * cw + 40, (r + 1) * ch - 40)
         across[v] = round(mm, 2)
     if mapinfo:
         legend(img, mapinfo["range"][0], mapinfo["range"][1], mapinfo.get("unit", ""), mapinfo.get("cmap", "jet"), mapinfo.get("label", ""), height - leg + 22)
