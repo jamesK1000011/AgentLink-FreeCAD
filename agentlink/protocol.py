@@ -109,9 +109,22 @@ OLD_KIND_WORDS = ("This call cannot succeed as written. The error says what to c
                   "Change what the error names and call again.", "Do not call it again. Report what happened.",
                   "The cause is not in the call: FreeCAD was busy or not ready.")
 # The person's to say or to set: an approval, a hold, a refusal by rule.
-STOP_CODES = frozenset(("held_person_editing", "not_allowed", "refused", "denied", "declined", "stopped",
-                        "pending_approval", "approval_pending", "unsupported", "unavailable"))
-FIX_CODES = frozenset(("invalid_input", "not_found"))
+def _codes_of(kind):
+    """The refusal codes of a kind, from data/reason_codes.json (one list of
+    every code: ranking item 15, 30 Nov)."""
+    import os as _os
+
+    try:
+        with open(_os.path.join(_os.path.dirname(_os.path.abspath(__file__)), "data", "reason_codes.json"), encoding="utf-8") as f:
+            entries = json.load(f).get("entries") or {}
+    except (OSError, ValueError):
+        entries = {}
+    return frozenset(c for c, e in entries.items() if isinstance(e, dict) and e.get("kind") == kind)
+
+
+STOP_CODES = _codes_of("stop") or frozenset(("held_person_editing", "not_allowed", "refused", "denied", "declined", "stopped",
+                                             "pending_approval", "approval_pending", "unsupported", "unavailable"))
+FIX_CODES = frozenset(("invalid_input", "not_found"))  # the codes whose words name what to change
 # Words of a cause that passes: the same call may then go through.
 TRANSIENT_WORDS = re.compile(r"\b(busy|timed out|time out|timeout|not ready|locked|took no queued call|still running|still starting|try again)\b", re.I)
 HELD_BY_DIALOG = "has a menu or dialog open"
@@ -2194,6 +2207,14 @@ class Server:
                                 outcome=out_of, left=getattr(e, "outcome_left", None))
         except Exception as e:
             traceback.print_exc(file=sys.stderr)
+            try:
+                # The call as a fixture to replay as a test (agentlink/fixtures.py).
+                from . import fixtures as _fx
+
+                _s = self.session
+                _fx.capture(getattr(_s, "out_dir", None), name, params.get("arguments"), e, getattr(_s, "doc", None))
+            except Exception:  # noqa: BLE001 - best-effort
+                pass
             return self.refusal("failed", failed_words(name, e), _test_trace(), outcome=_outcome(tool, e), left=getattr(e, "outcome_left", None))
         if read_as and isinstance(out, dict):
             # Fields given by another common name (FIELD_ALIASES): what was read.

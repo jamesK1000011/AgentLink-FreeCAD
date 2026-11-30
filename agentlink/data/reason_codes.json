@@ -1,0 +1,104 @@
+{
+ "$schema": "reason_codes.schema.json",
+ "dataVersion": "1.0.0",
+ "licence": "LGPL-2.1-or-later",
+ "about": "Every refusal code a tool answers with, its kind (fixable: change the call; retry: the same call may go through later; stop: the person or the setup must act first), and what it means. One list (ranking item 15, 30 Nov); protocol.refusal_kind reads its kinds from here. Statuses say what a refused call left in the document. Statuses: not_started: the refused call changed nothing; rolled_back: its change was taken back whole; notMade: its own change was taken back, and the calls before it stay; cleanup_incomplete: parts of its change stay (left lists them); done: it ran, and its change stays (a check of its answer did not hold).",
+ "entries": {
+  "invalid_input": {
+   "kind": "fixable",
+   "means": "an input is missing, of the wrong form, or names nothing that fits; the words name the input",
+   "source": "Agent Link (agentlink/protocol.py refusal_kind)",
+   "date": "2026-11-30"
+  },
+  "not_found": {
+   "kind": "fixable",
+   "means": "an object, a face, an edge, a file or a tool by that name is not there; the words list what is",
+   "source": "Agent Link (agentlink/protocol.py refusal_kind)",
+   "date": "2026-11-30"
+  },
+  "invalid_state": {
+   "kind": "fixable",
+   "means": "the document is not in a state where the call can run (no body, a sketch in edit, changes not saved); the words say what holds it",
+   "source": "Agent Link (agentlink/protocol.py refusal_kind)",
+   "date": "2026-11-30"
+  },
+  "failed": {
+   "kind": "fixable",
+   "means": "FreeCAD ran the call and the result failed (a recompute error, a shape that did not build); the words give FreeCAD's error and the measured facts",
+   "source": "Agent Link (agentlink/protocol.py refusal_kind)",
+   "date": "2026-11-30"
+  },
+  "busy": {
+   "kind": "retry",
+   "means": "FreeCAD or the window is doing something else; the same call may go through later",
+   "source": "Agent Link (agentlink/protocol.py refusal_kind)",
+   "date": "2026-11-30"
+  },
+  "expectNotHeld": {
+   "kind": "fixable",
+   "means": "a check of the answer (expect, or a built-in check) did not hold; its change stays unless the batch rolls back",
+   "source": "Agent Link (agentlink/protocol.py refusal_kind)",
+   "date": "2026-11-30"
+  },
+  "unavailable": {
+   "kind": "stop",
+   "means": "a program, a module or a window the call needs is not there; with words such as busy or timed out, it is retry",
+   "source": "Agent Link (agentlink/protocol.py refusal_kind)",
+   "date": "2026-11-30"
+  },
+  "unsupported": {
+   "kind": "stop",
+   "means": "this FreeCAD or this setup does not have what the call needs",
+   "source": "Agent Link (agentlink/protocol.py refusal_kind)",
+   "date": "2026-11-30"
+  },
+  "refused": {
+   "kind": "stop",
+   "means": "the call is not allowed here; the words say why",
+   "source": "Agent Link (agentlink/protocol.py refusal_kind)",
+   "date": "2026-11-30"
+  },
+  "not_allowed": {
+   "kind": "stop",
+   "means": "a setting or the person does not allow this call",
+   "source": "Agent Link (agentlink/protocol.py refusal_kind)",
+   "date": "2026-11-30"
+  },
+  "denied": {
+   "kind": "stop",
+   "means": "the person said no",
+   "source": "Agent Link (agentlink/protocol.py refusal_kind)",
+   "date": "2026-11-30"
+  },
+  "declined": {
+   "kind": "stop",
+   "means": "the person said no",
+   "source": "Agent Link (agentlink/protocol.py refusal_kind)",
+   "date": "2026-11-30"
+  },
+  "pending_approval": {
+   "kind": "stop",
+   "means": "the call waits for the person's approval",
+   "source": "Agent Link (agentlink/protocol.py refusal_kind)",
+   "date": "2026-11-30"
+  },
+  "approval_pending": {
+   "kind": "stop",
+   "means": "the call waits for the person's approval",
+   "source": "Agent Link (agentlink/protocol.py refusal_kind)",
+   "date": "2026-11-30"
+  },
+  "held_person_editing": {
+   "kind": "stop",
+   "means": "the person is editing in the window; the call waits for them",
+   "source": "Agent Link (agentlink/protocol.py refusal_kind)",
+   "date": "2026-11-30"
+  },
+  "stopped": {
+   "kind": "stop",
+   "means": "the call or the job was stopped",
+   "source": "Agent Link (agentlink/protocol.py refusal_kind)",
+   "date": "2026-11-30"
+  }
+ }
+}
