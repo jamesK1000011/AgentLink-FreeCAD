@@ -16601,14 +16601,10 @@
      }
     },
     "effects": [
-     "The tool finds again the fillets whose edges the change renumbered",
-     "refsFound: the change renamed edges or faces that later features use",
-     "Each was found again by what it is (kind, size, place, direction)"
+     "FreeCAD's element map moves the face and edge names later features use: health.renamed lists them",
+     "A change that loses a later feature's face or edge (the map has none) is refused and taken back"
     ],
     "returns": {
-     "refsFound": {
-      "means": "the fillets found again"
-     },
      "made": {
       "means": "the flat faces the feature made, largest first (8 at most): { face, normal, offset, area, at }; madeLeftOut counts the rest",
       "unit": "mm"
@@ -16651,7 +16647,7 @@
    "steps": [
     {"let": {"b": "=body(a.body)", "f": "=in_body(b, a.feature, ['PartDesign::'])", "changes": "=a.values"}},
     {"refuse": {"fmt": "values: {{ Property: value }} by FreeCAD's property names — {f.Label}'s: {own_keys(f)}."}, "when": "=not is_dict(changes) or not changes"},
-    {"let": {"before": "=volume(b)", "refs": "=ref_snapshot(b)", "bound": "={p.lstrip('.'): e for p, e in get(f, 'ExpressionEngine', [])}", "done": "={}"}},
+    {"let": {"before": "=volume(b)", "bound": "={p.lstrip('.'): e for p, e in get(f, 'ExpressionEngine', [])}", "done": "={}"}},
     {
      "each": "k, v",
      "in": "=list(changes.items())",
@@ -16685,10 +16681,9 @@
       {"do": "=done.update({k: num_json(get(f, k))})"}
      ]
     },
-    {"do": "=doc().recompute()"},
-    {"let": {"repaired": "=repair_refs(doc(), refs) if broken(doc()) and refs else None"}}
+    {"do": "=doc().recompute()"}
    ],
-   "answer": {"via": "settle", "with": ["=b", "=f", "feature_edit", "=before"], "then": [{"put": {"set": "=done"}}, {"put": {"refsFound": "=repaired"}, "when": "=repaired"}]}
+   "answer": {"via": "settle", "with": ["=b", "=f", "feature_edit", "=before"], "then": [{"put": {"set": "=done"}}]}
   },
   "feature_remove": {
    "group": "feature",
@@ -41077,8 +41072,8 @@
     "effects": [
      "The tool makes the spreadsheet when it first needs it",
      "All objects bound to the parameter recompute",
-     "refsFound: the change renamed edges or faces that later features use",
-     "Each was found again by what it is",
+     "FreeCAD's element map moves the face and edge names later features use: health.renamed lists them",
+     "A value after which a later feature's face or edge is lost is refused, and nothing is kept",
      "Check them with view_render"
     ],
     "returns": {
@@ -41140,7 +41135,6 @@
     {"refuse": "value: a number (with unit mm, deg or \"\"), or an expression string over other parameters, e.g. \"width / 2\".", "when": "=is_bool(v) or not (is_number(v) or is_str(v))"},
     {"let": {"content": "=('=' + str(v) + ' ' + str(unit)).rstrip() if is_number(v) else '=' + v.lstrip('=')"}},
     {"let": {"ss": "=sheet(True)"}},
-    {"let": {"refs": "=ref_snap()"}},
     {"let": {"row": "=first([r for r, n in rows(ss) if n == name])"}},
     {"let": {"new": "=row is None"}},
     {"when": "=new", "then": [{"let": {"row": "=len(rows(ss)) + 2"}}, {"do": "=ss.set('A' + str(row), \"'\" + name)"}]},
@@ -41150,14 +41144,13 @@
     {"when": "=new", "then": [{"try": [{"do": "=ss.setAlias('B' + str(row), name)"}], "except": [{"refuse": {"fmt": "name {name!r}: FreeCAD refuses it as an alias ({error}) — choose another."}}]}]},
     {"do": "=ss.set('C' + str(row), \"'\" + str(a.note))", "when": "=a.note is not None"},
     {"do": "=doc().recompute()"},
-    {"let": {"found": "=(repair_refs(doc(), refs) or {}) if refs and broken(doc()) else {}"}},
     {"let": {"bad": "=broken(doc())"}},
     {"refuse": {"fmt": "{name} = {v} breaks {bad[0]['object']}: {why(bad[0])}{' (and ' + ', '.join([b['object'] for b in bad[1:]]) + ')' if len(bad) > 1 else ''} — nothing was kept. Choose a value the features can take."}, "code": "failed", "when": "=bad"},
     {"let": {"val, u": "=value_of(ss, name)"}},
     {"refuse": {"fmt": "{name} = {v!r} does not evaluate: {u} — param_list gives the names to use."}, "when": "=val is None"},
     {"do": "=snapshot('param_set')"}
    ],
-   "answer": {"fields": {"name": "=name", "value": "=val", "unit": "=u", "ref": {"fmt": "{ss.Name}.{name}"}, "new": "=new", "usedBy": "=users(ss, name)", "bodies": "=bodies_now()", "step": "=steps()", "refsFound": {"when": "=found", "value": "=dict(found)"}}}
+   "answer": {"fields": {"name": "=name", "value": "=val", "unit": "=u", "ref": {"fmt": "{ss.Name}.{name}"}, "new": "=new", "usedBy": "=users(ss, name)", "bodies": "=bodies_now()", "step": "=steps()"}}
   },
   "param_list": {
    "group": "param",
@@ -41257,13 +41250,11 @@
     {"let": {"name": "=a.name or 'VarSet'"}},
     {"refuse": "name: the variable set's label (Dims), read in expressions as <Dims>.size.", "when": "=not is_str(name) or not name.strip()"},
     {"refuse": {"fmt": "name {name!r}: taken — varset_set adds to an existing set."}, "when": "=any([x.Label == name for x in doc().Objects])"},
-    {"let": {"refs": "=ref_snap()"}},
     {"try": [{"let": {"o": "=doc().addObject('App::VarSet', 'VarSet')"}}], "except": [{"refuse": {"fmt": "App::VarSet is FreeCAD 1.0's and later ({error}): param_set keeps parameters in a Params sheet instead."}, "code": "unavailable"}]},
     {"set": {"o.Label": "=name"}},
     {"let": {"done": "={}"}},
     {"when": "=a.values", "then": [{"try": [{"let": {"props": "=a.values or {}"}}, {"refuse": {"fmt": "values: {{ name: value }} — \"55 mm\" a length, \"30 deg\" an angle, a number, true/false or text."}, "when": "=not is_dict(props) or not props"}, {"each": "pname, value", "in": "=props.items()", "steps": [{"refuse": {"fmt": "values.{pname}: a name of letters, digits and _, not starting with a digit — and not a cell address (A1), which an expression would read as a cell."}, "when": "=not is_str(pname) or not is_name(pname) or is_cell(pname)"}, {"refuse": {"fmt": "values.{pname}: {pname} is a unit or constant in FreeCAD's expressions — a longer name ({pname}_value)."}, "when": "=reserved(pname)"}, {"refuse": {"fmt": "values.{pname}: the VarSet's own property — another name."}, "when": "=own_prop(pname)"}, {"let": {"typ, v": "=var_type(value)"}}, {"refuse": {"fmt": "{value!r}: a number, true/false, text, or a quantity with its unit (\"55 mm\", \"30 deg\")."}, "when": "=typ is None"}, {"let": {"fresh": "=pname not in o.PropertiesList", "kind": "=typ.split('::')[-1]"}}, {"do": "=o.addProperty(typ, pname, a.group or 'Variables', 'Set by Agent Link (varset_new / varset_set)')", "when": "=fresh"}, {"try": [{"do": "=setprop(o, pname, v)"}], "except": [{"refuse": {"fmt": "values.{pname} = {value!r}: FreeCAD refuses it as a {kind} ({error}) — a quantity is a number and a unit FreeCAD knows (\"55 mm\", \"2 in\", \"30 deg\"); other text is kept as text."}, "when": "=fresh"}, {"refuse": {"fmt": "values.{pname} = {value!r}: it is a {o.getTypeIdOfProperty(pname)} — give a value of that kind ({error})."}}]}, {"do": "=done.update({pname: {'new': fresh, 'type': o.getTypeIdOfProperty(pname).split('::')[-1]}})"}]}], "on": "refusal", "except": [{"do": "=doc().removeObject(o.Name)"}], "reraise": true}]},
     {"do": "=doc().recompute()"},
-    {"let": {"found": "=(repair_refs(doc(), refs) or {}) if refs and broken(doc()) else {}"}},
     {"let": {"bad": "=broken(doc())"}},
     {"refuse": {"fmt": "varset {name} breaks {bad[0]['object']}: {why(bad[0])}{' (and ' + ', '.join([b['object'] for b in bad[1:]]) + ')' if len(bad) > 1 else ''} — nothing was kept. Choose a value the features can take."}, "code": "failed", "when": "=bad"},
     {"do": "=snapshot('varset_new')"}
@@ -41330,12 +41321,11 @@
     {"let": {"vs": "=varsets()", "ref": "=a.varset"}},
     {"refuse": {"fmt": "No variable set here: varset_new {{ name, values }} makes one."}, "code": "not_found", "when": "=not vs"},
     {"when": "=ref is None", "then": [{"refuse": {"fmt": "varset: say which — {', '.join([x.Label for x in vs])}."}, "when": "=len(vs) != 1"}, {"let": {"o": "=vs[0]"}}], "else": [{"let": {"o": "=first([x for x in vs if ref in (x.Label, x.Name)])"}}, {"refuse": {"fmt": "varset {ref!r}: the variable sets are {', '.join([x.Label for x in vs])}."}, "code": "not_found", "when": "=o is None"}]},
-    {"let": {"refs": "=ref_snap()", "done": "={}"}},
+    {"let": {"done": "={}"}},
     {"let": {"props": "=a.values"}},
     {"refuse": {"fmt": "values: {{ name: value }} — \"55 mm\" a length, \"30 deg\" an angle, a number, true/false or text."}, "when": "=not is_dict(props) or not props"},
     {"each": "pname, value", "in": "=props.items()", "steps": [{"refuse": {"fmt": "values.{pname}: a name of letters, digits and _, not starting with a digit — and not a cell address (A1), which an expression would read as a cell."}, "when": "=not is_str(pname) or not is_name(pname) or is_cell(pname)"}, {"refuse": {"fmt": "values.{pname}: {pname} is a unit or constant in FreeCAD's expressions — a longer name ({pname}_value)."}, "when": "=reserved(pname)"}, {"refuse": {"fmt": "values.{pname}: the VarSet's own property — another name."}, "when": "=own_prop(pname)"}, {"let": {"typ, v": "=var_type(value)"}}, {"refuse": {"fmt": "{value!r}: a number, true/false, text, or a quantity with its unit (\"55 mm\", \"30 deg\")."}, "when": "=typ is None"}, {"let": {"fresh": "=pname not in o.PropertiesList", "kind": "=typ.split('::')[-1]"}}, {"do": "=o.addProperty(typ, pname, a.group or 'Variables', 'Set by Agent Link (varset_new / varset_set)')", "when": "=fresh"}, {"try": [{"do": "=setprop(o, pname, v)"}], "except": [{"refuse": {"fmt": "values.{pname} = {value!r}: FreeCAD refuses it as a {kind} ({error}) — a quantity is a number and a unit FreeCAD knows (\"55 mm\", \"2 in\", \"30 deg\"); other text is kept as text."}, "when": "=fresh"}, {"refuse": {"fmt": "values.{pname} = {value!r}: it is a {o.getTypeIdOfProperty(pname)} — give a value of that kind ({error})."}}]}, {"do": "=done.update({pname: {'new': fresh, 'type': o.getTypeIdOfProperty(pname).split('::')[-1]}})"}]},
     {"do": "=doc().recompute()"},
-    {"let": {"found": "=(repair_refs(doc(), refs) or {}) if refs and broken(doc()) else {}"}},
     {"let": {"bad": "=broken(doc())"}},
     {"refuse": {"fmt": "varset {o.Label} breaks {bad[0]['object']}: {why(bad[0])}{' (and ' + ', '.join([b['object'] for b in bad[1:]]) + ')' if len(bad) > 1 else ''} — nothing was kept. Choose a value the features can take."}, "code": "failed", "when": "=bad"},
     {"do": "=snapshot('varset_set')"}
@@ -41348,11 +41338,7 @@
      "variables": "=varset_rows_one(o)",
      "usedBy": "=sorted({u for p in done for u in users(o, p)})",
      "bodies": "=bodies_now()",
-     "step": "=steps()",
-     "refsFound": {
-      "when": "=found",
-      "value": "=dict(found)"
-     }
+     "step": "=steps()"
     }
    }
   },

@@ -407,8 +407,8 @@ def tools(session):
     # What the tools' entries (agentlink/data/tools.json) call by name.
     helpers = {"doc": doc, "finish": lambda tool, read: picks.finish(s, tool, read, recompute=False), "snapshot": lambda tool: s.snapshot(tool),
                "steps": lambda: len(s.steps),
-               # the guard: what a change newly broke (not what was failing before the call), the references to find again
-               "broken": pc.newly_broken, "ref_snap": lambda: [e for b in pc.pd_bodies(doc()) for e in pc.ref_snapshot(b)], "repair_refs": pc.repair_refs,
+               # the guard: what a change newly broke (not what was failing before the call)
+               "broken": pc.newly_broken,
                "why": lambda b: why(doc(), b), "bodies_now": lambda: [pc.body_reading(b) for b in pc.pd_bodies(doc())],
                # FreeCAD's own
                "setprop": setattr, "getprop": getattr, "num_json": picks.num_json, "prop_at": prop_at,

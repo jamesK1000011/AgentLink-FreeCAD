@@ -660,7 +660,6 @@
     "ray_faces",
     "ref_names",
     "ref_shape",
-    "ref_snapshot",
     "rotation",
     "short",
     "sketch_of",
@@ -682,7 +681,6 @@
     "new",
     "pattern_facts",
     "pipe_options",
-    "repair_refs",
     "set_sides",
     "settle",
     "thread_change",
@@ -957,7 +955,6 @@
     "num_json",
     "own_prop",
     "prop_at",
-    "ref_snap",
     "reserved",
     "rows",
     "steps",
@@ -969,7 +966,6 @@
    ],
    "changers": [
     "qualified",
-    "repair_refs",
     "sheet",
     "unbind"
    ],
