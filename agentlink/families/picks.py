@@ -803,3 +803,32 @@ def carry_material(s, src, copies):
         return material.carry(s.doc, src, copies)
     except Exception:  # noqa: BLE001
         return []
+
+
+def name_taken(asked, o):
+    """s1130a QA 5.8: { nameTaken: sentence } when the call asked for a name
+    another object already has, so FreeCAD's label of the new object is
+    another one; {} when the name was free or not given. The sentence gives
+    the object that has the name: its type, whether it is shown and its box."""
+    try:
+        if not asked or o is None or o.Label == asked:
+            return {}
+        doc = o.Document
+        old = [x for x in doc.Objects if x is not o and (x.Label == asked or x.Name == asked)]
+        if not old:
+            return {}
+        x = old[0]
+        bits = [x.TypeId]
+        vis = getattr(x, "Visibility", None)
+        if vis is not None:
+            bits.append("shown" if vis else "hidden")
+        try:
+            bb = x.Shape.BoundBox
+            if bb.isValid():
+                bits.append(f"{bb.XLength:g} x {bb.YLength:g} x {bb.ZLength:g} mm")
+        except Exception:  # noqa: BLE001 - no shape: no size
+            pass
+        return {"nameTaken": f"The name {asked} is taken by {x.Label} ({', '.join(bits)}); "
+                             f"this call made a new object, {o.Label}. {x.Label} is not changed."}
+    except Exception:  # noqa: BLE001 - a reading only
+        return {}

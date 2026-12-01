@@ -222,7 +222,7 @@ HEAVY = {
     "fea_native", "fea_buckle", "fea_shell", "fem_mesh", "fea_mesh_region", "fea_solve", "fea_heat", "strength_check",
     "asm_create_simulation", "asm_sweep", "view_render", "cam_simulator",
     "meshobj_boolean", "meshobj_offset", "meshobj_decimating", "points_mesh", "part_extract",
-    "steps_render", "addon_test",
+    "steps_render", "addon_test", "param_sweep",
 }
 # Heavy tools that take their own "timeout" (seconds), and its default where
 # a call may leave it out: the watchdog gives such a call that long and a

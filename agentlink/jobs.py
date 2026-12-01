@@ -98,6 +98,8 @@ IN_PLACE = {
     # get reads the window's selection and active body. On the GUI thread only.
     "fast": "runs a block of tool calls, which change the document and show in the window",
     "get": "reads the window's selection and active body",
+    # param_sweep opens hidden copies of the document (FreeCAD.openDocument): on the GUI thread only
+    "param_sweep": "opens hidden copies of the document",
     # the person's OK dialog (agentlink/person_ok.py) is a Qt window: made on the GUI thread only
     "cookbook_approve": "shows the person's OK dialog in the window",
     # a client that does not ask the person first: the approval goes to the window's OK dialog (approvals.approve)
@@ -466,7 +468,8 @@ def summary(job):
         out["running"] = round(now - job["started"], 1)
         if job.get("estimate"):
             out["expected"] = job["estimate"]
-        out["next"] = f"job_status {{ job: \"{job['job']}\", wait: 25 }}"
+        # s1130a QA: a call that can be sent as it stands (flat form).
+        out["next"] = {"tool": "job_status", "job": job["job"], "wait": 25}
     else:
         # Seconds; a short job to the millisecond (live, 17 Nov: body_check
         # and meshobj_info jobs all said 0.0 at one decimal).

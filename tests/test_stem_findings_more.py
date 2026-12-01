@@ -159,7 +159,7 @@ class Jobs(_Home):
         self.assertFalse(err, out)
         self.assertEqual(out["status"], "running")
         jid = out["job"]
-        self.assertIn("job_status", out["next"])
+        self.assertEqual(out["next"], {"tool": "job_status", "job": jid, "wait": 25})  # s1130a QA: sendable
         # The queue carries it while it runs.
         self.assertEqual(self.keep.queue_state()["running"][0]["job"], jid)
         # A change to the document it reads waits.

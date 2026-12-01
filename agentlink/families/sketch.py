@@ -191,14 +191,15 @@ def body_ranges(b, sk):
 
 def body_extent(b, sk):
     """Where body b's solid is in sketch sk's own frame: {"x": [min, max],
-    "y": [min, max], "normal": [min, max]} (mm, to 0.1). normal is along the
-    sketch's normal, 0 at the sketch plane: it says which side of the sketch
-    the body lies on. None when the body has no solid yet."""
+    "y": [min, max], "alongNormal": [min, max]} (mm, to 0.1). alongNormal is
+    the span along the sketch's normal, 0 at the sketch plane: it says which
+    side of the sketch the body lies on. None when the body has no solid yet.
+    (s1130a QA 5.7: the key "normal" was read as a vector.)"""
     got = body_ranges(b, sk)
     if got is None:
         return None
     r = lambda v: round(float(v), 1) + 0.0  # noqa: E731
-    return {k: [r(lo), r(hi)] for k, (lo, hi) in zip(("x", "y", "normal"), got)}
+    return {k: [r(lo), r(hi)] for k, (lo, hi) in zip(("x", "y", "alongNormal"), got)}
 
 
 def face_ranges(link, sk):

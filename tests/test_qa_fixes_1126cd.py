@@ -114,7 +114,7 @@ class HolesCut(unittest.TestCase):
         e = entries()["pd_hole"]
         self.assertIn("holes: number of holes that removed material", _cw(e))
         # profiles is a record now: each profile with its result (offBody, cutNothing, ...)
-        self.assertIn("others: [{ profile, result (offBody | cutNothing | addsNothing", _cw(e))
+        self.assertIn("others: [{ profile, result (offBody: outside the box of the body before | noMaterial", _cw(e))
         self.assertIn("holes_cut(spots, out)", json.dumps(e["answer"]))
 
 

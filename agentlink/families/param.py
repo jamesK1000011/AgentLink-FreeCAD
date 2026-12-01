@@ -425,4 +425,6 @@ def tools(session):
                # bicycle runs of 20 Nov: said by label on an LCS, a computed Placement, clearing, the value read back
                "doc_refs_said": lambda o, expr: picks.doc_refs_said(doc(), o, expr), "attach_path": attach_path,
                "bound_expr": bound_expr, "unbind": unbind, "missed": missed}
-    return runners.tools(GROUP, s, helpers)
+    from . import sweep  # param_sweep (owner, 1 Dec): a Python tool beside the data tools
+
+    return runners.tools(GROUP, s, helpers) + sweep.tools(s)

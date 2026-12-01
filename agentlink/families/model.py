@@ -18,6 +18,14 @@ from . import measure as ms
 from . import picks
 
 GROUP = "model"
+
+
+def _made_all(o):
+    """{ made, madeLeftOut } of a Part primitive (pd_common.all_flat_faces)."""
+    from . import pd_common
+
+    rows, left = pd_common.all_flat_faces(o)
+    return {**({"made": rows} if rows else {}), **({"madeLeftOut": left} if left else {})}
 INFO = "Part modelling: primitives, booleans, move/rotate/mirror/scale/arrays, fillets and chamfers, offset and shell, extrude, revolve, loft, sweep."
 
 V = FreeCAD.Vector
@@ -976,5 +984,5 @@ def tools(session):
                "spec_points": lambda spec, what="profile": spec_points(s, spec, what), "as_face": as_face, "profile_normal": profile_normal,
                "outline_file": lambda f, key: pointfiles.outlines(paths.in_file(s, "part_loft", f, "profiles_file"), key, "profiles_file"),
                "points_along": _pts, "align_profiles": align_profiles, "loft_clock": Clock, "loft_route": loft_route, "strays": strays,
-               "spans_said": spans_said, "spans_rec": spans_rec}
+               "spans_said": spans_said, "spans_rec": spans_rec, "name_taken": picks.name_taken, "made_faces": _made_all}
     return runners.tools(GROUP, s, helpers)

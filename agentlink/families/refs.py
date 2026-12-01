@@ -161,7 +161,10 @@ def _by_word(shape, q):
     from .. import wordpick
     from .pd_common import word_descs
 
-    idx, _ = wordpick.resolve(word_descs(shape), q)
+    from .pd_common import word_frames
+
+    descs = word_descs(shape)
+    idx, _ = wordpick.resolve(descs, q, word_frames(descs, shape.Placement, "the shape"))
     return [(f"Face{i + 1}", shape.Faces[i]) for i in idx]
 
 

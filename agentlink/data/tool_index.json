@@ -246,6 +246,7 @@
   "param_list": {"workbench": "SpreadsheetWorkbench", "commands": [], "words": ["parameter", "parameters", "variables", "aliases"], "source": "FreeCAD 1.1.0 source; Agent Link", "date": "2026-11-16"},
   "param_remove": {"workbench": "SpreadsheetWorkbench", "commands": [], "words": ["parameter", "delete", "variable"], "source": "FreeCAD 1.1.0 source; Agent Link", "date": "2026-11-16"},
   "param_set": {"workbench": "SpreadsheetWorkbench", "commands": [], "words": ["parameter", "variable", "alias", "named", "value"], "source": "FreeCAD 1.1.0 source; Agent Link", "date": "2026-11-16"},
+  "param_sweep": {"workbench": "SpreadsheetWorkbench", "commands": [], "words": ["parameter", "range", "vary", "value", "table", "study", "steps"], "source": "FreeCAD 1.1.0 source; Agent Link", "date": "2026-11-16"},
   "part_boolean": {"workbench": "PartWorkbench", "commands": ["Part_Boolean", "Part_Fuse", "Part_Cut", "Part_Common"], "words": ["union", "subtract", "intersect", "fuse", "cut", "common"], "source": "FreeCAD 1.1.0 source; Agent Link", "date": "2026-11-16"},
   "part_chamfer": {"workbench": "PartWorkbench", "commands": ["Part_Chamfer"], "words": ["bevel", "edges"], "source": "FreeCAD 1.1.0 source; Agent Link", "date": "2026-11-16"},
   "part_compound": {"workbench": "PartWorkbench", "commands": ["Part_Compound"], "words": ["group", "combine"], "source": "FreeCAD 1.1.0 source; Agent Link", "date": "2026-11-16"},

@@ -1510,6 +1510,7 @@ def attach(session, tool, m, out, args=None):
         if h is None:
             _last["fault"] = False
         out["health"] = _timed(session, h if h is not None else nothing())
+        _check_words(out)
     except Exception as e:
         _close(m)
         try:
@@ -1518,6 +1519,36 @@ def attach(session, tool, m, out, args=None):
         except Exception:
             pass
     return out
+
+
+def _check_words(out):
+    """s1130a QA 5.10: an answer said valid: true at the top while its health
+    held Check Geometry errors (BOPAlgo SelfIntersect), and the model read
+    only the top. When the health has checkErrors, the answer says them in
+    one sentence near the top (checkGeometry), and a top-level valid: true
+    goes: FreeCAD's isValid is named in the sentence. Never raises."""
+    try:
+        h = out.get("health")
+        rows = [x for x in (h.get("shapes") or []) if isinstance(x, dict) and x.get("checkErrors")] if isinstance(h, dict) else []
+        if not rows:
+            return
+        parts = []
+        for x in rows:
+            lines = [str(e) for e in x["checkErrors"]]
+            kinds = {}
+            for e in lines:
+                kinds[e] = kinds.get(e, 0) + 1
+            said = ", ".join(f"{k} ×{n}" if n > 1 else k for k, n in kinds.items())
+            parts.append(f"{x.get('object', 'the shape')}: {len(lines)} error{'s' if len(lines) != 1 else ''} ({said})")
+        valid = out.get("valid")
+        tail = " FreeCAD's isValid is true." if valid is True else ""
+        words = "Check Geometry found " + "; ".join(parts) + "." + tail
+        head = {k: out[k] for k in ("feature", "type", "noChange") if k in out}
+        rest = {k: v for k, v in out.items() if k not in head and k != "checkGeometry" and not (k == "valid" and v is True)}
+        out.clear()
+        out.update({**head, "checkGeometry": words, **rest})
+    except Exception:
+        pass
 
 
 def _timed(session, h):

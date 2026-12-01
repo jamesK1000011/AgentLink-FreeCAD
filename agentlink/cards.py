@@ -236,7 +236,7 @@ def lines(c):
 
 
 HEALTH_MEANS = ("the hub's health check after the call: { recompute, fault, shapes, sketches, measured, window, addons }, "
-                "or \"nothing new\"")
+                "or \"nothing new\"; Check Geometry errors are also said at the top, in checkGeometry")
 
 
 def with_limits(notes, schema):

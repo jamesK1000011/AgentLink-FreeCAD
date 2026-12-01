@@ -232,6 +232,10 @@ def check(body, checks):
             dw, dg = places(e["equals"]), places(g)
             rec["note"] = "equals is exact; atLeast and atMost give a range" + (
                 f"; got has {dg} decimal places, equals has {dw}" if dw > max(dg, 2) else "")
+        elif not ok and isinstance(e.get("equals"), list) \
+                and any(isinstance(v, (int, float)) and not isinstance(v, bool) for v in found):
+            # s1130a QA 5.15: equals [13500] against the number 13500.0 does not hold.
+            rec["note"] = "equals is a list; the value is a number"
         out.append(rec)
     return out
 

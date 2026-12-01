@@ -2029,6 +2029,9 @@ class Server:
             body["filled"] = had + [w for w in new if w not in had]
         if note:
             body["sketchNote"] = note
+            if note.get("said"):
+                # s1130a QA 5.12: the change of the body, first in the answer.
+                body = {"sketchChange": note["said"], **body}
         body.update(tail)
         content[0]["text"] = compact(body)
 
@@ -2323,6 +2326,17 @@ class Server:
             # text (the file is written as well; inline false leaves it out).
             image = out.pop("_png", None)
             out.setdefault("ms", int((time.time() - t0) * 1000))
+        if isinstance(out, dict) and s is not None and getattr(s, "batch_now", None) is None:
+            # The freshness stamp (compaction, approved 1 Dec): step and undo
+            # counts on each answer; after a change, the short state answer
+            # is kept in state-now.json for a client's compaction hook.
+            try:
+                if os.environ.get("AGENTLINK_STAMP", "1") != "0" and getattr(s, "doc", None) is not None and hasattr(s, "stamp"):
+                    out["stamp"] = s.stamp()
+                    if tool is not None and getattr(tool, "changes", False):
+                        write_state_now(s)
+            except Exception:  # noqa: BLE001 - a stamp is never a fault
+                pass
         if isinstance(out, dict):
             # The live names last, so the answer ends on them (agentlink/livenames.py).
             try:
@@ -2504,6 +2518,27 @@ def note_rolled_back(server, words=ROLLED_BACK):
             if isinstance(log[i], dict) and "refused" not in log[i] and "rolledBack" not in log[i]:
                 log[i]["rolledBack"] = words
     except Exception:  # noqa: BLE001 - a record only
+        pass
+
+
+def write_state_now(session):
+    """The session's short state answer (Session.state_now) to
+    <home>/state-now.json (or the file AGENTLINK_STATE_FILE names), for a client's compaction hook (the runner's
+    OpenCode plugin reads it when OpenCode compacts the conversation).
+    Written whole to a temp file, then moved in. Never raises."""
+    try:
+        import json as _json
+
+        from . import keep
+
+        # A client may name the file (the runner gives each run its own).
+        p = os.environ.get("AGENTLINK_STATE_FILE") or keep.path("state-now.json")
+        os.makedirs(os.path.dirname(p), exist_ok=True)
+        tmp = p + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as f:
+            _json.dump({"at": round(time.time(), 1), **session.state_now()}, f, ensure_ascii=False)
+        os.replace(tmp, p)
+    except Exception:  # noqa: BLE001
         pass
 
 

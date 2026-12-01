@@ -343,9 +343,31 @@ def used_sketch_note(sk, body=None, tool=None, change=None):
         out["profileOf"] = list(prof)
     if change:
         out["change"] = change
+        words = change_words(sk, out, change)
+        if words:
+            out = {"said": words, **out}
     if free:
         out["unusedSketches"] = {"body": body.Label, "sketches": [o.Label for o in free[:UNUSED_SHOWN]], **({"more": len(free) - UNUSED_SHOWN} if len(free) > UNUSED_SHOWN else {})}
     return out
+
+
+def change_words(sk, note, change):
+    """s1130a QA 5.12: the measured change of the body after a change to a
+    used sketch, in one sentence (it was keys inside sketchNote.change, and
+    the model did not read it). None when there is no volume change."""
+    try:
+        vc = change.get("volumeChange")
+        if vc is None:
+            return None  # not measured: the record says why
+        users = ", ".join(note.get("profileOf") or note.get("usedBy") or [])
+        role = "the profile of" if note.get("profileOf") else "used by"
+        if abs(float(vc)) <= 0.01:
+            return f"{sk.Label} is {role} {users}: this change left {change.get('body')} at the same volume ({change.get('volume'):g} mm³)."
+        verb = "removed" if float(vc) < 0 else "added"
+        return (f"{sk.Label} is {role} {users}: this change {verb} {abs(float(vc)):g} mm³ of {change.get('body')} "
+                f"(volume now {change.get('volume'):g} mm³).")
+    except Exception:  # noqa: BLE001 - a reading only
+        return None
 
 
 UNUSED_SHOWN = 3  # unused sketches the used-sketch note names; the rest are counted
@@ -977,7 +999,9 @@ def face_find(body, pick=None, facing=None, type=None, of=None, largest=False, l
     read_as = None
     if pick is not None:
         descs = word_descs(shape)
-        idx, read_as = wordpick.resolve(descs, pick)
+        # The tip's shape is in the Body's own frame (in_body_frame).
+        pl = body.getGlobalPlacement() if hasattr(body, "getGlobalPlacement") else getattr(body, "Placement", None)
+        idx, read_as = wordpick.resolve(descs, pick, word_frames(descs, pl, body.Label, world=False) if pl is not None else None)
     else:
         descs = face_descs(shape)
         if of is not None:
@@ -1210,6 +1234,33 @@ def made_faces(feat):
     return rows[:MADE_FACES], max(0, len(rows) - MADE_FACES), None
 
 
+def all_flat_faces(o):
+    """s1130a QA 5.8 (s1129c fix 9): the flat faces of a Part object's
+    shape, in the form of made_faces ({ face: "Box.Face6", normal, offset,
+    area, at }), largest first, at most MADE_FACES: a Part primitive made
+    all of its faces. Returns (faces, leftOut); ([], 0) when not read."""
+    from .. import orient
+
+    try:
+        shape = o.Shape
+        if shape is None or shape.isNull() or len(shape.Faces) > MADE_SHAPE_FACES:
+            return [], 0
+        descs = face_descs(shape)
+    except Exception:  # noqa: BLE001 - a reading only
+        return [], 0
+    who = o.Label if re.match(r"^[A-Za-z_][A-Za-z0-9_]*$", str(o.Label)) else o.Name
+    rows = []
+    for i, d in enumerate(descs):
+        if d.get("type") != "plane" or not d.get("normal"):
+            continue
+        n, at = d["normal"], d["at"]
+        rows.append({"face": f"{who}.Face{i + 1}", "normal": orient.axis_word(tuple(n)),
+                     "offset": round(sum(a * b for a, b in zip(n, at)), 3) + 0.0, "area": round(d["area"], 2) + 0.0,
+                     "at": [round(c, 3) + 0.0 for c in d["center"]]})
+    rows.sort(key=lambda r: -r["area"])
+    return rows[:MADE_FACES], max(0, len(rows) - MADE_FACES)
+
+
 def _by_selector(shape, q, body=None, names=()):
     """(index, descs) of the one face a selector names on the shape."""
     descs = face_descs(shape)
@@ -1267,12 +1318,33 @@ def word_descs(shape):
     return [dict(d, name=f"Face{i + 1}") for i, d in enumerate(face_descs(shape))]
 
 
+def word_frames(descs, pl, of, world=True):
+    """{ world, own, of } for wordpick.resolve (E20, approved 1 Dec): the
+    descriptions in the world's frame and in the frame of the object of
+    placement pl, when pl turns it (a rotation other than none); None when
+    it does not, so a side word reads one way. world: the descriptions are
+    the world's (a Part object's or a Body's Shape); False: they are the
+    object's own (a feature's shape inside a Body)."""
+    try:
+        r = pl.Rotation
+        if r.isIdentity() if hasattr(r, "isIdentity") else abs(r.Angle) < 1e-9:
+            return None
+        V = FreeCAD.Vector
+        rot = [[r.multVec(V(*[1.0 if k == j else 0.0 for k in range(3)]))[i] for j in range(3)] for i in range(3)]
+        base = (float(pl.Base.x), float(pl.Base.y), float(pl.Base.z))
+        if world:
+            return {"world": descs, "own": wordpick.turned(descs, rot, base, inverse=True), "of": of}
+        return {"world": wordpick.turned(descs, rot, base), "own": descs, "of": of}
+    except Exception:  # noqa: BLE001 - not read: one reading, as before
+        return None
+
+
 def by_word(shape, q):
     """The index of the one face a word pick names ("top", "top.max[2]",
     "z.min[1]": wordpick.py). A pick that names several faces is refused here:
     this input takes one face."""
     descs = word_descs(shape)
-    idx, _ = wordpick.resolve(descs, q)
+    idx, _ = wordpick.resolve(descs, q, word_frames(descs, shape.Placement, "the shape"))
     if len(idx) != 1:
         raise ToolError("invalid_input", f"{q!r} names {len(idx)} faces ({', '.join(descs[i]['name'] for i in idx)}); this input takes one face — "
                                          f"give one place, for example \"{wordpick.parse(q)['word']}.max[1]\".")
@@ -1670,6 +1742,65 @@ def round_holes(shape):
     return len(seen), sorted({k[0] for k in seen})
 
 
+def revolve_facts(feat):
+    """One or two sentences for a Revolution or Groove FreeCAD refused
+    (s1130a QA 5.9), measured in the profile sketch's own frame: the
+    sketch's plane and normal; the profile's span in sketch x and y; the
+    axis (its line in the sketch, or that it is square to the sketch's
+    plane); and the sketch's own axes as world axes. None when not read."""
+    from .. import orient
+
+    try:
+        prof = getattr(feat, "Profile", None)
+        sk = prof[0] if isinstance(prof, (list, tuple)) else prof
+        if sk is None or sk.Shape.isNull():
+            return None
+        gp = sk.getGlobalPlacement()
+        inv = gp.inverse()
+        rot = gp.Rotation
+        V = FreeCAD.Vector
+        loc = sk.Shape.copy()
+        loc.transformShape(inv.toMatrix())
+        bb = loc.BoundBox
+        r = lambda v: f"{round(v, 2) + 0.0:g}"  # noqa: E731
+        n = rot.multVec(V(0, 0, 1))
+        hx, vy = rot.multVec(V(1, 0, 0)), rot.multVec(V(0, 1, 0))
+        out = [f"{sk.Label}'s normal is {orient.axis_word((n.x, n.y, n.z))}; its profile spans sketch x {r(bb.XMin)}..{r(bb.XMax)}, "
+               f"y {r(bb.YMin)}..{r(bb.YMax)}. Its own axes: H_Axis (sketch x, {orient.axis_word((hx.x, hx.y, hx.z))}), "
+               f"V_Axis (sketch y, {orient.axis_word((vy.x, vy.y, vy.z))})."]
+        ax = getattr(feat, "ReferenceAxis", None)
+        if ax and ax[0] is not None:
+            obj, subs = ax[0], [x for x in (ax[1] or []) if x]
+            sub = subs[0] if subs else ""
+            name = f"{obj.Label}{'.' + sub if sub else ''}"
+            if obj is sk and sub in ("H_Axis", "V_Axis"):
+                p0, d = (V(0, 0, 0), V(1, 0, 0)) if sub == "H_Axis" else (V(0, 0, 0), V(0, 1, 0))
+            else:
+                if sub.startswith("Edge"):
+                    e = obj.Shape.getElement(sub)
+                    a, b = e.Vertexes[0].Point, e.Vertexes[-1].Point
+                    gpt, gdir = a, b - a
+                else:
+                    pl = obj.getGlobalPlacement() if hasattr(obj, "getGlobalPlacement") else obj.Placement
+                    gpt, gdir = pl.Base, pl.Rotation.multVec(V(1, 0, 0) if str(getattr(obj, "Role", "")) == "X_Axis" else V(0, 1, 0) if str(getattr(obj, "Role", "")) == "Y_Axis" else V(0, 0, 1))
+                p0 = inv.multVec(gpt)
+                d = inv.Rotation.multVec(gdir)
+            if d.Length < 1e-12:
+                return " ".join(out)
+            d = V(d.x / d.Length, d.y / d.Length, d.z / d.Length)
+            if abs(d.z) > 1 - 1e-6:
+                out.append(f"The axis {name} is square to {sk.Label}'s plane.")
+            elif abs(d.y) < 1e-6:
+                out.append(f"The axis {name} is the line sketch y {r(p0.y)}, along sketch x.")
+            elif abs(d.x) < 1e-6:
+                out.append(f"The axis {name} is the line sketch x {r(p0.x)}, along sketch y.")
+            else:
+                out.append(f"The axis {name} runs through sketch ({r(p0.x)}, {r(p0.y)}) along [{r(d.x)}, {r(d.y)}, {r(d.z)}].")
+        return " ".join(out)
+    except Exception:  # noqa: BLE001 - a reading only
+        return None
+
+
 def settle(session, body, feat, tool, before=None, must_change=None, hint="", seen=None):
     """Recompute; refuse (the call's transaction is rolled back) if FreeCAD
     reports that the feature or anything after it failed, with FreeCAD's
@@ -1705,6 +1836,13 @@ def settle(session, body, feat, tool, before=None, must_change=None, hint="", se
             # s1129a QA fix 1: loft and pipe failures gave FreeCAD's text only;
             # the profiles' planes, as measured, say where they lie.
             geom = section_facts(feat)
+            if geom:
+                fact = (fact + " " if fact else "") + geom
+        if "Revolution" in tid or "Groove" in tid:
+            # s1130a QA 5.9: "Revolve axis intersects the sketch" and "Axis
+            # must not be perpendicular" gave FreeCAD's text only; the
+            # profile's span and the axis, measured in the sketch's frame.
+            geom = revolve_facts(feat)
             if geom:
                 fact = (fact + " " if fact else "") + geom
         if "multiple solids" in first["error"].lower():
@@ -1743,7 +1881,10 @@ def settle(session, body, feat, tool, before=None, must_change=None, hint="", se
     # One body of one document (s1129b QA fix 7: 10 of 14 rebuiltBefore lines
     # compared a new document's first Pad with a body of another document).
     bname = getattr(body, "Name", None) or getattr(body, "Label", None)
-    bdoc = getattr(getattr(body, "Document", None), "Name", None)
+    # By the document's identity (its Uid), not its name: a new document can
+    # take the name of one closed before (s1130a QA, rebuiltBefore).
+    _d = getattr(body, "Document", None)
+    bdoc = str(getattr(_d, "Uid", "") or "") or getattr(_d, "Name", None)
     bkey = (bdoc, bname) if bname else None
     was = vols.get(bkey)
     if before is not None and was is not None and abs(was - before) > max(0.01, 1e-7 * abs(before)):
@@ -1777,6 +1918,15 @@ def settle(session, body, feat, tool, before=None, must_change=None, hint="", se
                     # The plain sentence first, as for "where" (owner, 25 Nov).
                     head = {k: out[k] for k in ("feature", "type") if k in out}
                     out = {**head, "noChange": said, **{k: v for k, v in out.items() if k not in head}}
+        if feat is not None and "noChange" not in out:
+            # s1130a QA 5.6: a primitive has no Profile, so sketch_lies said
+            # nothing; its own solid against the body before, measured.
+            from .feature import own_solid_words
+
+            said = own_solid_words(feat, out, tol)
+            if said:
+                head = {k: out[k] for k in ("feature", "type") if k in out}
+                out = {**head, **said, **{k: v for k, v in out.items() if k not in head}}
         if feat is not None:
             out.update(where_went(feat, body, delta, tol, keep))
             if "where" in out:
@@ -2571,7 +2721,8 @@ def _profile_faces(feat, least):
 def profile_results(feat, reg, old, tol, cut=True, rec=None):
     """{profiles: { count: 2, looked (when fewer), did: cut | added, inFull:
     1, others: [{ profile: { kind: circle, radius: 2.5, at: [45, 0] }, result:
-    offBody | cutNothing | addsNothing | partial | drilled | meetsNotMeasured,
+    offBody | noMaterial (+ removedBy) | cutNothing | addsNothing | partial |
+    drilled | meetsNotMeasured,
     percent, volume, of (mm³), holeDiameter }] }} for a sketch of several
     profiles (26 Nov QA: one hole of two was off the part, and nothing said
     so); {} for one profile, or on any error. A profile did something when its prism along the sketch's
@@ -2646,7 +2797,7 @@ def profile_results(feat, reg, old, tol, cut=True, rec=None):
             elif prism.common(old).Volume > tol:
                 idle.append({"profile": words, "result": "cutNothing"})
             else:
-                idle.append({"profile": words, "result": "offBody"})
+                idle.append({"profile": words, **no_material(feat, body, prism, bb, tol)})
         if rec is not None:
             rec.update(n=n_all, looked=len(got), part=part, none=none)
         if n_all < 2:
@@ -2663,6 +2814,43 @@ def profile_results(feat, reg, old, tol, cut=True, rec=None):
         return out
     except Exception:  # noqa: BLE001 - a reading only: left out
         return {}
+
+
+def no_material(feat, body, prism, bb, tol):
+    """The result of a profile whose prism meets no material of the body
+    before: offBody when the prism is outside the box of the body before;
+    else noMaterial, with removedBy: the subtractive features before feat in
+    its body whose own solid meets the prism (s1130a QA 5.7: circles over
+    holes cut by an earlier pocket were said to be "offBody", and the model
+    read that as off the plate). Box not read: offBody, as before."""
+    try:
+        if not prism.BoundBox.intersect(bb):
+            return {"result": "offBody"}
+    except Exception:  # noqa: BLE001 - not read: the word used before
+        return {"result": "offBody"}
+    out = {"result": "noMaterial"}
+    try:
+        from .feature import own_solid
+
+        group = list(getattr(body, "Group", None) or ())
+        before = group[:group.index(feat)] if feat in group else []
+        by = []
+        for o in before:
+            kind = str(getattr(o, "TypeId", "")).split("::")[-1]
+            if not kind.startswith(("Pocket", "Groove", "Hole", "Subtractive")):
+                continue
+            sh = getattr(o, "AddSubShape", None)
+            if sh is None or sh.isNull():
+                continue
+            mine = own_solid(o)
+            mine = in_body_frame(body, mine) or mine
+            if prism.common(mine).Volume > tol:
+                by.append(o.Label)
+        if by:
+            out["removedBy"] = by
+    except Exception:  # noqa: BLE001 - who removed it is a reading only
+        pass
+    return out
 
 
 def holes_cut(spots, out):

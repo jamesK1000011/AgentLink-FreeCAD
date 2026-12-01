@@ -43,7 +43,7 @@
       "mismatch",
       "time",
       "supervised",
-      "launcher"
+      "launcher", "stamp", "state"
      ]
     }
    },
@@ -58,7 +58,7 @@
     }
    ],
    "effects": [
-    "A part that the document does not have now is left out.",
+    "A part that the document does not have now is left out.", "stamp: the step and undo counts, as on each answer; state: what exists, the last step not refused, and the stamp.",
     "On a mismatch, the tools that act on the front document act on the other one.",
     "doc_switch to the agent's document binds both again.",
     "While a dialog is in front, next names no tool; dialog_answer is the next step.",

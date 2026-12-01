@@ -292,6 +292,7 @@ TOOLS = {
     "object_rename": ([], "label name"),
     "object_set": (["Std_Placement"], "property placement position move change edit"),
     "outputs_clean": ([], "delete old files folder tidy"),
+    "param_sweep": ([], "sweep range vary value table study parameter steps"),
     "param_bind": (["Std_Expressions"], "expression formula drive link property"),
     "param_list": ([], "parameters variables aliases"),
     "param_remove": ([], "delete variable"),

@@ -806,7 +806,7 @@ class Session:
     # that its input what takes (27 Nov, decision 11).
     STATE_PARTS = ("document", "label", "freecad", "bodies", "documents", "hidden", "assemblies", "step", "steps", "stepsLeftOut", "outDir",
                    "where", "next", "options", "toolsChanged", "leftOut", "warning", "machine", "queue", "dialog", "agentDocument", "frontDocument",
-                   "mismatch", "time", "supervised", "launcher")
+                   "mismatch", "time", "supervised", "launcher", "stamp", "state")
 
     def session_state(self, a):
         what = a.get("what")
@@ -847,7 +847,43 @@ class Session:
             (("time",), _time_state),
             (("supervised",), lambda: {**({"supervised": True} if getattr(self, "where", "hidden") == "hidden" and os.environ.get("AGENTLINK_SUPERVISED") else {})}),
             (("launcher",), lambda: {"launcher": _launcher()} if a.get("launcher") else {}),
+            (("stamp",), lambda: {"stamp": self.stamp()}),
+            (("state",), lambda: {"state": self.state_now()}),
         ]
+
+    def stamp(self):
+        """The freshness stamp (compaction, approved 1 Dec): the hub's step
+        count and the document's undo count, so a model can tell how old its
+        picture of the part is. { doc, step, undo }."""
+        d = self.doc
+        out = {"doc": getattr(d, "Name", None), "step": len(self.steps)}
+        try:
+            out["undo"] = int(d.UndoCount)
+        except Exception:  # noqa: BLE001 - not read: left out
+            pass
+        return out
+
+    def state_now(self):
+        """One short state answer (compaction, approved 1 Dec): what exists
+        (each shown body: volume, box, solids), the last step that was not
+        refused, and the stamp. Facts only; it says nothing of a task."""
+        rows = []
+        for o in self.bodies():
+            try:
+                st = self.stats_of(o)
+                rows.append({"name": o.Label, **{k: st[k] for k in ("volume", "box", "solids") if k in st}})
+            except Exception:  # noqa: BLE001 - one body not read
+                rows.append({"name": o.Label, "notRead": True})
+        out = {"document": getattr(self.doc, "Name", None), "label": getattr(self.doc, "Label", None), "bodies": rows}
+        try:
+            lines = self._steps_state().get("steps") or []
+            good = [x for x in lines if "refused" not in str(x)]
+            if good:
+                out["lastGood"] = good[-1]
+        except Exception:  # noqa: BLE001 - a reading only
+            pass
+        out["stamp"] = self.stamp()
+        return out
 
     def _state_all(self, a, only=None):
         out = {}
@@ -1739,7 +1775,7 @@ def make_tools(session):
                               "(after a restart, for example). Then the tools that act on the front document act on the other one. doc_switch to the agent's "
                               "document binds both again. documents: every open document (name, label, unsaved, byAgent; the agent's own has agent: true). "
                               "machine: true adds the machine (chip, cores, memory, fan, heavy-job slots); it also comes while heavy jobs run or wait. "
-                              "orient: true answers only a short read: where, the documents, the agent's document and its bodies, the options. The answer gives all parts: document, label, freecad, bodies, documents, step, steps, outDir, where, next, options. steps: one line for each call that the hub ran or refused in this session, reads too. The lines are in order. A line is \"call N: tool object: volume change …; history step S\". N counts the session's calls. S is the document's history step. A refused call has \"refused\" and its code. run, batch, fast and pick are not lines: each call that they run is. The list is the session's: it starts again at initialize, and it stays when a document is closed. stepsLeftOut: how many older lines do not fit. orient: true does not give steps. what: a part name or a list of part names. The answer then has only those parts. The part names: document, label, freecad, bodies, documents, hidden, assemblies, step, steps, stepsLeftOut, outDir, where, next, options. More part names: toolsChanged, leftOut, warning, machine, queue, dialog, agentDocument, frontDocument, mismatch, time, supervised, launcher. supervised: true when the hidden FreeCAD answered, so this is not the document on screen. mismatch: true when the document in front is not the agent's. Tools that act on the front document act on it. doc_switch { document } binds both to the agent's again. hidden: the hidden bodies, not in bodies and not drawn by view_render (object_set { Visibility: true } shows one; view_render { objects } draws it anyway). queue.held: true when new heavy jobs wait for the person's go (queue_go), with heldBy { tool, since }. agentDocumentOwner person: do not change, save or close that document unless the person asks. An unknown name is refused, and the refusal lists the names. A part that the document does not have now is left out. what and orient together are refused. Changes nothing.",
+                              "orient: true answers only a short read: where, the documents, the agent's document and its bodies, the options. The answer gives all parts: document, label, freecad, bodies, documents, step, steps, outDir, where, next, options. steps: one line for each call that the hub ran or refused in this session, reads too. The lines are in order. A line is \"call N: tool object: volume change …; history step S\". N counts the session's calls. S is the document's history step. A refused call has \"refused\" and its code. run, batch, fast and pick are not lines: each call that they run is. The list is the session's: it starts again at initialize, and it stays when a document is closed. stepsLeftOut: how many older lines do not fit. orient: true does not give steps. what: a part name or a list of part names. The answer then has only those parts. The part names: document, label, freecad, bodies, documents, hidden, assemblies, step, steps, stepsLeftOut, outDir, where, next, options. More part names: toolsChanged, leftOut, warning, machine, queue, dialog, agentDocument, frontDocument, mismatch, time, supervised, launcher, stamp, state. stamp: the hub's step count and the document's undo count, as on each answer. state: one short read of what exists, the last step not refused and the stamp. supervised: true when the hidden FreeCAD answered, so this is not the document on screen. mismatch: true when the document in front is not the agent's. Tools that act on the front document act on it. doc_switch { document } binds both to the agent's again. hidden: the hidden bodies, not in bodies and not drawn by view_render (object_set { Visibility: true } shows one; view_render { objects } draws it anyway). queue.held: true when new heavy jobs wait for the person's go (queue_go), with heldBy { tool, since }. agentDocumentOwner person: do not change, save or close that document unless the person asks. An unknown name is refused, and the refusal lists the names. A part that the document does not have now is left out. what and orient together are refused. Changes nothing.",
              obj({"launcher": {"type": "boolean"}, "orient": {"type": "boolean"}, "machine": {"type": "boolean"},
                   "what": {"anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}], "description": "A part name or a list of part names: the answer has only those parts."}}), s.session_state),
         Tool("app_force_restart", "Stop FreeCAD's window process and start it again in the background, whatever holds it (a dialog, a hang). Agent Link runs this outside FreeCAD. The "

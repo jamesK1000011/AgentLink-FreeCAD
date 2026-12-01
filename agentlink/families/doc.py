@@ -274,7 +274,7 @@ def visible_solids(d):
             if getattr(o, "TypeId", "") in Session.CONTAINERS:
                 continue
             sh = o.Shape
-            bb = sh.BoundBox
+            bb = geo.bound_box(sh)  # the exact box, as the feature answers give it (s1130a QA 5.14)
             out.append({"object": o.Name, "label": o.Label, "volume": round(float(sh.Volume), 2) + 0.0,
                         "box": [round(bb.XLength, 2) + 0.0, round(bb.YLength, 2) + 0.0, round(bb.ZLength, 2) + 0.0]})
         except Exception:  # noqa: BLE001 - one object not read

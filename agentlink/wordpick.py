@@ -33,11 +33,13 @@ SIDE_WORDS = {"top": "+z", "bottom": "-z", "front": "-y", "rear": "+y", "right":
 AXES = {"x": 0, "y": 1, "z": 2}
 ENDS = ("max", "min", "all")
 MOST_INDICES = 50
-_PICK = re.compile(r"^(?P<word>[a-z]+)(?:\.(?P<end>[a-z]+))?(?:\[(?P<idx>[^\]]*)\])?$")
+_PICK = re.compile(r"^(?:(?P<frame>world|own):)?(?P<word>[a-z]+)(?:\.(?P<end>[a-z]+))?(?:\[(?P<idx>[^\]]*)\])?$")
+FRAMES = ("world", "own")
 _RANGE = re.compile(r"^(\d+)\.\.(\d+)$")
 
 FORMS = ('a face pick: "top", "top.max", "top.max[2]", "top.min[1]", "top.max[1,2,4]", "top.max[1..3]", "top.all" '
-         '(also bottom, front, rear, left, right), or "z.max[1]", "z.min[1]" (also x, y); a list of these for several')
+         '(also bottom, front, rear, left, right), or "z.max[1]", "z.min[1]" (also x, y); a list of these for several; '
+         '"world:" or "own:" before a pick names the frame of a turned object')
 
 
 def is_pick(v):
@@ -83,6 +85,7 @@ def parse(given):
     if not m:
         raise ToolError("invalid_input", f"{given!r} is not a face pick — {FORMS}.")
     word, end, idx = m.group("word"), m.group("end"), m.group("idx")
+    frame = m.group("frame")
     if word not in SIDE_WORDS and word not in AXES:
         raise ToolError("invalid_input", f"{given!r}: {word!r} is not a side or axis word — {FORMS}.")
     if end is not None and end not in ENDS:
@@ -91,7 +94,7 @@ def parse(given):
         raise ToolError("invalid_input", f"{given!r}: an axis pick names its end — \"{word}.max[1]\" (the highest along {word.upper()}) or \"{word}.min[1]\" (the lowest).")
     if idx is not None and end not in ("max", "min"):
         raise ToolError("invalid_input", f"{given!r}: places in brackets come after max or min (\"{word}.max[{idx}]\"), so the end they count from is named.")
-    out = {"text": text, "word": word, "end": end}
+    out = {"text": text, "word": word, "end": end, **({"frame": frame} if frame else {})}
     if word in AXES:
         if end not in ("max", "min"):
             raise ToolError("invalid_input", f"{given!r}: an axis pick names its end — \"{word}.max[1]\" (the highest along {word.upper()}) or \"{word}.min[1]\" (the lowest).")
@@ -187,9 +190,66 @@ def resolve_one(faces, given):
     return out
 
 
-def resolve(faces, picks):
+def turned(faces, rot, base=(0.0, 0.0, 0.0), inverse=False):
+    """The face descriptions read in another frame: each centre and normal
+    turned by rot (3 rows of 3; inverse: by its transpose, after taking
+    base off the centre), else as given. Names stay, so a face is the same
+    face in both readings."""
+    def mul(m, v):
+        return [sum(m[i][j] * v[j] for j in range(3)) for i in range(3)]
+
+    mt = [[rot[j][i] for j in range(3)] for i in range(3)]
+    out = []
+    for f in faces:
+        g = dict(f)
+        c = f.get("center")
+        if c is not None:
+            g["center"] = mul(mt, [c[k] - base[k] for k in range(3)]) if inverse else [x + b for x, b in zip(mul(rot, c), base)]
+        n = f.get("normal")
+        if n is not None:
+            g["normal"] = mul(mt if inverse else rot, n)
+        out.append(g)
+    return out
+
+
+def _one_reading(faces, given):
+    try:
+        return resolve_one(faces, given), None
+    except ToolError as e:
+        return None, e.message
+
+
+def _readings(frames, given, p):
+    """For a side or axis word that names faces in a turned object's frame
+    other than in the world's (E20, approved 1 Dec: "front" can mean two
+    axes): refused with both readings and the faces each names, so the
+    caller picks. None when both readings name the same faces."""
+    w = frames["world"]
+    o = frames["own"]
+    of = frames.get("of") or "the object"
+    bare = given.split(":", 1)[-1] if isinstance(given, str) else given
+    a, ea = _one_reading(w, bare)
+    b, eb = _one_reading(o, bare)
+    if a is not None and b is not None and sorted(a) == sorted(b):
+        return None
+    word = p.get("side", "").upper() or p["word"].upper()
+
+    def said(faces, got, err):
+        return _show(faces, got) if got is not None else f"none ({err})"
+
+    raise ToolError("invalid_input", f"{bare!r} reads two ways, because {of} is turned. World {word}: {said(w, a, ea)}. "
+                                     f"{of}'s own {word}: {said(w, b, eb)} (centres and normals in world). "
+                                     f"Say which: \"world:{bare}\" or \"own:{bare}\".")
+
+
+def resolve(faces, picks, frames=None):
     """The faces a pick or a list of picks names, in order, each once, and
-    read_as: [{ pick, faces }] for the answer. One failed pick refuses all."""
+    read_as: [{ pick, faces }] for the answer. One failed pick refuses all.
+    frames: { world, own, of } face descriptions of the same faces in the
+    world's frame and in a turned object's own frame (turned()); a pick
+    with no frame word that names other faces in the two is refused with
+    both readings, and "world:" or "own:" before the pick names the frame.
+    Without frames, a frame word is read as the faces' own frame."""
     many = isinstance(picks, (list, tuple))
     items = list(picks) if many else [picks]
     if not items:
@@ -197,7 +257,14 @@ def resolve(faces, picks):
     out, read_as = [], []
     for given in items:
         try:
-            got = resolve_one(faces, given)
+            p = parse(given)
+            if frames is not None and p.get("frame"):
+                got = resolve_one(frames[p["frame"]], given.split(":", 1)[1])
+            elif frames is not None:
+                _readings(frames, given, p)
+                got = resolve_one(frames["world"], given)
+            else:
+                got = resolve_one(faces, given.split(":", 1)[1] if p.get("frame") else given)
         except ToolError as e:
             if many:
                 raise ToolError(e.code, f"Nothing was done: one pick of the list failed. {e.message}") from None

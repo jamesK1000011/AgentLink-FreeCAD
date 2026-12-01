@@ -258,7 +258,7 @@ class BodyExtent(unittest.TestCase):
     empty = types.SimpleNamespace(Shape=types.SimpleNamespace(isNull=lambda: False, Solids=[], BoundBox=bb))
     print(json.dumps([sketch.body_extent(body, sk), sketch.body_extent(empty, sk)]))
 ''')
-        self.assertEqual(got, [{"x": [-20.0, 20.0], "y": [0.0, 8.3], "normal": [-15.0, 0.0]}, None])
+        self.assertEqual(got, [{"x": [-20.0, 20.0], "y": [0.0, 8.3], "alongNormal": [-15.0, 0.0]}, None])
 
     def test_the_answer_and_the_cards(self):
         e = entries()

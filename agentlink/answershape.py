@@ -24,11 +24,11 @@ import json
 import os
 
 SETS = {
-    "brief": ["feature", "body", "document", "volume", "volumeChange", "box", "valid", "noChange", "partialCut", "refused", "error"],
+    "brief": ["feature", "body", "document", "volume", "volumeChange", "box", "valid", "noChange", "partialCut", "copiesIdle", "checkGeometry", "sketchChange", "refused", "error"],
     "geometry": ["box", "bounds", "made", "direction", "where", "removed", "opens", "placement"],
     "health": ["health", "expected", "expectHeld", "checkErrors"],
 }
-KEEP = ("tool", "feature", "body", "document", "sketch", "type", "label", "ok", "error", "refused", "noChange", "partialCut",
+KEEP = ("tool", "feature", "body", "document", "sketch", "type", "label", "ok", "error", "refused", "noChange", "partialCut", "copiesIdle", "checkGeometry", "sketchChange",
         "expected", "expectHeld", "renamed", "namesChanged", "notice", "warning", "warnings", "sections", "whatNotFound", "whatNames")
 # Reads whose answer is what was asked for: never shortened.
 SKIP = ("get", "guide_read", "record_read", "tool_find", "batch", "run", "fast", "session_state")

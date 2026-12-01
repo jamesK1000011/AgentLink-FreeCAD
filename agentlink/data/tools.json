@@ -8813,7 +8813,9 @@
   "part_primitive": {
    "group": "model",
    "card": {
-    "hints": ["at also takes an anchor: \"Box.top.max[1].centre\", or [\"Box.maxX + 5\", 0, \"Box.maxZ\"]. A number input takes \"Box.sizeX / 2\". The answer gives each anchor in anchors, with the value read."],
+    "hints": [
+     "at also takes an anchor: \"Box.top.max[1].centre\", or [\"Box.maxX + 5\", 0, \"Box.maxZ\"]. A number input takes \"Box.sizeX / 2\". The answer gives each anchor in anchors, with the value read."
+    ],
     "does": "Add a FreeCAD Part primitive (mm, degrees)",
     "inputNotes": {
      "kind": {
@@ -9087,6 +9089,12 @@
      },
      "placement": {
       "means": "Placement"
+     },
+     "nameTaken": {
+      "means": "when the name given was taken: the object with that name (type, shown, box) and the new object's label"
+     },
+     "made": {
+      "means": "its flat faces, largest first: { face: \"Box.Face6\", normal, offset, area, at }; madeLeftOut: how many more"
      }
     }
    },
@@ -9424,24 +9432,7 @@
      ]
     }
    ],
-   "answer": {
-    "via": "report",
-    "with": [
-     "=o",
-     "=tool",
-     "$fields"
-    ],
-    "fields": {
-     "kind": "=kind",
-     "type": "=o.TypeId",
-     "placement": "=placement_json(o.Placement)"
-    },
-    "then": [
-     {
-      "do": "=not_given(out, a, ng)"
-     }
-    ]
-   }
+   "answer": {"via": "report", "with": ["=o", "=tool", "$fields"], "fields": {"kind": "=kind", "type": "=o.TypeId", "placement": "=placement_json(o.Placement)"}, "then": [{"do": "=not_given(out, a, dict(ng, at=[0, 0, 0]))"}, {"do": "=out.update(name_taken(a.name, o))"}, {"do": "=out.update(made_faces(o))"}]}
   },
   "part_boolean": {
    "group": "model",
@@ -12345,7 +12336,7 @@
       "means": "the cuts a body's earlier fill reached: [{ cut, volume }]"
      },
      "profiles": {
-      "means": "{ count, looked, did: cut | added, inFull, others: [{ profile, result (offBody | cutNothing | addsNothing | partial | drilled | meetsNotMeasured), percent, volume, of, holeDiameter }] }"
+      "means": "{ count, looked, did: cut | added, inFull, others: [{ profile, result (offBody: outside the box of the body before | noMaterial: inside that box, but no material there; removedBy: the cuts before that took it | cutNothing | addsNothing | partial | drilled | meetsNotMeasured), percent, volume, of, holeDiameter }] }"
      },
      "sketchNote": {
       "means": "{ sketch, usedBy, profileOf, change, unusedSketches: { body, sketches, more } }: which feature uses the sketch and what changed"
@@ -12857,7 +12848,7 @@
       "means": "the cuts a body's earlier fill reached: [{ cut, volume }]"
      },
      "profiles": {
-      "means": "{ count, looked, did: cut | added, inFull, others: [{ profile, result (offBody | cutNothing | addsNothing | partial | drilled | meetsNotMeasured), percent, volume, of, holeDiameter }] }"
+      "means": "{ count, looked, did: cut | added, inFull, others: [{ profile, result (offBody: outside the box of the body before | noMaterial: inside that box, but no material there; removedBy: the cuts before that took it | cutNothing | addsNothing | partial | drilled | meetsNotMeasured), percent, volume, of, holeDiameter }] }"
      },
      "sketchNote": {
       "means": "{ sketch, usedBy, profileOf, change, unusedSketches: { body, sketches, more } }: which feature uses the sketch and what changed"
@@ -14348,7 +14339,7 @@
       "means": "the cut"
      },
      "profiles": {
-      "means": "{ count, looked, did: cut | added, inFull, others: [{ profile, result (offBody | cutNothing | addsNothing | partial | drilled | meetsNotMeasured), percent, volume, of, holeDiameter }] }"
+      "means": "{ count, looked, did: cut | added, inFull, others: [{ profile, result (offBody: outside the box of the body before | noMaterial: inside that box, but no material there; removedBy: the cuts before that took it | cutNothing | addsNothing | partial | drilled | meetsNotMeasured), percent, volume, of, holeDiameter }] }"
      },
      "threadVolumeChange": {
       "means": "with ModelThread true: the volume with the thread less the volume without it",
@@ -15883,7 +15874,8 @@
      "FreeCAD 1.1's LinearPattern also has Direction2 and Occurrences2",
      "This tool does not set Direction2 and Occurrences2",
      "In normalSpan, 0 is the sketch plane, and + is the way the normal points",
-     "With direction2 (FreeCAD 1.1), the copies make a grid: every place along direction times every place along direction2", "Built-in check: copiesChanging equals copies.count (each copy changes the body). If it fails, it is in expected, and it stops a batch"
+     "With direction2 (FreeCAD 1.1), the copies make a grid: every place along direction times every place along direction2",
+     "Built-in check: copiesChanging equals copies.count (each copy changes the body). If it fails, it is in expected, and it stops a batch"
     ],
     "returns": {
      "result": {
@@ -15979,6 +15971,9 @@
      },
      "copies": {
       "means": "{ count, occurrences, volumeEach, material }"
+     },
+     "copiesIdle": {
+      "means": "when some copies changed nothing: how many of how many, where they are, and the body before"
      },
      "repeated": {
       "means": "{ transformMode } for Transform body, or { features: [names] } for the features repeated"
@@ -16398,6 +16393,9 @@
      "copies": {
       "means": "{ count, occurrences, volumeEach, material }"
      },
+     "copiesIdle": {
+      "means": "when some copies changed nothing: how many of how many, where they are, and the body before"
+     },
      "repeated": {
       "means": "{ transformMode } for Transform body, or { features: [names] } for the features repeated"
      },
@@ -16414,7 +16412,8 @@
      "On a failure, it refuses with FreeCAD's error; nothing is kept"
     ],
     "effects": [
-     "In normalSpan, 0 is the sketch plane, and + is the way the normal points", "Built-in check: copiesChanging equals copies.count (each copy changes the body). If it fails, it is in expected, and it stops a batch"
+     "In normalSpan, 0 is the sketch plane, and + is the way the normal points",
+     "Built-in check: copiesChanging equals copies.count (each copy changes the body). If it fails, it is in expected, and it stops a batch"
     ]
    },
    "inputSchema": {
@@ -16952,7 +16951,7 @@
       "means": "the cuts a body's earlier fill reached: [{ cut, volume }]"
      },
      "profiles": {
-      "means": "{ count, looked, did: cut | added, inFull, others: [{ profile, result (offBody | cutNothing | addsNothing | partial | drilled | meetsNotMeasured), percent, volume, of, holeDiameter }] }"
+      "means": "{ count, looked, did: cut | added, inFull, others: [{ profile, result (offBody: outside the box of the body before | noMaterial: inside that box, but no material there; removedBy: the cuts before that took it | cutNothing | addsNothing | partial | drilled | meetsNotMeasured), percent, volume, of, holeDiameter }] }"
      },
      "sketchNote": {
       "means": "{ sketch, usedBy, profileOf, change, unusedSketches: { body, sketches, more } }: which feature uses the sketch and what changed"
@@ -18066,7 +18065,7 @@
      "Face and edge numbers can change when an earlier feature changes",
      "A pad grows along the normal",
      "A pocket or a hole cuts against the normal",
-     "In bodyExtent, toward the normal is +, and 0 is the sketch plane",
+     "In bodyExtent, alongNormal is the span along the normal: toward the normal is +, and 0 is the sketch plane",
      "Coordinates are the sketch's: x along xAxis, y along yAxis, from origin (world mm)",
      "A face sketch aligns with the world: the tool sets AttachmentOffset for that",
      "Its origin is the foot of the world origin on the face plane, not the face centre",
@@ -18103,7 +18102,7 @@
       "means": "on a face: its name (Pad.Face6)"
      },
      "bodyExtent": {
-      "means": "the box of the body's solid in the sketch's own frame, { x: [min, max], y: [min, max], normal: [min, max] }",
+      "means": "the box of the body's solid in the sketch's own frame, { x: [min, max], y: [min, max], alongNormal: [min, max] } (alongNormal: the span along the sketch's normal)",
       "unit": "mm"
      },
      "bodySolid": {
@@ -42200,7 +42199,9 @@
   "pd_primitive": {
    "group": "feature",
    "card": {
-    "hints": ["at also takes an anchor: \"Box.top.max[1].centre\", or [\"Box.maxX + 5\", 0, \"Box.maxZ\"]. A number input takes \"Box.sizeX / 2\". The answer gives each anchor in anchors, with the value read."],
+    "hints": [
+     "at also takes an anchor: \"Box.top.max[1].centre\", or [\"Box.maxX + 5\", 0, \"Box.maxZ\"]. A number input takes \"Box.sizeX / 2\". The answer gives each anchor in anchors, with the value read."
+    ],
     "does": "Make a PartDesign primitive.",
     "inputNotes": {
      "body": {
@@ -42334,9 +42335,16 @@
      "It is parametric, attached to the XY plane of the body",
      "X, Y and Z are the body's axes; rotate turns them",
      "A primitive has no constraints to the rest",
-     "The answer is the same as pd_pad", "Built-in check: volumeChange is at least 0.01 mm³, or with subtractive at most -0.01 mm³. If it fails, it is in expected, and it stops a batch"
+     "The answer is the same as pd_pad",
+     "Built-in check: volumeChange is at least 0.01 mm³, or with subtractive at most -0.01 mm³. If it fails, it is in expected, and it stops a batch"
     ],
     "returns": {
+     "noChange": {
+      "means": "first, when the primitive changed no volume: where its own solid is, and the body before"
+     },
+     "partialCut": {
+      "means": "a subtractive primitive that removed less than its own solid: both volumes, the solid's place, the body before"
+     },
      "made": {
       "means": "the flat faces the feature made, largest first (8 at most): { face, normal, offset, area, at }; madeLeftOut counts the rest",
       "unit": "mm"
@@ -42344,6 +42352,9 @@
      "rebuiltBefore": {
       "means": "when the volume this call started from is not the last answer's: { volumeWas, volumeBefore } (the body was rebuilt in between)",
       "unit": "mm³"
+     },
+     "nameTaken": {
+      "means": "when the name given was taken: the object with that name (type, shown, box) and the new object's label"
      }
     },
     "links": [
@@ -42594,20 +42605,7 @@
      "when": "=b.Tip != f"
     }
    ],
-   "answer": {
-    "via": "settle",
-    "with": [
-     "=b",
-     "=f",
-     "pd_primitive",
-     "=before"
-    ],
-    "then": [
-     {
-      "do": "=not_given(out, a, ng)"
-     }
-    ]
-   }
+   "answer": {"via": "settle", "with": ["=b", "=f", "pd_primitive", "=before"], "then": [{"do": "=not_given(out, a, dict(ng, at=[0, 0, 0]))"}, {"do": "=out.update(name_taken(a.name, f))"}]}
   },
   "pd_gear": {
    "group": "feature",
@@ -45841,7 +45839,7 @@
     {"let": {"docs": "=list(listed.values())"}},
     {"each": "r", "in": "=refs", "steps": [{"let": {"d, hits": "=doc_hits(r, listed)"}}, {"refuse": {"fmt": "{r!r}: {len(hits)} open documents have that name or label, or had that label before its save — give the name in brackets: {doc_names(hits)}."}, "when": "=len(hits) > 1"}, {"let": {"d": "=d if d is not None else hits[0] if hits else own_doc(r)"}}, {"refuse": {"fmt": "{r!r}: no open document by that name, label or path — open, as label (name): {doc_names(docs)}. doc_switch with no arguments lists them with their files."}, "code": "not_found", "when": "=d is None"}, {"push": {"picked": "=d"}, "when": "=not any([d.Name == x.Name for x in picked])"}]},
     {"let": {"lost": "=[d.Label + ' (' + d.Name + ')' for d in picked if unsaved(d)]", "lostRec": "=[{'name': d.Name, 'label': d.Label} for d in picked if unsaved(d)]"}},
-    {"when": "=lost and not a.get('discard')", "then": [{"let": {"marks": "=touched_marks(picked, lost)"}}, {"let": {"which": "=' (objects marked changed — ' + marks + ')' if marks else ''"}}, {"refuse": {"fmt": "Changed since saved: {', '.join(lost)}{which} — nothing was closed. doc_close {{ documents, discard: true }} closes without saving, and the changes are lost."}, "code": "invalid_state"}]},
+    {"when": "=lost and not a.get('discard')", "then": [{"let": {"marks": "=touched_marks(picked, lost)"}}, {"let": {"which": "=' (objects marked changed — ' + marks + ')' if marks else ''"}}, {"let": {"never": "=[d.Label + ' (' + d.Name + ')' for d in picked if unsaved(d) and not d.FileName]", "since": "=[d.Label + ' (' + d.Name + ')' for d in picked if unsaved(d) and d.FileName]", "kept": "=[x.Label + ' (' + x.Name + ') at ' + x.FileName for x in docs if x.FileName and not unsaved(x)]"}}, {"let": {"said": "='; '.join(([('Never saved: ' + ', '.join(never))] if never else []) + ([('Changed since saved: ' + ', '.join(since) + which)] if since else []))"}}, {"let": {"tail": "=(' Open and saved with no change since: ' + '; '.join(kept) + '.') if kept else ''"}}, {"refuse": {"fmt": "{said} — nothing was closed. doc_close {{ documents, discard: true }} closes without saving, and the changes are lost.{tail}"}, "code": "invalid_state"}]},
     {"let": {"closed": "=[]", "was": "=current_name()"}},
     {"each": "d", "in": "=picked", "steps": [{"push": {"closed": {"name": "=d.Name", "label": "=d.Label"}}}, {"do": "=close_doc(d.Name)"}]},
     {"let": {"still": "=listed_docs()"}},
@@ -45970,6 +45968,9 @@
      },
      "visibleSolids": {
       "means": "each solid shown in the saved file: { object, label, volume (mm³), box [x, y, z] mm }; a PartDesign Body stands for its features"
+     },
+     "closeWith": {
+      "means": "the doc_close call that closes this document by its name"
      }
     }
    },
@@ -45981,10 +45982,10 @@
    "steps": [
     {"let": {"d": "=current()"}},
     {"let": {"label_was": "=d.Label"}},
-    {"when": "=a.get('path')", "then": [{"let": {"p": "=where(a.path, '.FCStd')", "mine": "=abspath(d.FileName) if d.FileName else None"}}, {"refuse": {"fmt": "{p} is another FreeCAD document already there: another name, or overwrite: true once the person says to replace it."}, "when": "=exists(p) and abspath(p) != mine and not a.get('overwrite') and not agent_file(d, p)"}, {"do": ["=makedirs(dirname(p))", "=d.saveAs(p)"]}], "else": [{"when": "=d.FileName", "then": [{"do": "=d.save()"}, {"let": {"p": "=d.FileName"}}], "else": [{"let": {"p": "=free_name(where((d.Label or d.Name) + '.FCStd'), a.get('overwrite'))"}}, {"do": "=d.saveAs(p)"}]}]},
+    {"when": "=a.get('path')", "then": [{"let": {"p": "=where(a.path, '.FCStd')", "mine": "=abspath(d.FileName) if d.FileName else None"}}, {"let": {"held": "=', '.join([x.Label + ' (' + x.Name + ')' for x in listed_docs().values() if x.FileName and abspath(x.FileName) == abspath(p)])"}}, {"refuse": {"fmt": "{p} is another FreeCAD document already there{(' — open now as ' + held) if held else ''}: another name, or overwrite: true once the person says to replace it."}, "when": "=exists(p) and abspath(p) != mine and not a.get('overwrite') and not agent_file(d, p)"}, {"do": ["=makedirs(dirname(p))", "=d.saveAs(p)"]}], "else": [{"when": "=d.FileName", "then": [{"do": "=d.save()"}, {"let": {"p": "=d.FileName"}}], "else": [{"let": {"p": "=free_name(where((d.Label or d.Name) + '.FCStd'), a.get('overwrite'))"}}, {"do": "=d.saveAs(p)"}]}]},
     {"do": ["=saved(d)", "=note_agent_file(d, p)", "=note_label_was(d, label_was)"]}
    ],
-   "answer": {"fields": {"document": "=d.Name", "label": "=d.Label", "path": "=p", "bytes": "=filesize(p)", "labelWas": {"when": "=d.Label != label_was", "value": "=label_was"}, "linksLost": {"when": "=lost_links(p)", "value": "=lost_links(p)"}, "visibleSolids": "=visible_solids(d)"}}
+   "answer": {"fields": {"document": "=d.Name", "label": "=d.Label", "path": "=p", "closeWith": "=dict(tool='doc_close', documents=[d.Name])", "bytes": "=filesize(p)", "labelWas": {"when": "=d.Label != label_was", "value": "=label_was"}, "linksLost": {"when": "=lost_links(p)", "value": "=lost_links(p)"}, "visibleSolids": "=visible_solids(d)"}}
   },
   "object_list": {
    "group": "doc",

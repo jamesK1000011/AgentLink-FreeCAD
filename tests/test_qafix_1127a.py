@@ -483,7 +483,8 @@ class UsedSketch(unittest.TestCase):
         self.assertIsNone(got["unusedHasNoMark"])
         chg = {"body": "Body", "volumeChange": -6.25, "volume": 65.75}
         self.assertEqual(got["changed"], chg)
-        self.assertEqual(got["note"], {"sketch": "Base", "usedBy": ["Pad"], "profileOf": ["Pad"], "change": chg})
+        self.assertEqual(got["note"], {"said": "Base is the profile of Pad: this change removed 6.25 mm³ of Body (volume now 65.75 mm³).",  # s1130a QA 5.12
+                                       "sketch": "Base", "usedBy": ["Pad"], "profileOf": ["Pad"], "change": chg})
         self.assertEqual(got["forecast"], {"sketch": "Base", "usedBy": ["Pad"], "profileOf": ["Pad"]})  # not measured: no change key
         self.assertEqual(got["noteFree"]["unusedSketches"], {"body": "Body", "sketches": ["Free"]})
         self.assertEqual(got["noteFree"]["change"], chg)

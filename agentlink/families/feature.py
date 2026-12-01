@@ -247,6 +247,49 @@ def copies_words(label, copies, old, subtractive, most=3):
             f"({_box_words(old.BoundBox)}).")
 
 
+def idle_copies_words(k, n, idle, old, subtractive, most=3):
+    """One sentence for a pattern where some copies changed nothing (s1130a
+    QA 5.6): how many of how many, where they are, and the body before."""
+    shown = "; ".join(_box_words(c.BoundBox) for c in idle[:most])
+    more = f" (and {len(idle) - most} more)" if len(idle) > most else ""
+    where = "outside the body" if subtractive else "inside the body"
+    return (f"{k} of {n} copies changed nothing: they are at {shown}{more}, {where} before it "
+            f"({_box_words(old.BoundBox)}).")
+
+
+def own_solid_words(feat, out, tol=0.01):
+    """s1130a QA 5.6, for a PartDesign primitive: noChange when it changed
+    no volume (its own solid and the body before, measured), or partialCut
+    when a subtractive one removed less than its own solid's volume. {}
+    otherwise, or when not read. Boxes in the body's own frame, as the
+    pattern facts."""
+    try:
+        kind = str(getattr(feat, "TypeId", "")).split("::")[-1]
+        sub = kind.startswith("Subtractive")
+        if kind.replace("Additive", "").replace("Subtractive", "") not in PRIMITIVE_KINDS:
+            return {}
+        if not kind.startswith(("Additive", "Subtractive")):
+            return {}
+        base = getattr(feat, "BaseFeature", None)
+        old = base.Shape if base is not None else None
+        if old is None or old.isNull() or not old.Solids:
+            return {}
+        mine = own_solid(feat)
+        vc = float(out.get("volumeChange"))
+        r = lambda v: f"{round(v, 2) + 0.0:g}"
+        if abs(vc) <= tol:
+            where = "outside the body" if sub else "inside the body"
+            return {"noChange": f"{feat.Label} changed nothing: its own solid is at {_box_words(mine.BoundBox)}, "
+                                f"{where} before it ({_box_words(old.BoundBox)})."}
+        tv = float(mine.Volume)
+        if sub and -vc < tv - max(tol, 1e-6 * tv):
+            return {"partialCut": f"{feat.Label} removed {r(-vc)} of its own solid's {r(tv)} mm³: the solid is at "
+                                  f"{_box_words(mine.BoundBox)}; the body before was at {_box_words(old.BoundBox)}."}
+        return {}
+    except Exception:  # noqa: BLE001 - a reading only
+        return {}
+
+
 PRIMITIVE_KINDS = ("Box", "Cylinder", "Sphere", "Cone", "Ellipsoid", "Torus", "Prism", "Wedge")
 
 
@@ -309,6 +352,10 @@ def pattern_facts(b, f, tol=0.01):
         vols = sorted({round(v, 2) for v in each})
         copies = {"count": len(places), "occurrences": len(places) + 1, "volumeEach": vols, "material": "removed" if subtractive else "added"}
         out = {"copies": copies, "copiesChanging": changed, "pairsSharingVolume": pairs}
+        if 0 < changed < len(places):
+            # s1130a QA 5.6: "copiesChanging 2" of 4 was said only as a key.
+            idle = [shapes[i + 1] for i, v in enumerate(each) if v <= tol]
+            out["copiesIdle"] = idle_copies_words(len(idle), len(places), idle, old, subtractive)
         if changed == 0:
             # s1129b QA fix 1: a pattern that changed nothing said only
             # "copiesChanging 0"; where its copies are, against the body before.
@@ -825,7 +872,7 @@ def tools(session):
                "edge_words": pc.edge_words, "plane_ref": lambda *x: pc.plane_ref(*x), "axis_ref": lambda *x: pc.axis_ref(*x), "support_prop": pc.support_prop,
                "broken": pc.newly_broken,
                # the family's
-               "has_prop": has, "own_keys": own_keys, "set_sides": set_sides, "thread_key": thread_key, "lead": lead, "mirror_facts": mirror_facts, "direction_reversed": pc.direction_reversed, "thread_pick": thread_pick, "hole_spots": hole_spots, "hole_size_facts": hole_size_facts, "pattern_facts": pattern_facts, "holes_cut": pc.holes_cut,
+               "has_prop": has, "own_keys": own_keys, "set_sides": set_sides, "thread_key": thread_key, "lead": lead, "mirror_facts": mirror_facts, "direction_reversed": pc.direction_reversed, "thread_pick": thread_pick, "hole_spots": hole_spots, "hole_size_facts": hole_size_facts, "pattern_facts": pattern_facts, "holes_cut": pc.holes_cut, "name_taken": picks.name_taken,
                "key_values": key_values, "profile_sketch": profile_sketch, "users_of": users_of, "multi_steps": multi_steps, "whole_body": whole_body,
                "pipe_path": lambda b, ref, edges, sk=None: pipe_path(doc(), b, ref, edges, sk), "tube_spec": tube_spec, "path_closed": path_closed, "closed_tube_words": closed_tube_words,
                "tube_profile": lambda *x: tube_profile(s, *x), "pipe_options": pipe_options, "not_given": pc.not_given, "thread_change": thread_change, "fit_word": fit_word}

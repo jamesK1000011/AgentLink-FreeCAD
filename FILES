@@ -120,6 +120,7 @@ agentlink/families/sketch_more.py
 agentlink/families/std_more.py
 agentlink/families/strength.py
 agentlink/families/surface.py
+agentlink/families/sweep.py
 agentlink/families/techdraw.py
 agentlink/families/unattended.py
 agentlink/families/view.py
@@ -263,6 +264,7 @@ docs/records.md
 docs/stats/STATS.md
 docs/stats/addons.json
 docs/stats/card-coverage.md
+docs/stats/card-lint.md
 docs/stats/stats.json
 docs/workflow/README.md
 docs/workflow/addons.md
@@ -274,6 +276,7 @@ docs/workflow/session.md
 package.xml
 pyproject.toml
 scripts/card_coverage.py
+scripts/card_lint.py
 scripts/hardening_status.py
 scripts/next_hint_use.py
 scripts/release.py
@@ -383,12 +386,14 @@ tests/test_cam_more.py
 tests/test_cam_paths_drawn.py
 tests/test_cam_probe.py
 tests/test_card_defaults_1129.py
+tests/test_card_lint_1201.py
 tests/test_cards_1128.py
 tests/test_ccx.py
 tests/test_cells.py
 tests/test_chain.py
 tests/test_charts.py
 tests/test_cmd_run_body_1118.py
+tests/test_compaction_1201.py
 tests/test_connect_1124.py
 tests/test_core_check.py
 tests/test_core_guards.py
@@ -556,6 +561,7 @@ tests/test_owner_services.py
 tests/test_panel_polish.py
 tests/test_panel_tabs.py
 tests/test_param.py
+tests/test_param_sweep_1201.py
 tests/test_part_hardening.py
 tests/test_partial_and_link_binds_1122.py
 tests/test_path_keys.py
@@ -569,6 +575,7 @@ tests/test_primsizes_1129.py
 tests/test_protocol.py
 tests/test_qa1128c_fixes.py
 tests/test_qa_fixes_1126cd.py
+tests/test_qa_s1130a_open_1201.py
 tests/test_qa_sketch_1124.py
 tests/test_qa_sketch_1126.py
 tests/test_qa_workflow_1126.py
@@ -643,4 +650,5 @@ tests/test_window_r8_hub.py
 tests/test_window_r9_echo.py
 tests/test_window_r9_fem.py
 tests/test_window_route.py
+tests/test_word_frames_1201.py
 tests/test_xlink_parts.py
