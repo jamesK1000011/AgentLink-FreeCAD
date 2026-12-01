@@ -1782,7 +1782,11 @@ def revolve_facts(feat):
                     gpt, gdir = a, b - a
                 else:
                     pl = obj.getGlobalPlacement() if hasattr(obj, "getGlobalPlacement") else obj.Placement
-                    gpt, gdir = pl.Base, pl.Rotation.multVec(V(1, 0, 0) if str(getattr(obj, "Role", "")) == "X_Axis" else V(0, 1, 0) if str(getattr(obj, "Role", "")) == "Y_Axis" else V(0, 0, 1))
+                    # An origin axis (App::Line) runs along its own x, turned by
+                    # its Placement (live, 1 Dec: Y_Axis read along its y was
+                    # said to be square to the sketch's y); a datum line along z.
+                    own = V(1, 0, 0) if str(getattr(obj, "TypeId", "")) == "App::Line" else V(0, 0, 1)
+                    gpt, gdir = pl.Base, pl.Rotation.multVec(own)
                 p0 = inv.multVec(gpt)
                 d = inv.Rotation.multVec(gdir)
             if d.Length < 1e-12:
