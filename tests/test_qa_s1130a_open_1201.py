@@ -137,6 +137,15 @@ print(json.dumps([picks.name_taken("MyBlock", new), picks.name_taken(None, new),
         self.assertEqual(got[1:], [{}, {}])
 
 
+class Helpers(unittest.TestCase):
+    def test_the_new_helpers_are_in_each_tools_family(self):
+        # live, 1 Dec: pd_primitive's family is feature_more, not feature.
+        src = lambda n: open(os.path.join(ROOT, "agentlink", "families", n + ".py"), encoding="utf-8").read()
+        self.assertIn('"name_taken": picks.name_taken', src("feature_more"))
+        self.assertIn('"name_taken": picks.name_taken', src("model"))
+        self.assertIn('"made_faces": _made_all', src("model"))
+
+
 class Equals(unittest.TestCase):
     def test_a_list_against_a_number_gets_a_note(self):
         from agentlink import expectkey

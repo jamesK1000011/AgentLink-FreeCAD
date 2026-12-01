@@ -49,7 +49,7 @@ from agentlink.protocol import ToolError  # noqa: E402
 # 25 Nov orientation: + axes, on_words, face_pick_said (sketch readers), axes (sketch_more reader).
 # 27 Nov, facts only: optimalBoundingBox is a read (the exact box), so box_of, stats, body_reading and their users read; + thread_change (a changer).
 # 28 Nov, result records: + face_extent, body_has_solid, con_list (sketch readers); new_result and con_brief are gone.
-PIN = "9d1ebc52320a12d22eb917431c80980898170f1fb11ef9adde6f656741c5ba28"  # 1 Dec: + name_taken (model, feature), made_faces (model): s1130a QA 5.8
+PIN = "d63c3b99079b31da6ce2fea4b33d5a383546bf55d150cb644096c44714072743"  # 1 Dec: + name_taken (model, feature_more), made_faces (model): s1130a QA 5.8
 # Test drive of 20 Nov: holds, element_centre, joint_gap and short_id read; let_go and gap_set change; bom_row reads the material
 # cards (their cache is set on the first read), so it is no reader by the census any more.
 # Bicycle drive of 20 Nov: coupling_teeth, overlap_words, sweep_rest and split_static read; auto_flip changes (it solves).

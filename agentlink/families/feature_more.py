@@ -172,7 +172,7 @@ def tools(session):
                "attach_refs": lambda *x: pc.attach_refs(*x), "world_json": pc.world_json, "placement_json": picks.placement_json,
                # FreeCAD's own
                "V": V, "placement": FreeCAD.Placement, "rotation": FreeCAD.Rotation, "setprop": setattr, "getprop": getattr, "xyz": pc.geo.vec, "vec3": pc.vec3,
-               "num_json": picks.num_json,
+               "num_json": picks.num_json, "name_taken": picks.name_taken,
                # faces, edges, planes and axes by where they are (pd_common)
                "find_edges": lambda *x: pc.find_edges(*x), "find_face": lambda *x: pc.find_face(*x), "ref_shape": pc.ref_shape, "ref_names": pc.ref_names,
                "plane_ref": lambda *x: pc.plane_ref(*x), "axis_ref": lambda *x: pc.axis_ref(*x), "support_prop": pc.support_prop,
