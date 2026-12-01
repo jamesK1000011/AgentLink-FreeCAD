@@ -543,7 +543,7 @@ BEFORE = json.loads(r'''
  },
  "bim_section": {
   "name": "bim_section",
-  "description": "A section plane through objects (every BIM object not in a level when left out): at ([0, 0, 1200]), normal ([0, 0, 1]: a plan cut). It draws nothing itself: td_bim puts it on a page; export { section: z } writes a plan cut as DXF/SVG.",
+  "description": "A section plane through objects (every BIM object not in a level when left out): at ([0, 0, 1200]), normal ([0, 0, 1]: a plan cut). It draws nothing itself: td_arch_view puts it on a page; export { section: z } writes a plan cut as DXF/SVG.",
   "inputSchema": {
    "type": "object",
    "properties": {
@@ -858,8 +858,8 @@ BEFORE = json.loads(r'''
   "reads": {},
   "group": "bim"
  },
- "bim_layers": {
-  "name": "bim_layers",
+ "bim_multi_material": {
+  "name": "bim_multi_material",
   "description": "A layered build-up (multi-material): layers [{ material (name), thickness mm, density kg/m³ }] in order across the wall, put on objects (a wall takes the total as its width). Not written by FreeCAD 1.1's IFC export (the object goes out with no material). Answers layers (its label), total_mm, on, skipped.",
   "inputSchema": {
    "type": "object",
@@ -922,7 +922,7 @@ BEFORE = json.loads(r'''
  },
  "bim_quantities": {
   "name": "bim_quantities",
-  "description": "Take-off of the BIM model by type | material | both: groups { count, volume_m3, mass_kg (null when a density is missing) }, totalMass_kg; detail: true adds rows with areas and perimeter. Densities come from bim_material / bim_layers. Changes nothing.",
+  "description": "Take-off of the BIM model by type | material | both: groups { count, volume_m3, mass_kg (null when a density is missing) }, totalMass_kg; detail: true adds rows with areas and perimeter. Densities come from bim_material / bim_multi_material. Changes nothing.",
   "inputSchema": {
    "type": "object",
    "properties": {

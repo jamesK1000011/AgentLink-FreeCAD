@@ -2,7 +2,7 @@
 # Window round 9, FEM (live 17 Nov, r8fem-1…8): after fea_solve no von Mises
 # map and no scale (the window's FEM mesh views are plain geometry views, so
 # FreeCAD's setNodeColorByScalars was not there and show_result raised);
-# fem_linearize showed the result mesh grey with no map and no line; the FEM
+# fem_linearized_stresses showed the result mesh grey with no map and no line; the FEM
 # mesh and the solid drawn over each other (z-fighting) on every picture.
 # The result's own node values are now drawn on its solid in the scene, as
 # fea_probe and fea_chart draw theirs, with one surface shown. Without
@@ -117,7 +117,7 @@ class LinearizeMap(WithStandIns):
         # r8fem-5: no STRESS XX map, no line, the result mesh grey on the Box.
         doc, box, gmsh, res, res_mesh, pipe = _study("NodeStressXX", (-216.0, 216.0))
         self.svc.marks = lambda owner, points=(), lines=(), colour="", labels=(): self.svc.calls.append(("marks", list(points), [t for _p, t in labels])) or len(points)
-        got = echo.fem_read_map(doc, "fem_linearize", {"result": "CCX_Results", "from": [4000, 500, 0], "to": [4000, 500, 1000]},
+        got = echo.fem_read_map(doc, "fem_linearized_stresses", {"result": "CCX_Results", "from": [4000, 500, 0], "to": [4000, 500, 1000]},
                                 {"result": "CCX_Results", "field": "NodeStressXX"}, None)
         self.assertEqual((got["map"], got["on"]), ("STRESS XX", "CCX_Results_Mesh"))
         self.assertEqual((got["label"], got["unit"], got["range"]), ("STRESS XX", "MPa", [-216.0, 216.0]))
@@ -129,7 +129,7 @@ class LinearizeMap(WithStandIns):
     def test_neither_way_says_why(self):
         doc, box, gmsh, res, res_mesh, pipe = _study("NodeStressXX", (-1.0, 1.0))
         del gmsh.Shape
-        got = echo.fem_read_map(_doc([o for o in doc.Objects if o is not box]), "fem_linearize", {"result": "CCX_Results"},
+        got = echo.fem_read_map(_doc([o for o in doc.Objects if o is not box]), "fem_linearized_stresses", {"result": "CCX_Results"},
                                 {"field": "NodeStressXX"}, None)
         self.assertIsNone(got["map"])
         self.assertEqual(got["why"], "noNodeColours")

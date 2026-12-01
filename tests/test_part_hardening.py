@@ -56,12 +56,12 @@ class PartHardening(unittest.TestCase):
 
     def test_3_slices(self):
         self.ok("part_primitive", {"kind": "tube", "outerRadius": 10, "innerRadius": 6, "height": 20, "at": [300, 0, 0], "name": "H tube"})
-        s = self.ok("part_slices", {"body": "H tube", "count": 1})
+        s = self.ok("part_cross_sections", {"body": "H tube", "count": 1})
         self.assertEqual(s["slices"][0]["wires"], 2)
         # The ring, not the two discs added.
         self.assertAlmostEqual(s["slices"][0]["area"], math.pi * (100 - 36), delta=0.05)
         self.ok("part_primitive", {"kind": "box", "length": 10, "width": 20, "height": 30, "name": "H brick"})
-        s = self.ok("part_slices", {"body": "H brick", "normal": [1, -1, 0], "count": 1})
+        s = self.ok("part_cross_sections", {"body": "H brick", "normal": [1, -1, 0], "count": 1})
         # Along (1, -1, 0) / sqrt 2 the box runs from -20 / sqrt 2 to 10 / sqrt 2.
         self.assertAlmostEqual(s["range"][0], -20 / math.sqrt(2), delta=0.002)
         self.assertAlmostEqual(s["range"][1], 10 / math.sqrt(2), delta=0.002)
@@ -74,18 +74,18 @@ class PartHardening(unittest.TestCase):
         self.ok("part_primitive", {"kind": "cylinder", "radius": 2, "height": 5, "name": "H peg"})
         base = self.obj("H base")
         top = next(i for i, f in enumerate(base.Shape.Faces, 1) if abs(f.CenterOfMass.z - 10) < 1e-6)
-        r = self.ok("part_attach", {"body": "H peg", "to": f"H base.Face{top}", "offset": [3, 4, 0]})
+        r = self.ok("part_edit_attachment", {"body": "H peg", "to": f"H base.Face{top}", "offset": [3, 4, 0]})
         self.assertEqual(r["mode"], "FlatFace")
         self.assertAlmostEqual(r["placement"]["at"][2], 10.0, places=4)
         # A vertex takes Translate (ObjectXY reads the whole object's placement).
-        r = self.ok("part_attach", {"body": "H peg", "to": "H base.Vertex1"})
+        r = self.ok("part_edit_attachment", {"body": "H peg", "to": "H base.Vertex1"})
         self.assertEqual(r["mode"], "Translate")
         v = base.Shape.Vertexes[0].Point
         self.assertAlmostEqual(r["placement"]["at"][0], v.x, places=4)
         self.assertAlmostEqual(r["placement"]["at"][1], v.y, places=4)
-        self.assertIn("FlatFace", self.refused("part_attach", {"body": "H peg", "to": f"H base.Face{top}", "mode": "NoSuchMode"}))
+        self.assertIn("FlatFace", self.refused("part_edit_attachment", {"body": "H peg", "to": f"H base.Face{top}", "mode": "NoSuchMode"}))
         # A whole object by name: its placement (ObjectXY).
-        r = self.ok("part_attach", {"body": "H peg", "to": "H base"})
+        r = self.ok("part_edit_attachment", {"body": "H peg", "to": "H base"})
         self.assertEqual(r["mode"], "ObjectXY")
         self.assertAlmostEqual(r["placement"]["at"][1], 100.0, places=4)
 

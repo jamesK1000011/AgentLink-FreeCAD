@@ -36,9 +36,9 @@ A map of this guide. `guide_read { topic: "model", section: [...] }` reads the s
 - `part_split { mode: "slice", bodies: [one], tools: [a plane or bodies] }` cuts a body into pieces; `explode: true` makes each its own body. `fragments` keeps every overlap region apart (for multi-material prints); `xor` keeps what is in an odd number.
 - `part_compound` groups bodies without fusing them, or `explode`s a multi-solid body.
 - `part_refine` merges faces split by booleans; `fix: true` also repairs tolerances and closes a shell into a solid.
-- `part_attach` makes a primitive, wire or datum follow a face, edge, vertex or whole object (see Attachment below). `part_face` is a face from closed wires, `part_ruled` a surface between two edges, `part_project` puts a wire onto a face.
-- `part_slices` gives a stack of cross-sections: outlines and areas. `part_from_mesh` turns a closed mesh into a solid. Curved areas stay faceted; for a clean model, fit features instead.
-- `part_section` gives the curves where a body meets another body or a plane (face: true fills closed loops). `part_offset2d` grows or shrinks a flat outline in its plane (fill: true makes the band). `part_extract` copies faces, edges or whole shapes out as a body of their own, or builds a wire, face, shell or solid from them. `part_defeature` takes a hole, boss or fillet off a solid by all its faces. `part_fix` reverses, sews, closes into a solid or repairs. `part_datum` makes datum points, lines, planes and coordinate systems, attached so they follow.
+- `part_edit_attachment` makes a primitive, wire or datum follow a face, edge, vertex or whole object (see Attachment below). `part_face` is a face from closed wires, `part_ruled` a surface between two edges, `part_projection_on_surface` puts a wire onto a face.
+- `part_cross_sections` gives a stack of cross-sections: outlines and areas. `part_from_mesh` turns a closed mesh into a solid. Curved areas stay faceted; for a clean model, fit features instead.
+- `part_section` gives the curves where a body meets another body or a plane (face: true fills closed loops). `part_offset2d` grows or shrinks a flat outline in its plane (fill: true makes the band). `part_extract` copies faces, edges or whole shapes out as a body of their own, or builds a wire, face, shell or solid from them. `part_defeaturing` takes a hole, boss or fillet off a solid by all its faces. `part_fix` reverses, sews, closes into a solid or repairs. `part_datum` makes datum points, lines, planes and coordinate systems, attached so they follow.
 
 ## Parametric or plain
 - Stay parametric (their properties can be changed later with `object_set`): `part_primitive` (Box Length / Width / Height; Cylinder Radius, Height, Angle; Cone Radius1 base, Radius2 top; Sphere Radius; Torus Radius1 ring, Radius2 tube; Prism Polygon, Circumradius, Height; Wedge Xmin … Z2max; tube OuterRadius, InnerRadius, Height), `part_wire` (all but bspline), `part_split`, `part_join`, `part_compound`, `compound_filter`, `compound_explode`, `part_ruled`, `part_section` with another body, `part_offset2d` of an open wire or a face, `part_datum`.
@@ -47,8 +47,8 @@ A map of this guide. `guide_read { topic: "model", section: [...] }` reads the s
 - Where things sit: a box has a corner at `at`; a cylinder, cone, prism and tube stand on `at` (base centre) along +z or `direction`; a sphere and torus are centred on it; a `part_wire` plane has a corner at `at`, its other curves their centre. `rotate` turns about `at`.
 
 ## Attachment
-<!-- later: when using part_attach or part_datum { to } -->
-- `part_attach` and `part_datum { to }` take one reference. The modes FreeCAD's attacher has for one reference: a flat face `FlatFace`; an edge `NormalToEdge`, `FrenetNB`, `Concentric` (a circle or arc); a vertex `Translate`; a whole object `ObjectXY`, `ObjectXZ`, `ObjectYZ`. A datum line takes `TwoPointLine` (a straight edge) or `AxisOfCurvature` (a circle or arc); a datum point `Vertex`, `CenterOfCurvature`, `CenterOfMass`.
+<!-- later: when using part_edit_attachment or part_datum { to } -->
+- `part_edit_attachment` and `part_datum { to }` take one reference. The modes FreeCAD's attacher has for one reference: a flat face `FlatFace`; an edge `NormalToEdge`, `FrenetNB`, `Concentric` (a circle or arc); a vertex `Translate`; a whole object `ObjectXY`, `ObjectXZ`, `ObjectYZ`. A datum line takes `TwoPointLine` (a straight edge) or `AxisOfCurvature` (a circle or arc); a datum point `Vertex`, `CenterOfCurvature`, `CenterOfMass`.
 - Modes that need two or three references (`TangentPlane` and a line's `FaceNormal`: a face and a vertex; `ThreePointsPlane`) cannot be reached with one `to`. A line datum on a face therefore needs a `mode` of its own (`AxisOfInertia1` …) or no attachment (`at` and `normal`).
 - An attachment names a face or edge by number. A boolean or fillet on the support renumbers it, and the attached object then follows another element: attach to datums or to primitives that stay parametric.
 
@@ -56,11 +56,11 @@ A map of this guide. `guide_read { topic: "model", section: [...] }` reads the s
 <!-- later: before a boolean of many faces, a loft of many profiles, part_from_mesh, or a fused array of many copies -->
 - These freeze FreeCAD's window while OCC works and cannot run as a background job (jobs are for reads): booleans of many faces, lofts of many profiles and points, `part_from_mesh`, fused arrays of many copies, offsets and shells of free-form bodies.
 - `part_boolean` and `part_loft` are estimated first; past a minute the first call answers with the estimate and runs nothing, and the same call again runs it.
-- `part_from_mesh` makes a face of every triangle: it refuses a mesh over `maxFacets` (60000 by default), and far smaller ones are already slow in every later boolean. Reduce the mesh first (`meshobj_decimate`), do the boolean on the meshes (`meshobj_boolean`), or fit features to the scan instead.
+- `part_from_mesh` makes a face of every triangle: it refuses a mesh over `maxFacets` (60000 by default), and far smaller ones are already slow in every later boolean. Reduce the mesh first (`meshobj_decimating`), do the boolean on the meshes (`meshobj_boolean`), or fit features to the scan instead.
 - `part_transform` arrays: `fuse: false` keeps the copies apart in one body and is far quicker than fusing many.
 
 ## Compounds
-<!-- later: when exploding or filtering a compound, or reading part_slices -->
+<!-- later: when exploding or filtering a compound, or reading part_cross_sections -->
 - `part_compound { explode }` copies each solid out as a plain body. `compound_explode` is FreeCAD's Explode compound: filter objects that follow the compound.
 - `compound_filter` keeps pieces by number from 0 (`items`), by touching a stencil or not (`collision-pass`, `collision-fail`), or by size as a percent of the largest piece (`window-volume`, `window-area`, `window-length`) or distance from a stencil (`window-distance`).
-- `part_slices` measures `at` from the origin along the normal; `range` in its answer is the body's reach along it. Each slice's `area` is the material's: loops inside loops are holes.
+- `part_cross_sections` measures `at` from the origin along the normal; `range` in its answer is the body's reach along it. Each slice's `area` is the material's: loops inside loops are holes.

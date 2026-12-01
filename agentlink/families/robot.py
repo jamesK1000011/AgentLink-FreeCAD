@@ -84,10 +84,10 @@ def tools(session):
             rs = robots()
             if len(rs) == 1:
                 return rs[0]
-            raise bad("robot: which — " + (", ".join(o.Label for o in rs) or "there are none (robot_new)") + ".")
+            raise bad("robot: which — " + (", ".join(o.Label for o in rs) or "there are none (robot_create)") + ".")
         o = picks.find(doc(), ref, "robot")
         if not o.isDerivedFrom("Robot::RobotObject"):
-            raise bad(f"robot: {o.Label} is not a robot ({o.TypeId}) — " + (", ".join(x.Label for x in robots()) or "there are none (robot_new)") + ".")
+            raise bad(f"robot: {o.Label} is not a robot ({o.TypeId}) — " + (", ".join(x.Label for x in robots()) or "there are none (robot_create)") + ".")
         return o
 
     def trajectory(ref):

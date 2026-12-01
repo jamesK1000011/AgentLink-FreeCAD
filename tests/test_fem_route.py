@@ -119,7 +119,7 @@ SCRIPT = textwrap.dedent("""
         S.gmsh_run(t, 1)
         raise SystemExit("a mesher still running at the timeout was not refused")
     except S.ToolError as e:
-        assert "took over 1 s" in e.message and "fea_setup { mesh }" in e.message and t.process.killed, e.message
+        assert "took over 1 s" in e.message and "fea_analysis { mesh }" in e.message and t.process.killed, e.message
     try:
         S.gmsh_run(Mesher(Proc(False, state=0)), 1, "Netgen")
         raise SystemExit("a mesher that never started was not reported")

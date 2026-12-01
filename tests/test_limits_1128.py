@@ -147,7 +147,7 @@ class Served(unittest.TestCase):
 
     def test_a_note_without_a_schema_limit_is_served_as_stored(self):
         d = doc()["entries"]
-        card = cards.serve(self.tool("part_slices", d["part_slices"]))
+        card = cards.serve(self.tool("part_cross_sections", d["part_cross_sections"]))
         self.assertEqual(card["inputNotes"]["count"]["min"], 1)  # depends on at: stays in the note
         self.assertEqual(card["inputNotes"]["count"]["max"], 500)
 
@@ -183,7 +183,7 @@ class Data(unittest.TestCase):
 
     def test_a_limit_that_depends_on_another_input_stays_in_its_note(self):
         d = doc()["entries"]
-        for tool, key in (("part_slices", "count"), ("part_wire", "start"), ("sketch_add", "sides")):
+        for tool, key in (("part_cross_sections", "count"), ("part_wire", "start"), ("sketch_add", "sides")):
             n = d[tool]["card"]["inputNotes"][key]
             self.assertTrue("min" in n or "max" in n, (tool, key))
             self.assertFalse(any(x in d[tool]["inputSchema"]["properties"][key] for x in protocol.LIMIT_KEYS), (tool, key))
@@ -192,14 +192,14 @@ class Data(unittest.TestCase):
         d = doc()["entries"]
         sample = [
             ("meshobj_refine", "rounds", {"minimum": 1, "maximum": 3}, "rounds: 1 … 3"),
-            ("meshobj_smooth", "iterations", {"minimum": 1, "maximum": 200}, "iterations: a whole number, 1 … 200"),
+            ("meshobj_smoothing", "iterations", {"minimum": 1, "maximum": 200}, "iterations: a whole number, 1 … 200"),
             ("points_sample", "count", {"minimum": 3, "maximum": 2000000}, "count: 3 … 2000000 points."),
             ("points_sample", "noise", {"minimum": 0}, "noise: mm of scatter"),
             ("pd_linear_pattern", "count", {"minimum": 1}, "count: a whole number, 1 or more"),
             ("pd_polar_pattern", "angle", {"exclusiveMinimum": 0, "maximum": 360}, "angle: degrees, over 0 up to 360"),
             ("pd_revolution", "angle", {"exclusiveMinimum": 0, "maximum": 360}, "angle: degrees, over 0 up to 360."),
             ("pd_pad", "taper", {"exclusiveMinimum": -90, "exclusiveMaximum": 90}, "taper: degrees, under 90"),
-            ("asm_explode", "factor", {"exclusiveMinimum": 1, "maximum": 10}, "factor: how far out, over 1"),
+            ("asm_create_view", "factor", {"exclusiveMinimum": 1, "maximum": 10}, "factor: how far out, over 1"),
             ("asm_sweep", "steps", {"minimum": 1, "maximum": 72}, "steps: 1 to 72"),
             ("bim_fence", "height", {"exclusiveMinimum": 0}, "height: above 0 mm."),
             ("fea_modes", "count", {"minimum": 1, "maximum": 30}, "count: modes to find, 1 to 30."),

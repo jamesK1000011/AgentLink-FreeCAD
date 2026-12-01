@@ -945,7 +945,7 @@ LIVE_KEY, LIVE_KEY_ELSE = "now", "nowNames"
 # Sketch tools that change a sketch's geometry: a change to a sketch that a
 # feature uses, while its body has an unused sketch, gets the sketchNote.
 SKETCH_GEOMETRY_TOOLS = frozenset(("sketch_add", "sketch_offset", "sketch_external", "sketch_edit", "sketch_copy", "sketch_array",
-                                   "sketch_extend", "sketch_join", "sketch_carbon", "sketch_project", "sketch_to_bspline",
+                                   "sketch_extend", "sketch_join", "sketch_carbon", "sketch_projection", "sketch_to_bspline",
                                    "sketch_bspline", "sketch_mirror"))
 
 # With the tools that change a used sketch through its constraints: their

@@ -901,7 +901,7 @@ class ReviewFixes(unittest.TestCase):
 
         e = entries()
         for name, gone in (("pd_boolean", "refuses a fuse or cut"), ("pd_primitive", "Use a primitive"), ("pd_primitive", "must overlap"),
-                           ("sketch_attach", "Use it when"), ("part_from_mesh", "first use meshobj_decimate")):
+                           ("sketch_attach", "Use it when"), ("part_from_mesh", "first use meshobj_decimating")):
             self.assertNotIn(gone, _cw(e[name]), name)
         steps = json.dumps({n: e[n]["steps"] for n in ("pd_pad", "pd_pocket", "pd_hole", "pd_revolution", "pd_groove")})
         for gone in ("pd_pad (or pd_primitive) first", "or two features", "make the hole by diameter, then feature_edit", "make it one-sided, then feature_edit"):

@@ -10,7 +10,7 @@ import sys
 # The family files whose tools were converted.
 FILES = ("sheet", "std_more")
 # Each converted tool and its group.
-SHEET = ("sheet_new", "sheet_list", "sheet_read", "sheet_set", "sheet_clear", "sheet_format", "sheet_rows", "sheet_import", "sheet_export", "sheet_chart", "sheet_table")
+SHEET = ("sheet_create", "sheet_list", "sheet_read", "sheet_set", "sheet_clear", "sheet_format", "sheet_rows", "sheet_import", "sheet_export", "sheet_chart", "sheet_table")
 STD = ("doc_graph", "object_freeze", "units_convert", "object_align", "link_make", "link_edit", "object_duplicate", "doc_merge", "doc_info", "doc_revert", "doc_save_all", "text_document",
        "object_appearance", "scad_tidy", "robot_tool", "sheet_cells")
 CONVERTED = {**{k: "sheet" for k in SHEET}, **{k: "std_more" for k in STD}}
@@ -18,7 +18,7 @@ CONVERTED = {**{k: "sheet" for k in SHEET}, **{k: "std_more" for k in STD}}
 KEPT = {}
 # What some cases must have answered (not two empty runs alike): fields of an answer, or the whole refusal.
 EXPECT = {
-    ("sheet_new", "a name taken"): {"made": "Sizes 2", "name": "Spreadsheet001", "step": 1, "sheet": "Sizes 2"},
+    ("sheet_create", "a name taken"): {"made": "Sizes 2", "name": "Spreadsheet001", "step": 1, "sheet": "Sizes 2"},
     ("sheet_list", "an alias nothing uses"): {"sheets": [{"sheet": "Sizes", "name": "Spreadsheet", "cells": 5, "range": "A1:D3", "aliases": ["length"]}]},
     ("sheet_read", "a range"): {"sheet": "Sizes", "range": "A1:B1", "cells": [{"cell": "A1", "content": "40", "value": 40, "alias": "length"}, {"cell": "B1", "content": "=A1 / 2", "value": 20.0}]},
     ("sheet_read", "a sheet not there"): ["refused", "not_found", "sheet 'Nope': not here — the sheets: Sizes."],
@@ -66,7 +66,7 @@ EXPECT = {
     ("scad_tidy", "colour coded, one that is not valid"): {"coloured": [{"object": "Block", "is": "invalid", "color": "#ff0000"}]},
     ("scad_tidy", "explode"): {"exploded": [{"from": "Fused", "pieces": ["Block", "Pin"]}]},
     ("scad_tidy", "replace: nothing it uses"): ["refused", "invalid_input", "old: Block does not use Pin (it uses nothing)."],
-    ("robot_tool", "not a robot"): ["refused", "invalid_input", "robot: Block is not a robot (Part::Feature) — robot_new makes one."],
+    ("robot_tool", "not a robot"): ["refused", "invalid_input", "robot: Block is not a robot (Part::Feature) — robot_create makes one."],
     ("sheet_cells", "a range split"): ["refused", "invalid_input", "split C1:D1: one cell of the merged one, \"C1\"."],
 }
 # Refusals written in the data that no case here reaches: none.
@@ -136,7 +136,7 @@ def cases(fc, tmp, old, new):
         return write
 
     BROKEN_SHEET = {"invalid_types": ("Spreadsheet::Sheet",)}
-    T = "sheet_new"
+    T = "sheet_create"
     yield T, "plain", prep(), {}
     yield T, "named", prep(), {"name": "Sizes"}
     yield T, "a name taken", prep(sizes), {"name": "Sizes"}

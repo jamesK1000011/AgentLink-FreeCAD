@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: LGPL-2.1-or-later
-# asm_explode makes FreeCAD's own Exploded View (a Normal move step a part,
+# asm_create_view makes FreeCAD's own Exploded View (a Normal move step a part,
 # applied by it) and moves placements itself only where that cannot be
 # made, leaving nothing half-made behind. In a separate Python with
 # stand-in FreeCAD modules.
@@ -65,7 +65,7 @@ SCRIPT = textwrap.dedent("""
     lid, base = Obj("Lid"), Obj("Base")
     moves = {lid.Name: Vec(0, 0, 10), base.Name: Vec(0, 0, -5)}
 
-    # Not here: placements are left to asm_explode, nothing made.
+    # Not here: placements are left to asm_create_view, nothing made.
     n0 = len(D.objs)
     view, why = AM._exploded_view(asm, [lid, base], moves)
     assert view is None and "not here" in why and len(D.objs) == n0, why

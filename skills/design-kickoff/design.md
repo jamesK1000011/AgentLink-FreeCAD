@@ -400,9 +400,9 @@ Pin one FreeCAD version per project: 1.1 converts old Body origins when it opens
 | Features | `pd_pad`, `pd_pocket`, `pd_revolution`, `pd_polar_pattern`, `pd_hole`, `pd_fillet`, `feature_edit { body, feature, values }` | PartDesign toolbar |
 | Gears, sprockets | `pd_gear { kind: gear | sprocket, teeth, pitch }` (on the body's own XY plane) | PartDesign > Involute gear / Sprocket |
 | Material | `material_set { bodies, id }` or `custom { name, density }` | Material editor |
-| Assembly | `asm_new`, `asm_add`, `asm_ground`, `asm_joint` (ends on LCS by name; `keep: true` for parts already in place; `kind: chain` with teeth); `link_make { file, to }` for a part in another file, then `asm_add` the link | Assembly workbench; Std LinkMake |
-| Motion | `asm_sweep` (static overlaps apart; stops at its time limit and says where to go on), `asm_motion` | Assembly > Create Simulation |
-| Checks | `body_check`, `asm_check`, `measure_mass`, `view_render`, `view_maps` (thickness, deviation, stress), `fea_setup` / `fea_solve`, and the DFM and fit checks of installed add-ons | Check geometry; FEM; interference |
+| Assembly | `asm_create_assembly`, `asm_add`, `asm_toggle_grounded`, `asm_joint` (ends on LCS by name; `keep: true` for parts already in place; `kind: chain` with teeth); `link_make { file, to }` for a part in another file, then `asm_add` the link | Assembly workbench; Std LinkMake |
+| Motion | `asm_sweep` (static overlaps apart; stops at its time limit and says where to go on), `asm_create_simulation` | Assembly > Create Simulation |
+| Checks | `body_check`, `asm_check`, `measure_mass`, `view_render`, `view_maps` (thickness, deviation, stress), `fea_analysis` / `fea_solve`, and the DFM and fit checks of installed add-ons | Check geometry; FEM; interference |
 | Hand-off | `export`, `asm_bom`; add-on tools for slicing, drawings, cut files (their own skills) | Export; TechDraw; Assembly BOM |
 
 ### Known traps

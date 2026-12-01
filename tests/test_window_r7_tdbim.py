@@ -3,7 +3,7 @@
 # on stand-ins (plain Python, no FreeCAD):
 #   - TechDraw: td_hatch makes FreeCAD's own hatch on the view face that
 #     shows the part's face; labels kept off dimension lines and leaders;
-#     td_dimset's texts at each pair's middle; td_dim_repair moves the text
+#     td_dimset's texts at each pair's middle; td_dimension_repair moves the text
 #     with its reference; "1×" before the ⌀; the words carry the values;
 #   - BIM: grid lines, cut outlines and nested pieces drawn over the model
 #     and framed; the tree shown after bim_reorder; the curtain wall's
@@ -142,7 +142,7 @@ class TechDrawPlacing(unittest.TestCase):
         self.assertIn("in the window as FreeCAD's own hatch", _cw(e["td_hatch"]))
         self.assertIn("('textAt', [num(nx, 2), num(ny, 2)])", json.dumps(e["td_dimset"]["steps"]))
         self.assertIn("else mid[0]", json.dumps(e["td_dimset"]["steps"]))
-        repair = json.dumps(e["td_dim_repair"])
+        repair = json.dumps(e["td_dimension_repair"])
         self.assertIn('"a0": "=dim_anchor(d)"', repair)
         self.assertIn("moved_text(a0, a1, (float(d.X), float(d.Y)))", repair)
         self.assertIn("textMoved", repair)
@@ -168,7 +168,7 @@ class Words(unittest.TestCase):
         self.assertEqual(did("td_hatch", {"view": "PlateTop", "faces": ["Face3"]}, {"view": "PlateTop", "faces": ["Face3"]}), "Hatched Face3 of PlateTop")
         self.assertEqual(did("td_dim_align", {}, {"count": 2, "moved": 0}), "Lined up 2 dimensions (0 moved)")
         self.assertEqual(did("td_dim_format", {}, {"texts": ["1× ⌀6.0"]}), "Set the dimension to read 1× ⌀6.0")
-        self.assertEqual(did("td_dim_repair", {}, {"label": "Dimension002", "text": "R3.00"}), "Moved Dimension002 onto new edges: it reads R3.00")
+        self.assertEqual(did("td_dimension_repair", {}, {"label": "Dimension002", "text": "R3.00"}), "Moved Dimension002 onto new edges: it reads R3.00")
         self.assertEqual(did("bim_nest", {"container": "Sheet", "pieces": ["A", "B", "C"]}, {"placed": 3, "of": 3, "sheets": 1}), "Nested 3 of 3 pieces on Sheet")
         self.assertEqual(did("bim_grid", {}, {"xCount": 3, "yCount": 3, "length": 8000}), "Made grid lines, 3 along X and 3 along Y, 8000 mm long")
         self.assertEqual(did("bim_panel_out", {"panels": ["Shelf"]}, {"edges": 6}), "Made the cut outline of Shelf: 6 edges")

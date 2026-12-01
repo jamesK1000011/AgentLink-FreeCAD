@@ -612,9 +612,9 @@ BEFORE = json.loads(r'''
   "reads": {},
   "group": "robot"
  },
- "robot_new": {
-  "name": "robot_new",
-  "description": "A six-axis robot (Robot::RobotObject): model kr16 | kr125 | kr210 | kr500 (KUKA kinematics and picture, where this FreeCAD ships the files) | puma (only a name for the built-in default below: no Puma's kinematics), or kinematics: a CSV of your own (a header line, then six lines of a, alpha, d, theta, rotDir, maxAngle, minAngle, velocity; mm and degrees). Without a file the robot is FreeCAD's built-in default, a KUKA IR 500 — the reply's model says which was used. tool { at, ypr }: the tool's point from the flange (a gripper's tip), which tcp in robot_move and robot_run then means. at, ypr are stored as its Base, but FreeCAD's kinematics do not use it: positions are always in the robot's own frame, origin at its foot. Reply: robot, axes [6 degrees], tcp { at, ypr }, model.",
+ "robot_create": {
+  "name": "robot_create",
+  "description": "A six-axis robot (Robot::RobotObject): model kr16 | kr125 | kr210 | kr500 (KUKA kinematics and picture, where this FreeCAD ships the files) | puma (only a name for the built-in default below: no Puma's kinematics), or kinematics: a CSV of your own (a header line, then six lines of a, alpha, d, theta, rotDir, maxAngle, minAngle, velocity; mm and degrees). Without a file the robot is FreeCAD's built-in default, a KUKA IR 500 — the reply's model says which was used. tool { at, ypr }: the tool's point from the flange (a gripper's tip), which tcp in robot_move and robot_simulate then means. at, ypr are stored as its Base, but FreeCAD's kinematics do not use it: positions are always in the robot's own frame, origin at its foot. Reply: robot, axes [6 degrees], tcp { at, ypr }, model.",
   "inputSchema": {
    "type": "object",
    "properties": {
@@ -677,7 +677,7 @@ BEFORE = json.loads(r'''
  },
  "robot_path": {
   "name": "robot_path",
-  "description": "A trajectory object: waypoints [{ at, ypr, type LIN | PTP | CIRC | WAIT (LIN by default), speed mm/s (1000), cont, name }], two or more, in the robot's frame — or edges [\"Body.Edge3\", …] (or an object for all its edges; one object only) to follow, deviation mm (0.5) from curved ones, useRotation for the edges' own orientation. Reply: trajectory, waypoints, length mm, seconds. robot_run checks a robot can follow it.",
+  "description": "A trajectory object: waypoints [{ at, ypr, type LIN | PTP | CIRC | WAIT (LIN by default), speed mm/s (1000), cont, name }], two or more, in the robot's frame — or edges [\"Body.Edge3\", …] (or an object for all its edges; one object only) to follow, deviation mm (0.5) from curved ones, useRotation for the edges' own orientation. Reply: trajectory, waypoints, length mm, seconds. robot_simulate checks a robot can follow it.",
   "inputSchema": {
    "type": "object",
    "properties": {
@@ -708,9 +708,9 @@ BEFORE = json.loads(r'''
   "reads": {},
   "group": "robot"
  },
- "robot_run": {
-  "name": "robot_run",
-  "description": "Check a trajectory on a robot without moving it for good: samples (100; 2 … 5000) points along it by time, each solved by inverse kinematics from the one before, the tool point (robot_new tool) on the path. Reply: verdict (reaches all | misses n of N), misses [{ t, at, off_mm }] (the first 20), worst_mm, each axis's range of angles used, seconds. A miss is a point out of reach or past an axis limit, or one the solver could not follow to. The robot's axes are put back as they were.",
+ "robot_simulate": {
+  "name": "robot_simulate",
+  "description": "Check a trajectory on a robot without moving it for good: samples (100; 2 … 5000) points along it by time, each solved by inverse kinematics from the one before, the tool point (robot_create tool) on the path. Reply: verdict (reaches all | misses n of N), misses [{ t, at, off_mm }] (the first 20), worst_mm, each axis's range of angles used, seconds. A miss is a point out of reach or past an axis limit, or one the solver could not follow to. The robot's axes are put back as they were.",
   "inputSchema": {
    "type": "object",
    "properties": {

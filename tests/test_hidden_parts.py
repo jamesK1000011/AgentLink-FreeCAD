@@ -171,7 +171,7 @@ class Fea(unittest.TestCase):
         """)
         self.assertIn("solid 2 (at [1.0, 2.0, 3.0]) touches no held face", out["one"])
         self.assertIn("solid 2 (at [1.0, 2.0, 3.0]) and solid 3 (at [0.0, 0.0, 0.0]) touch no held face", out["two"])
-        self.assertIn("fea_setup { solid: n }", out["one"])
+        self.assertIn("fea_analysis { solid: n }", out["one"])
         self.assertTrue(out["tail"].startswith("*ERROR in e_c3d"))
 
     def test_ccx_said_reads_femtools_output(self):

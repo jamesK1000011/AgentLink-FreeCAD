@@ -2,7 +2,7 @@
 <!-- SPDX-License-Identifier: LGPL-2.1-or-later -->
 
 ## The study
-1. `fea_setup { body, material, mesh }`. The material is the body's (material_set) unless given.
+1. `fea_analysis { body, material, mesh }`. The material is the body's (material_set) unless given.
 2. `fea_hold { faces }`: where it is mounted. Ask the person how it is held.
 3. `fea_load { faces, force | pressure }` or `{ gravity }`: what pushes on it, in N or MPa.
 4. `fea_solve`: von Mises peak and where, displacement, safety factor against yield.
@@ -21,7 +21,7 @@
 - Where the study is one body, fixed holds, force / pressure / gravity and linear, it is built as FreeCAD's own FEM analysis, labelled `<body> strength (fea_solve)`: a CalculiX solver object (static, linear), a solid material, a Gmsh mesh object (second order, largest edge = the study's `mesh`), a fixed constraint per hold, and force / pressure / self-weight constraints. FreeCAD's tools then mesh it, check it, write the CalculiX input, run `ccx` and load the results into the analysis (`CCX_Results`). The analysis is made anew at each solve.
 - Anything else (pinned or sliding holds, several parts, refined regions, temperature, spin, nonlinear) is solved by Agent Link's own CalculiX deck. `solvedBy` in the answer says which, and why.
 - Units throughout: mm, N, MPa. A force is its total over the faces.
-- It runs in the foreground with FreeCAD waiting. A few thousand elements take seconds; past 100,000 it is minutes. `timeout` bounds Gmsh and the own deck; CalculiX run by FreeCAD's tools is not bounded, so keep the mesh sensible (`fea_setup` refuses one that makes over about 400,000 elements).
+- It runs in the foreground with FreeCAD waiting. A few thousand elements take seconds; past 100,000 it is minutes. `timeout` bounds Gmsh and the own deck; CalculiX run by FreeCAD's tools is not bounded, so keep the mesh sensible (`fea_analysis` refuses one that makes over about 400,000 elements).
 - Holds and loads are kept as face queries, not face numbers. After the part changes, `fea_solve` matches them again and refuses with the ones that find no face.
 
 ## Faces by query
@@ -36,11 +36,11 @@
 - Library figures are typical. For a part that must not fail, use the supplier's (material_set custom) and keep a safety factor of 2 or more.
 - A linear solve is wrong past yield or for large deflections; the warnings say when.
 - Needs CalculiX (`ccx`) and Gmsh (`gmsh`) installed; without them fea_solve says what to install.
-- CalculiX's own lines come back with a refusal: "nonpositive jacobian" wants a smaller `mesh` (or `fea_refine` at the small feature); "singular" or "zero pivot" a part free to move (more holds); "no material was assigned" a body that is not one closed solid.
+- CalculiX's own lines come back with a refusal: "nonpositive jacobian" wants a smaller `mesh` (or `fea_mesh_region` at the small feature); "singular" or "zero pivot" a part free to move (more holds); "no material was assigned" a body that is not one closed solid.
 
 ## More from a study
 - `fea_buckle` runs a linear buckling analysis with the same holds and loads, giving the factor at which each mode buckles. Keep the lowest at 3 or more: real, imperfect parts buckle sooner.
-- `fea_refine { faces, size }` makes the mesh finer where a peak sits. Solve again and watch the peak settle; if it keeps rising, it is a sharp corner (a singularity), not a real stress.
+- `fea_mesh_region { faces, size }` makes the mesh finer where a peak sits. Solve again and watch the peak settle; if it keeps rising, it is a sharp corner (a singularity), not a real stress.
 - `fea_export` writes VTU (ParaView, FreeCAD's FEM post-processing) and a CSV of every node.
 - `fea_native` builds the study as FreeCAD's own FEM analysis, so the person can open, mesh and run it in the FEM workbench. `fea_native { solver: "elmer", equations: [elasticity, heat, …] }` makes it Elmer's multiphysics instead: equations together (heat, flow with `fluid` air or water, electrostatic, magnetics, nonlinear `deformation`), `temperatures` / `heat` / `potentials` on faces; `write: true` meshes it and writes Elmer's case, `run: true` solves it where ElmerSolver is installed (otherwise the case is ready to run elsewhere).
 
@@ -50,7 +50,7 @@
 `fea_hold` takes kind: fixed (default), slide (held only along the face normal: a roller, a floor, a symmetry plane — cut a symmetric part in half or quarter and slide its cut faces), pin (dofs held), move (a set displacement). `fea_load { spin: { rpm, axis, at } }` loads a rotor by its own mass (a solid disk's centre sees (3+ν)/8·ρω²R²).
 
 ## Several parts
-`fea_parts { bodies, materials, join }` studies parts together instead of `fea_setup`: each keeps its own material, and where they touch they are tied (bonded: glued, welded, press-fit) or in contact (they push but do not pull; `friction` lets them slide). Holds and loads then pick faces of the parts together; the answer gives each part's peak and safety. Contact is nonlinear and slower, and every part needs holds that keep it from flying off before contact closes. Parts that overlap (rather than touch) are refused by the physics: fix them with `asm_check` first.
+`fea_parts { bodies, materials, join }` studies parts together instead of `fea_analysis`: each keeps its own material, and where they touch they are tied (bonded: glued, welded, press-fit) or in contact (they push but do not pull; `friction` lets them slide). Holds and loads then pick faces of the parts together; the answer gives each part's peak and safety. Contact is nonlinear and slower, and every part needs holds that keep it from flying off before contact closes. Parts that overlap (rather than touch) are refused by the physics: fix them with `asm_check` first.
 
 Past yield, `fea_solve { nonlinear: true }` follows the part into yield: large deflections, and each material elastic-plastic from its yield to its tensile strength. The answer adds `nonlinear.plasticStrainMax` (a permanent set where it is above 0). If the solve stops finding equilibrium, the load is past what the part can carry: it would collapse or break. `elasticOnly: true` keeps large deflections but no yielding (thin, springy parts).
 

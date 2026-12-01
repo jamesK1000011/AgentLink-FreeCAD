@@ -21,8 +21,8 @@ DESCRIPTIONS = {
         " (kept with the session, not the file), with solvedFor { document, body } and stale: true and staleWhy when the body or the study changed since. Only the solve of this document's study: one kept from another study or document is refused, named (fea_solve first)."),
     'fea_export': (' (both by default), name.',
         " (both by default), name. Only the solve of this document's study (solvedFor names it; another study's is refused)."),
-    'fea_setup': ('rary figures are typical.',
-        "rary figures are typical. The study is Agent Link's, kept with the document: fea_setup, fea_hold and fea_load add no FEM objects to the tree (fea_native builds it as FreeCAD's own analysis, fea_solve where its FEM route runs)."),
+    'fea_analysis': ('rary figures are typical.',
+        "rary figures are typical. The study is Agent Link's, kept with the document: fea_analysis, fea_hold and fea_load add no FEM objects to the tree (fea_native builds it as FreeCAD's own analysis, fea_solve where its FEM route runs)."),
     'fea_solve': ('s ccx and gmsh installed.',
         's ccx and gmsh installed. When FreeCAD\'s FEM route fails, what it had made is taken out again and the own deck\'s results are the answer and files only (solvedBy says so). In a FreeCAD session where FreeCAD can no longer draw a FEM mesh ("Cannot add static property", a FreeCAD fault left by the first FEM mesh made while a window observer listened) the route fails until FreeCAD is restarted.'),
     'meshobj_segments': (': true makes those meshes',
@@ -31,13 +31,13 @@ DESCRIPTIONS = {
         "t: stepOf) and go with it; as FreeCAD's own command leaves them, the steps are hidden and listed after the MultiTransform, which is the tip and the one shown"),
     'td_balloon': ("ext number), at [dx, dy] from the view's centre",
         "ext number), at [dx, dy] paper mm from the view's centre. Its tip and bubble are kept as FreeCAD keeps them, in the view's own unscaled frame (OriginX/Y, X/Y over the view's scale)"),
-    'td_centermarks': (' only. Drawn by td_export, not in the window',
+    'td_circle_center_lines': (' only. Drawn by td_export, not in the window',
         " only. Drawn by td_export; in the window the same chain lines are drawn as FreeCAD's own cosmetic centre lines on those circles only, and FreeCAD's own crosses of the view (its ArcCenterMarks, which mark every arc's centre, a slot's ends too) are switched off"),
     'td_export': ("notes says what was skipped.",
         "notes says what was skipped; stacked names dimensions whose texts lie on one spot (td_dim_align or object_set X, Y moves one)."),
     'td_hatch': ('Drawn by td_export, not in the window;',
         "Drawn by td_export, and in the window as FreeCAD's own hatch (TechDraw::DrawHatch, its default pattern) on the view's face that shows each (window says which, or why none);"),
-    'td_table': ('an empty sheet is refused.',
+    'td_spreadsheet_view': ('an empty sheet is refused.',
         "an empty sheet is refused. size: the text's height on the paper, mm (3.5): the table's scale is set for it (reply: scale)."),
     'td_weld': ('page), drawn by td_export (the window shows the leader only',
         "page), drawn by td_export, and in the window as FreeCAD's own weld symbol on the leader (TechDraw::DrawWeldSymbol, with FreeCAD's own symbol for fillet, square, v, plug and surfacing; the other kinds show their words only, and window says which"),
@@ -206,7 +206,7 @@ RENAMES = {
     "part_join": {"inputs": {"tool": "cutter"}, "words": [("base and tool:", "base and cutter:"), ("tool:", "cutter:")]},
     "cam_job": {"inputs": {"tool": "toolbit"}, "words": [("tool: {", "toolbit: {")]},
     "cam_op": {"inputs": {"tool": "toolbit"}, "words": [("tool {", "toolbit {"), ("cam_tool_add and tool)", "cam_tool_add and toolbit)")]},
-    "robot_new": {"inputs": {"tool": "endTool"}},
+    "robot_create": {"inputs": {"tool": "endTool"}},
     "robot_tool": {"inputs": {"tool": "endTool"}},
 }
 
@@ -285,7 +285,7 @@ def _flat():
 # (tests/test_flat_lists_1127.py).
 # Flat tools changed again after 27 Nov: their SCHEMAS entry applies to the flat snapshot.
 AFTER_FLAT = ("sketch_add", "sketch_external")
-FLAT_1127 = ("sketch_add", "sketch_constrain", "pd_fillet", "pd_chamfer", "sketch_project", "sketch_external",
+FLAT_1127 = ("sketch_add", "sketch_constrain", "pd_fillet", "pd_chamfer", "sketch_projection", "sketch_external",
              "td_cosmetic", "asm_fits", "cam_property_bag", "sheet_table", "pd_binder")
 
 

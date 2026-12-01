@@ -55,8 +55,8 @@ BEFORE = json.loads(r"""
   "reads": {},
   "group": "techdraw"
  },
- "td_title": {
-  "name": "td_title",
+ "td_fill_template_fields": {
+  "name": "td_fill_template_fields",
   "description": "The title block: fields { name: value } by the template's own field names, which differ by template (no fields: lists them; an unknown name is refused with the list); preset \"mine\" fills from a saved one, with save: true saves the page's as it (not its title, sheet number, scale or date, unless given in fields), delete: true removes it; import / export a presets file (JSON). Ask the person for names and numbers.",
   "inputSchema": {
    "type": "object",
@@ -132,8 +132,8 @@ BEFORE = json.loads(r"""
   "reads": {},
   "group": "techdraw"
  },
- "td_centermarks": {
-  "name": "td_centermarks",
+ "td_circle_center_lines": {
+  "name": "td_circle_center_lines",
   "description": "Centre marks (thin chain crosses) on the holes and round edges of views (all part views when left out): extend mm past each circle (2); on: false takes them off. Whole circles and arcs past a half turn only. Drawn by td_export, not in the window.",
   "inputSchema": {
    "type": "object",
@@ -247,8 +247,8 @@ BEFORE = json.loads(r"""
   "reads": {},
   "group": "techdraw"
  },
- "td_bim": {
-  "name": "td_bim",
+ "td_arch_view": {
+  "name": "td_arch_view",
   "description": "A BIM section plane drawn on a page (a building plan or section): section (from bim_section), scale (0.02 = 1:50), at, render Wireframe | Solid, fill (cut faces hatched), spaces, hidden. Warns when it drew nothing.",
   "inputSchema": {
    "type": "object",
@@ -739,8 +739,8 @@ BEFORE = json.loads(r"""
   "reads": {},
   "group": "techdraw"
  },
- "td_table": {
-  "name": "td_table",
+ "td_spreadsheet_view": {
+  "name": "td_spreadsheet_view",
   "description": "A spreadsheet's cells as a table on the page (a parts list from asm_bom, a revision table): sheet, range (default its used cells), size, at. It follows the sheet; an empty sheet is refused.",
   "inputSchema": {
    "type": "object",
@@ -1026,8 +1026,8 @@ BEFORE = json.loads(r"""
   "reads": {},
   "group": "techdraw"
  },
- "td_dim_repair": {
-  "name": "td_dim_repair",
+ "td_dimension_repair": {
+  "name": "td_dimension_repair",
   "description": "Point a dimension at new references (after the model changed and its numbers moved): refs as td_dim takes them, view to move it to another; the old ones are put back if TechDraw cannot measure the new.",
   "inputSchema": {
    "type": "object",

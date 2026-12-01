@@ -217,10 +217,10 @@ class Edges(unittest.TestCase):
         self.assertIn("list of references", got["edges"]["form"])
 
     def test_the_other_tools_that_take_edges_use_the_same_form(self):
-        for n in ("sketch_project", "sketch_external"):
+        for n in ("sketch_projection", "sketch_external"):
             e = schema(n)["properties"]["edges"]
             self.assertIn("anyOf", e, n)
-        for n in ("pd_fillet", "pd_chamfer", "sketch_project", "sketch_external"):
+        for n in ("pd_fillet", "pd_chamfer", "sketch_projection", "sketch_external"):
             steps = json.dumps(runners.entries()[n]["steps"])
             self.assertIn("edges_form(a.edges)", steps, n)
 

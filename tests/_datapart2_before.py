@@ -197,8 +197,8 @@ BEFORE = json.loads(r'''
   "reads": {},
   "group": "model"
  },
- "part_attach": {
-  "name": "part_attach",
+ "part_edit_attachment": {
+  "name": "part_edit_attachment",
   "description": "Attach a primitive, wire or datum (not a plain modelling result) so it follows its support: to \"Body.Face6\", an edge, a vertex or a whole object; mode, a FreeCAD MapMode, by default FlatFace (flat face) | NormalToEdge (edge) | Translate (vertex) | ObjectXY (object); also Concentric, FrenetNB … (modes needing two references are not reachable). offset [x, y, z] and rotate degrees in the support's frame. Trap: a later boolean on the support renumbers its faces.",
   "inputSchema": {
    "type": "object",
@@ -284,8 +284,8 @@ BEFORE = json.loads(r'''
   "reads": {},
   "group": "model"
  },
- "part_project": {
-  "name": "part_project",
+ "part_projection_on_surface": {
+  "name": "part_projection_on_surface",
   "description": "Project a wire's, sketch's or body's edges onto one face: shape (a name), onto \"Body.Face6\", direction [x, y, z] from the shape towards the face (left out: along the face's normals). Lettering wrapped onto a curved face, an outline traced onto a surface. Reply: edges, length, missed (wires that did not land).",
   "inputSchema": {
    "type": "object",
@@ -314,8 +314,8 @@ BEFORE = json.loads(r'''
   "reads": {},
   "group": "model"
  },
- "part_slices": {
-  "name": "part_slices",
+ "part_cross_sections": {
+  "name": "part_cross_sections",
   "description": "Cross-sections of a body: normal [x, y, z] (default z), count (1–500, evenly through it) or at [distances along the normal from the origin]; each slice's wires, length and material area (inner loops are holes), kept as one compound; range is the body's reach along the normal. Layer outlines, laser-cut stacks.",
   "inputSchema": {
    "type": "object",
@@ -349,7 +349,7 @@ BEFORE = json.loads(r'''
  },
  "part_from_mesh": {
   "name": "part_from_mesh",
-  "description": "A mesh made a solid, every triangle a face: mesh (an object) or file (STL, OBJ …); tolerance sews it, refine (default) merges flat triangles. For a closed, modest mesh: over maxFacets (60000) refused (meshobj_decimate first); thousands of faces already make it and every later boolean slow, the window frozen meanwhile. Of several pieces only the largest becomes the solid (note says so).",
+  "description": "A mesh made a solid, every triangle a face: mesh (an object) or file (STL, OBJ …); tolerance sews it, refine (default) merges flat triangles. For a closed, modest mesh: over maxFacets (60000) refused (meshobj_decimating first); thousands of faces already make it and every later boolean slow, the window frozen meanwhile. Of several pieces only the largest becomes the solid (note says so).",
   "inputSchema": {
    "type": "object",
    "properties": {
@@ -495,8 +495,8 @@ BEFORE = json.loads(r'''
   "reads": {},
   "group": "model"
  },
- "part_defeature": {
-  "name": "part_defeature",
+ "part_defeaturing": {
+  "name": "part_defeaturing",
   "description": "Take features off a solid by their faces (Part defeaturing): faces [\"Face12\", …] numbered from 1 — every face of a hole, boss or fillet together; the faces around grow over the gap. Renumbers faces; refused when OCC cannot close it. For simplifying imported bodies before FEA or CAM.",
   "inputSchema": {
    "type": "object",

@@ -80,8 +80,8 @@ BEFORE = json.loads(r'''
   "reads": {},
   "group": "draft"
  },
- "surface_points": {
-  "name": "surface_points",
+ "surface_approx": {
+  "name": "surface_approx",
   "description": "A plain smooth surface through a grid of points, row by row (rows: [[[x,y,z] …] …], two or more rows of one length): through every point, or with tolerance mm within that of them for a smoother one. thickness and side make it a solid. Reply: grid, fitted, farthestPoint mm (how far the worst point is off it), area.",
   "inputSchema": {
    "type": "object",

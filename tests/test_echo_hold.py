@@ -493,11 +493,11 @@ class OverlayDropsTheDead(unittest.TestCase):
 
 class Names(unittest.TestCase):
     def test_projected_lines_are_outside_geometry(self):
-        self.assertEqual(echo.sub_names("sketch_project", {"ids": [-3, -4]}), ["ExternalEdge1", "ExternalEdge2"])
+        self.assertEqual(echo.sub_names("sketch_projection", {"ids": [-3, -4]}), ["ExternalEdge1", "ExternalEdge2"])
 
     def test_more_results(self):
-        self.assertEqual(echo.out_names("asm_new", {}, {"assembly": "CrankSlider", "parts": ["Base"]}), ["CrankSlider"])
-        self.assertEqual(echo.out_names("meshobj_smooth", {}, {"mesh": "Globe smooth", "facets": 10}), ["Globe smooth"])
+        self.assertEqual(echo.out_names("asm_create_assembly", {}, {"assembly": "CrankSlider", "parts": ["Base"]}), ["CrankSlider"])
+        self.assertEqual(echo.out_names("meshobj_smoothing", {}, {"mesh": "Globe smooth", "facets": 10}), ["Globe smooth"])
         self.assertEqual(echo.out_names("draft_layer", {}, {"layer": "Frames", "objects": ["Frame"]}), ["Frames"])
 
     def test_view_titles(self):

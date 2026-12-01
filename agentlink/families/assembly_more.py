@@ -408,7 +408,7 @@ def write_json(p, value):
 
 
 def collapse(doc, asm, parts):
-    """An exploded assembly put back: each part where asm_explode found it,
+    """An exploded assembly put back: each part where asm_create_view found it,
     the joints it turned off back on, and the record emptied."""
     kept = json.loads(asm.getPropertyByName(EXPLODED))
     for o in parts:
@@ -431,7 +431,7 @@ def bounds(parts):
 
 
 def where_parts_sit(parts):
-    """Each part's placement as asm_explode keeps it to collapse to:
+    """Each part's placement as asm_create_view keeps it to collapse to:
     { name: { base [x, y, z], q (the rotation's quaternion) } }."""
     return {o.Name: {"base": [o.Placement.Base.x, o.Placement.Base.y, o.Placement.Base.z], "q": list(o.Placement.Rotation.Q)} for o in parts}
 
@@ -491,7 +491,7 @@ def keep_exploded(asm, kept):
     """Where the parts sat, kept on the assembly (in the file) as JSON, so
     it collapses after reopening too."""
     if EXPLODED not in asm.PropertiesList:
-        asm.addProperty("App::PropertyString", EXPLODED, "AgentLink", "Where the parts sat before asm_explode, to collapse to (JSON)")
+        asm.addProperty("App::PropertyString", EXPLODED, "AgentLink", "Where the parts sat before asm_create_view, to collapse to (JSON)")
     setattr(asm, EXPLODED, json.dumps(kept))
 
 
@@ -600,7 +600,7 @@ def tools(session):
     made = []
 
     def pose(args):
-        """asm_pose itself, as asm_motion's play calls it."""
+        """asm_pose itself, as asm_create_simulation's play calls it."""
         return next(t for t in made if t.name == "asm_pose").fn(args)
 
     # What the tools' entries (agentlink/data/tools.json, "family": "assembly_more") call by name.

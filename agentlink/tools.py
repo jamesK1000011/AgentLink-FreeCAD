@@ -1821,7 +1821,7 @@ GROUP_OF = {
     "export": "core",
     # Tools that sat in another family's module: listed with their own group,
     # so enabling a group lists only what it says.
-    "surface_loft": "surface", "surface_points": "surface", "surface_thicken": "surface", "surface_fill": "surface",
+    "surface_loft": "surface", "surface_approx": "surface", "surface_thicken": "surface", "surface_fill": "surface",
     "surface_polynomial": "surface", "draft_fix": "draft", "asm_rigid_group": "assembly", "asm_new_part": "assembly",
     "scad_tidy": "openscad", "points_structure": "points", "robot_tool": "robot", "sheet_cells": "sheet", "pd_shaft": "feature",
 }

@@ -50,10 +50,10 @@ A map of this guide. `guide_read { topic: "feature", section: [...] }` reads the
 - `pd_multitransform { features, steps }` chains patterns. Two linear steps make a grid; `scale` steps grow the copies. Its steps stay in the body under it (`feature_list` marks them `stepOf`) and are removed with it.
 
 ## the history and the tip
-<!-- later: when using pd_tip, feature_remove, pd_reorder, pd_move_feature or pd_clone -->
+<!-- later: when using pd_tip, feature_remove, pd_move_feature_in_tree, pd_move_feature or pd_clone -->
 - The tip is the feature the body's shape stops at. New features go in right after it. `pd_tip` reads or sets it; features past the tip are kept but left out of the shape (`afterTip`).
 - `feature_remove` moves the tip back to the feature before the one removed. One that others use (a sketch on its face, a fillet of its edges, a pattern of it) is refused: remove those first, the last made first.
-- `pd_reorder` moves a feature or sketch in the history; a feature may only use what comes before it. `pd_move_feature` takes a feature and its sketch to another body.
+- `pd_move_feature_in_tree` moves a feature or sketch in the history; a feature may only use what comes before it. `pd_move_feature` takes a feature and its sketch to another body.
 - `pd_clone` starts a new body on another object's shape; `pd_shaft` makes a stepped shaft as a plain Part solid (use `part_fillet` on it, or `pd_clone` to bring it into a body).
 
 ## More features

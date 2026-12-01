@@ -74,7 +74,7 @@ class Draft(unittest.TestCase):
         self.assertTrue(err)
         # Through a grid of points: every point on it; then thickened thin.
         rows = [[[x, y, 0.02 * (x - 15) ** 2 - 0.01 * (y - 10) ** 2] for x in range(0, 31, 5)] for y in range(0, 21, 5)]
-        err, g = self.call("surface_points", {"rows": rows, "name": "Fitted"})
+        err, g = self.call("surface_approx", {"rows": rows, "name": "Fitted"})
         print("points:", json.dumps(g))
         self.assertFalse(err, g)
         self.assertLess(g["farthestPoint"], 0.01)
@@ -84,7 +84,7 @@ class Draft(unittest.TestCase):
         self.assertFalse(err, t)
         self.assertTrue(t["solid"])
         self.assertTrue(any("two printed lines" in w for w in t["warnings"]), t)
-        err, r = self.call("surface_points", {"rows": [[[0, 0, 0], [1, 0, 0]], [[0, 1, 0]]]})
+        err, r = self.call("surface_approx", {"rows": [[[0, 0, 0], [1, 0, 0]], [[0, 1, 0]]]})
         self.assertTrue(err)
 
 
@@ -323,10 +323,10 @@ class DraftHardening(unittest.TestCase):
         import Part
 
         add_body(self.session, "Block", Part.makeBox(20, 10, 5))
-        v = self.ok("draft_2d_view", {"object": "Block", "direction": [0, 0, 1]})
+        v = self.ok("draft_shape_2d_view", {"object": "Block", "direction": [0, 0, 1]})
         self.assertAlmostEqual(v["length"], 60, delta=0.01)
         # Cut faces come only from a BIM section plane: on a body the view was silently empty.
-        self.assertIn("section plane", self.refused("draft_2d_view", {"object": "Block", "section": True}))
+        self.assertIn("section plane", self.refused("draft_shape_2d_view", {"object": "Block", "section": True}))
         hz = self.ok("draft_hatch", {"object": "Hex", "pattern": "Diagonal4"})
         self.assertGreater(hz.get("length", 0), 100, hz)
         self.assertIn("Diagonal4", self.refused("draft_hatch", {"object": "Hex", "pattern": "Nope"}))

@@ -9,7 +9,7 @@ import os
 # tool -> (the family file it was in, its group)
 TOOLS = {**{k: ("techdraw", "techdraw") for k in ("td_list", "td_export", "td_cosmetic", "td_view_more", "td_lines")},
          **{k: ("cam_more", "cam_more") for k in ("cam_path", "cam_property_bag", "cam_template_export", "draft_fix", "asm_rigid_group", "asm_new_part")},
-         **{k: ("openscad", "openscad") for k in ("scad_status", "scad_import", "scad_code", "scad_export", "scad_op")}}
+         **{k: ("openscad", "openscad") for k in ("scad_status", "scad_import", "scad_add_element", "scad_export", "scad_op")}}
 # The family files whose tools were converted, and each one's stand-in.
 STANDIN = {"techdraw": "_datatd2_standin", "cam_more": "_datatd2_cam_standin", "openscad": "_datatd2_scad_standin"}
 FILES = tuple(STANDIN)
@@ -67,7 +67,7 @@ EXPECT = {
     ("asm_rigid_group", "on FreeCAD 1.1"): ["refused", "unavailable", "Rigid groups came in FreeCAD 1.2; this is 1.1.3. asm_joint kind fixed between each pair does the same."],
     ("asm_new_part", "named and placed"): {"part": "Bracket", "body": "Bracket body", "inAssembly": "Bracket 2"},
     ("scad_status", "no OpenSCAD"): {"openscad": None, "csgParser": True, "version": None,
-                                     "note": "OpenSCAD is not installed: .csg import (not a file's hull, minkowski or text), CSG export and hull work; .scad files, scad_code and Minkowski need it."},
+                                     "note": "OpenSCAD is not installed: .csg import (not a file's hull, minkowski or text), CSG export and hull work; .scad files, scad_add_element and Minkowski need it."},
     ("scad_status", "it does not answer"): {"version": "unknown (it gave no answer to -v in 20 s)", "csgParser": True},
     ("scad_status", "it will not run"): {"version": "unknown (Exec format error)"},
     ("scad_status", "no parser"): {"csgParser": False, "warning": "The CSG parser (ply) is missing from FreeCAD's Python: CSG import will not run."},
@@ -76,8 +76,8 @@ EXPECT = {
     ("scad_import", "a csg with hull, no OpenSCAD"): ["refused", "unavailable", "hulled.csg uses hull, minkowski, text, which FreeCAD works out through the OpenSCAD program, not found on this computer: the person installs it "
                                                       "(openscad.org) or sets its path in FreeCAD's OpenSCAD preferences. Nothing was read. scad_op { op: \"hull\" } makes a hull of bodies without it."],
     ("scad_import", "no reader in this FreeCAD"): ["refused", "unavailable", "FreeCAD's CSG importer is not loadable here (No module named 'importCSG'): scad_status says whether its parser (ply) is in FreeCAD's Python."],
-    ("scad_code", "code, a name taken, in the window"): {"top": ["Knob 2"], "objects": 3},
-    ("scad_code", "code with two tops, named"): {"top": ["difference", "hull"], "objects": 4},
+    ("scad_add_element", "code, a name taken, in the window"): {"top": ["Knob 2"], "objects": 3},
+    ("scad_add_element", "code with two tops, named"): {"top": ["difference", "hull"], "objects": 4},
     ("scad_export", "one by a word, as scad, with polyhedra"): {"objects": ["Pin"], "path": "<out>/pin.scad", "bytes": 73, "lines": 4,
                                                                 "note": "2 object(s) went out as polyhedra (triangles): OpenSCAD has no equivalent for those features."},
     ("scad_export", "the one body"): {"objects": ["Block"], "path": "<out>/Block.csg", "note": None},
@@ -486,21 +486,21 @@ def openscad(fc, tmp, C):
     C("scad_import", "the reader stops", {"path": at("plain.csg")}, one, csg="raises")
     C("scad_import", "the reader stops without a word", {"path": at("plain.csg")}, one, csg="silent")
     C("scad_import", "nothing comes in", {"path": at("plain.csg")}, one, csg="nothing")
-    # ---- scad_code
+    # ---- scad_add_element
     CODE = {"code": "difference() { cube(10); sphere(6); }"}
-    C("scad_code", "code, named", {**CODE, "name": "Knob"}, one, **HAVE)
-    C("scad_code", "code, a name taken, in the window", {**CODE, "name": "Knob"}, lambda s: (taken(s), window(s)), views=True, **HAVE)
-    C("scad_code", "code with two tops, named", {**CODE, "name": "Knob"}, one, csg="two", **HAVE)
-    C("scad_code", "code, plain", dict(CODE), one, **HAVE)
-    C("scad_code", "no code", {}, one, **HAVE)
-    C("scad_code", "code of spaces", {"code": " \n"}, one, **HAVE)
-    C("scad_code", "no OpenSCAD", dict(CODE), one)
-    C("scad_code", "OpenSCAD refuses it", dict(CODE), one, code="raises", **HAVE)
-    C("scad_code", "OpenSCAD makes nothing", dict(CODE), one, code="nothing", **HAVE)
-    C("scad_code", "OpenSCAD's file is not there", dict(CODE), one, code="gone", **HAVE)
-    C("scad_code", "the reader stops", dict(CODE), one, csg="raises", **HAVE)
-    C("scad_code", "no geometry", dict(CODE), one, csg="nothing", **HAVE)
-    C("scad_code", "crash: no OpenSCAD workbench", dict(CODE), one, missing=("OpenSCADUtils",), **HAVE)
+    C("scad_add_element", "code, named", {**CODE, "name": "Knob"}, one, **HAVE)
+    C("scad_add_element", "code, a name taken, in the window", {**CODE, "name": "Knob"}, lambda s: (taken(s), window(s)), views=True, **HAVE)
+    C("scad_add_element", "code with two tops, named", {**CODE, "name": "Knob"}, one, csg="two", **HAVE)
+    C("scad_add_element", "code, plain", dict(CODE), one, **HAVE)
+    C("scad_add_element", "no code", {}, one, **HAVE)
+    C("scad_add_element", "code of spaces", {"code": " \n"}, one, **HAVE)
+    C("scad_add_element", "no OpenSCAD", dict(CODE), one)
+    C("scad_add_element", "OpenSCAD refuses it", dict(CODE), one, code="raises", **HAVE)
+    C("scad_add_element", "OpenSCAD makes nothing", dict(CODE), one, code="nothing", **HAVE)
+    C("scad_add_element", "OpenSCAD's file is not there", dict(CODE), one, code="gone", **HAVE)
+    C("scad_add_element", "the reader stops", dict(CODE), one, csg="raises", **HAVE)
+    C("scad_add_element", "no geometry", dict(CODE), one, csg="nothing", **HAVE)
+    C("scad_add_element", "crash: no OpenSCAD workbench", dict(CODE), one, missing=("OpenSCADUtils",), **HAVE)
     # ---- scad_export
     C("scad_export", "the one body", {}, bodies)
     C("scad_export", "two by name, to a path", {"objects": ["Block", "Pin"], "path": at(os.path.join("out", "pair"))}, bodies)

@@ -433,8 +433,8 @@ BEFORE = json.loads(r"""
   "reads": {},
   "group": "cam"
  },
- "cam_sim": {
-  "name": "cam_sim",
+ "cam_simulator": {
+  "name": "cam_simulator",
   "description": "Simulate the job's active operations on the stock (Agent Link's own 3-axis height map from above, not FreeCAD's simulator): rapids through stock (crashes), cuts into the part (gouges) or under the stock, and what is left over the part. Answers verdict fix | clear, findings, ops, part { gouge, left }, picture (a PNG from above: blue gouged, green right, red left over). resolution mm per cell (a sixth of the smallest tool, about 250000 cells at most by default; finer costs time by its square). Undercuts cannot be seen. Before cam_post.",
   "inputSchema": {
    "type": "object",

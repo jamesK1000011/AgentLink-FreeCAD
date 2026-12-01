@@ -639,8 +639,8 @@ BEFORE = json.loads(r'''
   "reads": {},
   "group": "sketch"
  },
- "sketch_project": {
-  "name": "sketch_project",
+ "sketch_projection": {
+  "name": "sketch_projection",
   "description": "Bring edges of a binder, datum or another sketch of the same body into this sketch as external geometry: from, edges [\"Edge3\" | { near, kind }] (default all), defining: true makes them part of the profile (FreeCAD 1.1 on). Answers ids (-3 down, in order) for sketch_constrain. The body's own solid: sketch_external.",
   "inputSchema": {
    "type": "object",

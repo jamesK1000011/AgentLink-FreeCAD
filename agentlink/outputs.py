@@ -39,7 +39,7 @@ NEVER = {"install", "settings", "crash", "checkpoints", "autosave"}
 DEFAULTS = {"ShotKeep": 50, "ShotDays": 3.0, "RunDays": 14.0, "FCBakDays": 7.0, "Auto": True}
 DAY = 86400.0
 
-SHOT_TOOLS = {"gui_input", "window_snapshot", "view_snapshot", "view_render", "view_maps", "cam_sim"}
+SHOT_TOOLS = {"gui_input", "window_snapshot", "view_snapshot", "view_render", "view_maps", "cam_simulator"}
 RUN_PREFIXES = ("fea_", "elmer_", "buckle_", "shell_", "slice", "job_", "cam_", "orca_")
 RUN_TOOL_PREFIXES = ("fea_", "elmer_", "buckle", "shell_", "slice", "orca_", "cam_")
 

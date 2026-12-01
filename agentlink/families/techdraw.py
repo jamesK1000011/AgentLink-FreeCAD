@@ -1366,7 +1366,7 @@ def free_spot(busy, paper, want, w, h, dx=0.0, dy=0.0, side_of=None, away=None, 
 
 
 def moved_text(old_anchor, new_anchor, text):
-    """Where a dimension's text goes when its reference moves (td_dim_repair:
+    """Where a dimension's text goes when its reference moves (td_dimension_repair:
     the R3 text stayed at the slot's right end while its leader came from
     the left end, across the slot, td 070): the same offset from the new
     anchor, turned to the outside along each axis the anchor moved across

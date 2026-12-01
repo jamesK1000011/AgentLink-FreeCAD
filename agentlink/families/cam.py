@@ -662,7 +662,7 @@ def tools(session):
             stack.append(y)
         return stack
 
-    # ---- the simulation (cam_sim) ----
+    # ---- the simulation (cam_simulator) ----
 
     def sim_tool(op, job):
         """An operation with its cutter for the height map: (op, diameter mm,

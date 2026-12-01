@@ -47,7 +47,7 @@ class TechDrawGaps(Base):
         w2 = self.dim(v, [0, 40, 8], [60, 40, 8])
         a = self.ok("td_dim_align", {"dims": [w["dimension"], w2["dimension"]], "direction": "horizontal"})
         self.assertEqual(a["dims"][0]["at"][1], a["dims"][1]["at"][1])
-        r = self.ok("td_dim_repair", {"dimension": h["dimension"], "refs": [{"point": [0, 0, 8]}, {"point": [0, 40, 8]}]})
+        r = self.ok("td_dimension_repair", {"dimension": h["dimension"], "refs": [{"point": [0, 0, 8]}, {"point": [0, 40, 8]}]})
         self.assertAlmostEqual(r["measured"], 40, delta=0.05)
 
     def test_2_views(self):

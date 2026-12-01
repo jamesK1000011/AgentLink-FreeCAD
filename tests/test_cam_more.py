@@ -125,7 +125,7 @@ class DraftAsmMore(unittest.TestCase):
         add_body(self.session, "R a", Part.makeBox(10, 10, 10))
         add_body(self.session, "R b", Part.makeBox(10, 10, 10).translated(__import__("FreeCAD").Vector(20, 0, 0)))
         add_body(self.session, "R c", Part.makeBox(10, 10, 10).translated(__import__("FreeCAD").Vector(40, 0, 0)))
-        self.ok("asm_new", {"parts": ["R a", "R b", "R c"]})
+        self.ok("asm_create_assembly", {"parts": ["R a", "R b", "R c"]})
         n = self.ok("asm_new_part", {"name": "R new"})
         self.assertEqual(n["part"], "R new")
         err, out = self.call("asm_rigid_group", {"parts": ["R b", "R c"]})

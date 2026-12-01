@@ -27,7 +27,7 @@ class FemMore(unittest.TestCase):
         FreeCAD.newDocument("FemMore")
         cls.session.switch(FreeCAD.ActiveDocument)
         add_body(cls.session, "Bar", Part.makeBox(100, 20, 10))
-        for name, args in (("fea_setup", {"body": "Bar", "material": "pla", "mesh": 5}), ("fea_hold", {"faces": {"normal": [-1, 0, 0]}}),
+        for name, args in (("fea_analysis", {"body": "Bar", "material": "pla", "mesh": 5}), ("fea_hold", {"faces": {"normal": [-1, 0, 0]}}),
                            ("fea_load", {"faces": {"normal": [1, 0, 0]}, "force": [0, 0, -100]}), ("fea_native", {"solver": "elmer", "equations": ["elasticity"], "name": "Bar study"})):
             err, out = cls.call(name, args)
             assert not err, (name, out)
@@ -93,7 +93,7 @@ class FemMore(unittest.TestCase):
         res.Mesh = mo
         res.NodeNumbers = ids
         res.vonMises = vm
-        out = self.call("fem_linearize", {"result": "FakeResult", "from": [0, 0, 0], "to": [0, 0, 10], "points": 11})
+        out = self.call("fem_linearized_stresses", {"result": "FakeResult", "from": [0, 0, 0], "to": [0, 0, 10], "points": 11})
         self.assertFalse(out[0], out[1])
         r = out[1]
         self.assertAlmostEqual(r["membrane"], 30.0, delta=0.01)

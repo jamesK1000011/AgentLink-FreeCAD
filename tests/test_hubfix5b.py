@@ -213,7 +213,7 @@ print(json.dumps([ok, bad, off, none, first.References, first.Mode, Eng.made[1].
 
     def test_part_attach_detaches_before_the_support_is_set(self):
         with open(os.path.join(HERE, "agentlink", "data", "tools.json"), encoding="utf-8") as f:
-            steps = json.load(f)["entries"]["part_attach"]["steps"]
+            steps = json.load(f)["entries"]["part_edit_attachment"]["steps"]
         said = [json.dumps(x, ensure_ascii=False) for x in steps]
         i = next(n for n, x in enumerate(said) if "attach_check(o, tgt, sub, mode)" in x)
         j = next(n for n, x in enumerate(said) if '"o.MapMode": "Deactivated"' in x)

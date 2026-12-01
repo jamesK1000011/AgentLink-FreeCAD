@@ -398,7 +398,7 @@ BEFORE = json.loads(r"""
  },
  "asm_new_part": {
   "name": "asm_new_part",
-  "description": "A new empty part to build in place (Assembly's New Part): an App::Part holding an empty PartDesign body, put in the assembly through an App::Link; name; at [x, y, z], axis and angle degrees place the link. Reply: part, body (sketch_new { body } and pd_pad build in it), inAssembly (the link's label). asm_check checks it where the link stands; asm_joint and asm_ground take bodies put in with asm_new or asm_add, not this link — to joint a part, build the body first and asm_add it.",
+  "description": "A new empty part to build in place (Assembly's New Part): an App::Part holding an empty PartDesign body, put in the assembly through an App::Link; name; at [x, y, z], axis and angle degrees place the link. Reply: part, body (sketch_new { body } and pd_pad build in it), inAssembly (the link's label). asm_check checks it where the link stands; asm_joint and asm_toggle_grounded take bodies put in with asm_create_assembly or asm_add, not this link — to joint a part, build the body first and asm_add it.",
   "inputSchema": {
    "type": "object",
    "properties": {
@@ -433,7 +433,7 @@ BEFORE = json.loads(r"""
  },
  "scad_status": {
   "name": "scad_status",
-  "description": "Whether the OpenSCAD program is on this computer (openscad: its path or null; version), and whether FreeCAD's CSG parser (ply) loads. Without OpenSCAD: .csg import (not a file's own hull, minkowski or text), CSG export and scad_op's hull work; .scad files, scad_code and minkowski do not. Changes nothing.",
+  "description": "Whether the OpenSCAD program is on this computer (openscad: its path or null; version), and whether FreeCAD's CSG parser (ply) loads. Without OpenSCAD: .csg import (not a file's own hull, minkowski or text), CSG export and scad_op's hull work; .scad files, scad_add_element and minkowski do not. Changes nothing.",
   "inputSchema": {
    "type": "object",
    "properties": {},
@@ -463,8 +463,8 @@ BEFORE = json.loads(r"""
   "reads": {},
   "group": "openscad"
  },
- "scad_code": {
-  "name": "scad_code",
+ "scad_add_element": {
+  "name": "scad_add_element",
   "description": "Run OpenSCAD code into the document: code (e.g. \"difference() { cube(20, center=true); sphere(13); }\") goes through the OpenSCAD program to CSG and comes in as scad_import does. Needs OpenSCAD installed (scad_status); a syntax error is refused with OpenSCAD's message. name: the label of the result when there is one top object. Reply: top, objects, made.",
   "inputSchema": {
    "type": "object",

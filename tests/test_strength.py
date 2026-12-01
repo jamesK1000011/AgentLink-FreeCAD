@@ -95,7 +95,7 @@ class Strength(unittest.TestCase):
         err, r = self.call("fea_solve")
         self.assertTrue(err)
         self.assertEqual(r["error"]["code"], "invalid_state")
-        err, r = self.call("fea_setup", {"body": "Beam", "mesh": 2.5})
+        err, r = self.call("fea_analysis", {"body": "Beam", "mesh": 2.5})
         self.assertFalse(err, r)
         self.assertEqual(r["material"]["id"], "pla")
         err, r = self.call("fea_solve")
@@ -157,7 +157,7 @@ class Strength(unittest.TestCase):
     def test_3_modes_and_heat(self):
         if not (shutil.which("ccx") and shutil.which("gmsh")):
             self.skipTest("ccx and gmsh are not on PATH")
-        self.call("fea_setup", {"body": "Beam", "mesh": 2.5, "reset": True})
+        self.call("fea_analysis", {"body": "Beam", "mesh": 2.5, "reset": True})
         self.call("fea_hold", {"faces": {"normal": [-1, 0, 0], "x": 0}})
         err, m = self.call("fea_modes", {"count": 4})
         print("\nmodes:", json.dumps(m))
@@ -196,7 +196,7 @@ class Strength(unittest.TestCase):
         # self weight goes to FreeCAD's constraint by its 1.1 properties (GravityAcceleration,
         # GravityDirection), so 2 g sideways sags twice 1 g down on a square bar; a probe's
         # "leaves the part" warning goes by the study's mesh size.
-        self.call("fea_setup", {"body": "Beam", "mesh": 5, "reset": True})
+        self.call("fea_analysis", {"body": "Beam", "mesh": 5, "reset": True})
         self.call("fea_hold", {"faces": {"normal": [-1, 0, 0], "x": 0}})
         for bad in ({"faces": {"near": [100, 5, 5]}, "force": [0, 0, 0]}, {"gravity": [0, 0, 0]}, {"gravity": 0}):
             err, r = self.call("fea_load", bad)

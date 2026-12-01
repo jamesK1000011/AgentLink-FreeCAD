@@ -7,9 +7,9 @@
 #   - the Mesh Info box hidden, never deleted; a see-through cover's edges
 #     put out (a sphere's seam edge across the unwrapped cap).
 #   - a batch's own words at its end, its row, the rings put out; job_start,
-#     pref_import, td_centermarks and report_read in plain words.
+#     pref_import, td_circle_center_lines and report_read in plain words.
 #   - the caption top left on a TechDraw page (the title block is bottom
-#     right); td_table's text the asked size on the paper.
+#     right); td_spreadsheet_view's text the asked size on the paper.
 import json
 import os
 import sys
@@ -198,7 +198,7 @@ class PlainWords(unittest.TestCase):
 
     def test_td_centermarks_grammar(self):
         body = {"views": [{"view": "Plate", "circles": 2}], "extend": 2}
-        self.assertEqual(self.change("td_centermarks", {}, body), "Drew centre marks on the drawing's holes: 2 circles on 1 view")
+        self.assertEqual(self.change("td_circle_center_lines", {}, body), "Drew centre marks on the drawing's holes: 2 circles on 1 view")
         self.assertEqual(activity.key_value({"views": ["A"]}), "1 view")
         self.assertEqual(activity.key_value({"views": ["A", "B"]}), "2 views")
         self.assertEqual(activity.key_value({"axes": ["A"]}), "1 axis")
@@ -225,7 +225,7 @@ class PageCaption(unittest.TestCase):
 
 class TableFit(unittest.TestCase):
     def test_wired(self):
-        t = json.loads(src("agentlink", "data", "tools.json"))["entries"]["td_table"]
+        t = json.loads(src("agentlink", "data", "tools.json"))["entries"]["td_spreadsheet_view"]
         steps = json.dumps(t["steps"])
         self.assertLess(steps.index("table_fit("), steps.index("page.addView(t)"))
         self.assertLess(steps.index("ss.recompute()"), steps.index("TechDraw::DrawViewSpreadsheet"))

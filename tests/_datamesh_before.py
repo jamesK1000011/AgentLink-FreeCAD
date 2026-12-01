@@ -134,8 +134,8 @@ BEFORE = json.loads(r"""
   "reads": {},
   "group": "mesh"
  },
- "meshobj_decimate": {
-  "name": "meshobj_decimate",
+ "meshobj_decimating": {
+  "name": "meshobj_decimating",
   "description": "Fewer triangles: reduction (share to remove, 0.5) or facets (how many to keep); tolerance (0.1) caps the error one collapse may add, so it can stop short of the count (the reply's note says so: raise tolerance). Reply: reduced \"n → m triangles\", the mesh's reading, before.",
   "inputSchema": {
    "type": "object",
@@ -197,8 +197,8 @@ BEFORE = json.loads(r"""
   "reads": {},
   "group": "mesh"
  },
- "meshobj_smooth": {
-  "name": "meshobj_smooth",
+ "meshobj_smoothing": {
+  "name": "meshobj_smoothing",
   "description": "Smooth a mesh: method taubin (default; shrinks far less than laplace, but a coarse mesh still loses volume; lambda 0.6307, mu 0.0424) | laplace (lambda; shrinks), iterations (3). Reply: volumeChange mm³ on a closed mesh, warning past 2%.",
   "inputSchema": {
    "type": "object",
@@ -513,8 +513,8 @@ BEFORE = json.loads(r"""
   "reads": {},
   "group": "mesh"
  },
- "meshobj_primitive": {
-  "name": "meshobj_primitive",
+ "meshobj_build_regular_solid": {
+  "name": "meshobj_build_regular_solid",
   "description": "A mesh primitive (the Mesh workbench's regular solids): kind box (size [x,y,z], a corner at at) | sphere (radius, centred) | cylinder | cone (radius at the base, radius2 at the top, height; base centre at at, up +z) | torus (radius, radius2 the tube; centred, axis z); segments round (48). Reply: mesh, facets, solid, volume, box.",
   "inputSchema": {
    "type": "object",

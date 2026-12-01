@@ -235,8 +235,8 @@ BEFORE = json.loads(r'''
   "reads": {},
   "group": "fem_more"
  },
- "fem_linearize": {
-  "name": "fem_linearize",
+ "fem_linearized_stresses": {
+  "name": "fem_linearized_stresses",
   "description": "Stress linearization through a wall from a FEM result (a CalculiX result object, CCX_Results after fea_solve, or a post pipeline): from and to [x,y,z] mm on the wall's two faces, points (41), field (von Mises by default; NodeStressXX …) → membrane, bending, membrane + bending, peak (MPa). A line that leaves the part is refused.",
   "inputSchema": {
    "type": "object",
@@ -326,7 +326,7 @@ BEFORE = json.loads(r'''
  },
  "fea_parts": {
   "name": "fea_parts",
-  "description": "A strength study of several parts together (instead of fea_setup): bodies [labels, one solid each], materials { label: id } (else each body's own), join tie (bonded where they touch: glued, welded, press-fit) | contact (they push but do not pull; friction 0.2 lets them slide) | none, tolerance mm for touching (0.05), mesh mm. Makes a hidden compound, the study's body; answers touching (pairs and area) and warns of overlaps. Then fea_hold / fea_load on the parts' faces and fea_solve: each part's peak stress and safety.",
+  "description": "A strength study of several parts together (instead of fea_analysis): bodies [labels, one solid each], materials { label: id } (else each body's own), join tie (bonded where they touch: glued, welded, press-fit) | contact (they push but do not pull; friction 0.2 lets them slide) | none, tolerance mm for touching (0.05), mesh mm. Makes a hidden compound, the study's body; answers touching (pairs and area) and warns of overlaps. Then fea_hold / fea_load on the parts' faces and fea_solve: each part's peak stress and safety.",
   "inputSchema": {
    "type": "object",
    "properties": {
@@ -369,8 +369,8 @@ BEFORE = json.loads(r'''
   "reads": {},
   "group": "strength"
  },
- "fea_setup": {
-  "name": "fea_setup",
+ "fea_analysis": {
+  "name": "fea_analysis",
   "description": "Start (or change) a strength study of one body: body; solid: n studies one solid of a multi-solid body alone (a hidden helper, read again from the body at each solve; its faces are numbered on their own); material (the body's by default; it needs a Young's modulus), mesh (largest element edge, mm; by default a third of the least size; one that makes over about 400,000 elements is refused). The same body's holds and loads are kept (said as kept; unmatched lists those that fit no face now); reset: true drops them (said as dropped). Answers study, material and next. A rigid hold makes stress no real mount does; a coarse mesh under-reads peaks; library figures are typical.",
   "inputSchema": {
    "type": "object",
@@ -596,8 +596,8 @@ BEFORE = json.loads(r'''
   "reads": {},
   "group": "strength"
  },
- "fea_refine": {
-  "name": "fea_refine",
+ "fea_mesh_region": {
+  "name": "fea_mesh_region",
   "description": "A finer mesh near faces (a fillet, a hole's edge, where the peak sits): faces (a query as fea_hold takes), size mm (under the study's mesh); clear: true drops every region. Kept in the study; the next solve uses it (by Agent Link's own deck).",
   "inputSchema": {
    "type": "object",

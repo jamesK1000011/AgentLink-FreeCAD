@@ -9,9 +9,9 @@ FILES = ("techdraw",)
 
 # tool -> its group
 CONVERTED = {k: "techdraw" for k in (
-    "td_page", "td_title", "td_view", "td_centermarks", "td_hatch", "td_weld", "td_bim", "td_projection", "td_section", "td_detail", "td_geometry",
-    "td_dim", "td_dimset", "td_tolerance", "td_gdt", "td_datum", "td_note", "td_balloon", "td_table", "td_section_position", "td_leader", "td_finish",
-    "td_area", "td_dim_format", "td_dim_special", "td_dim_align", "td_dim_repair")}
+    "td_page", "td_fill_template_fields", "td_view", "td_circle_center_lines", "td_hatch", "td_weld", "td_arch_view", "td_projection", "td_section", "td_detail", "td_geometry",
+    "td_dim", "td_dimset", "td_tolerance", "td_gdt", "td_datum", "td_note", "td_balloon", "td_spreadsheet_view", "td_section_position", "td_leader", "td_finish",
+    "td_area", "td_dim_format", "td_dim_special", "td_dim_align", "td_dimension_repair")}
 
 # tool -> why it is still code: none now (the five left here were converted after; tests/test_datatd2_data.py is their proof)
 KEPT = {}
@@ -27,23 +27,23 @@ EXPECT = {
     ("td_page", "new"): {"page": "Drawing", "paper": [297.0, 210.0], "template": "A4_Landscape_ISO5457_minimal.svg", "cleared": ["AUTHOR_NAME", "DRAWING_TITLE", "FC-DATE"]},
     ("td_view", "front"): {"view": "View 2", "scale": 1.0, "edges": 5, "vertices": 4},
     ("td_projection", "three"): {"projection": "Third angle"},
-    ("td_centermarks", "all views"): {"views": [{"view": "Front", "circles": 1}], "extend": 2.0},
+    ("td_circle_center_lines", "all views"): {"views": [{"view": "Front", "circles": 1}], "extend": 2.0},
     ("td_hatch", "a face"): {"view": "Front", "faces": ["Face1"], "note": "Drawn by td_export."},
-    ("td_title", "set"): {"page": "Drawing"},
+    ("td_fill_template_fields", "set"): {"page": "Drawing"},
     ("td_dim", "an edge's length"): {"type": "Distance", "refs": ["Edge0"], "measured": 40.0, "text": "40.00"},
     ("td_dim", "a diameter"): {"type": "Diameter", "measured": 10.0},
     ("td_dimset", "a chain"): {"style": "chain", "overall": 80.0},
     ("td_section", "along x"): {"symbol": "A", "base": "Front"},
     ("td_geometry", "edges"): {"view": "Front", "scale": 1.0},
     ("td_note", "two lines"): {"note": "Note", "lines": 2, "at": [40.0, 40.0]},
-    ("td_table", "the filled cells"): {"sheet": "Parts", "range": "A1:B2"},
+    ("td_spreadsheet_view", "the filled cells"): {"sheet": "Parts", "range": "A1:B2"},
     ("td_area", "a face"): {"face": "Box.Face1", "area": 800.0, "unit": "mm2", "text": "A = 800.0 mm²"},
     ("td_dim_format", "decimals and a prefix"): {"dims": [{"dimension": "Bore", "format": "⌀%.3f", "reads": "⌀10.000"}]},
     ("td_leader", "with text"): {"leader": "Leader", "on": "Edge1", "note": "Note"},
     ("td_dim_special", "the whole width"): {"kind": "extent_h", "type": "DistanceX", "measured": 40.0},
     ("td_dim_special", "a chamfer"): {"kind": "chamfer_h", "text": "40.00 x27°"},
     ("td_dim_align", "horizontal"): {"dims": [{"dimension": "Length", "at": [5.0, -20.0]}, {"dimension": "Bore", "at": [30.0, -20.0]}, {"dimension": "Third", "at": [60.0, -20.0]}]},
-    ("td_dim_repair", "new references"): {"label": "Length", "refs": ["Vertex0", "Vertex1"]},
+    ("td_dimension_repair", "new references"): {"label": "Length", "refs": ["Vertex0", "Vertex1"]},
 }
 
 
@@ -117,20 +117,20 @@ def cases(fc, tmp):
         os.makedirs(p, exist_ok=True)
         return p
 
-    C("td_title", "read", {}, page)
-    C("td_title", "set", {"fields": {"DRAWING_TITLE": "Bracket", "author_name": "J", "PM": 3}}, page)
-    C("td_title", "unknown field", {"fields": {"Nope": "x"}}, page)
-    C("td_title", "blank template", {"fields": {"A": "b"}}, blank)
-    C("td_title", "export", {"export": "presets.json"}, presets)
-    C("td_title", "import", {"import": "theirs.json"}, presets)
-    C("td_title", "import, nothing in it", {"import": "empty.json"}, presets)
-    C("td_title", "preset", {"preset": "shop"}, presets)
-    C("td_title", "preset with fields", {"preset": "shop", "fields": {"PM": "Me"}}, presets)
-    C("td_title", "no such preset", {"preset": "nope"}, presets)
-    C("td_title", "save a preset", {"preset": "mine", "save": True, "fields": {"PM": "Me"}}, presets)
-    C("td_title", "save a preset, nothing to set", {"preset": "mine", "save": True}, presets)
-    C("td_title", "delete a preset", {"preset": "shop", "delete": True}, presets)
-    C("td_title", "delete, no such preset", {"preset": "nope", "delete": True}, presets)
+    C("td_fill_template_fields", "read", {}, page)
+    C("td_fill_template_fields", "set", {"fields": {"DRAWING_TITLE": "Bracket", "author_name": "J", "PM": 3}}, page)
+    C("td_fill_template_fields", "unknown field", {"fields": {"Nope": "x"}}, page)
+    C("td_fill_template_fields", "blank template", {"fields": {"A": "b"}}, blank)
+    C("td_fill_template_fields", "export", {"export": "presets.json"}, presets)
+    C("td_fill_template_fields", "import", {"import": "theirs.json"}, presets)
+    C("td_fill_template_fields", "import, nothing in it", {"import": "empty.json"}, presets)
+    C("td_fill_template_fields", "preset", {"preset": "shop"}, presets)
+    C("td_fill_template_fields", "preset with fields", {"preset": "shop", "fields": {"PM": "Me"}}, presets)
+    C("td_fill_template_fields", "no such preset", {"preset": "nope"}, presets)
+    C("td_fill_template_fields", "save a preset", {"preset": "mine", "save": True, "fields": {"PM": "Me"}}, presets)
+    C("td_fill_template_fields", "save a preset, nothing to set", {"preset": "mine", "save": True}, presets)
+    C("td_fill_template_fields", "delete a preset", {"preset": "shop", "delete": True}, presets)
+    C("td_fill_template_fields", "delete, no such preset", {"preset": "nope", "delete": True}, presets)
 
     # ---- views ----
     C("td_view", "front", {}, page)
@@ -152,21 +152,21 @@ def cases(fc, tmp):
         o = s.doc.new("Part::FeaturePython", "Section", Proxy=type("_SectionPlane", (), {})())
         o.__dict__["Label"] = "Plan cut"
 
-    C("td_bim", "a plan", {"section": "Plan cut"}, plane)
-    C("td_bim", "set", {"section": "Plan cut", "render": "Solid", "fill": False, "spaces": True, "hidden": True, "scale": 0.01, "at": [100, 100], "name": "Ground floor"}, plane)
-    C("td_bim", "a render mode it has not", {"section": "Plan cut", "render": "Coin"}, plane)
-    C("td_bim", "draws nothing", {"section": "Plan cut"}, plane, arch_draws_nothing=True)
-    C("td_bim", "not a section plane", {"section": "Box"}, plane)
-    C("td_bim", "no such object", {"section": "Nope"}, plane)
-    C("td_bim", "no page", {"section": "Plan cut"}, body)
+    C("td_arch_view", "a plan", {"section": "Plan cut"}, plane)
+    C("td_arch_view", "set", {"section": "Plan cut", "render": "Solid", "fill": False, "spaces": True, "hidden": True, "scale": 0.01, "at": [100, 100], "name": "Ground floor"}, plane)
+    C("td_arch_view", "a render mode it has not", {"section": "Plan cut", "render": "Coin"}, plane)
+    C("td_arch_view", "draws nothing", {"section": "Plan cut"}, plane, arch_draws_nothing=True)
+    C("td_arch_view", "not a section plane", {"section": "Box"}, plane)
+    C("td_arch_view", "no such object", {"section": "Nope"}, plane)
+    C("td_arch_view", "no page", {"section": "Plan cut"}, body)
 
-    C("td_centermarks", "all views", {})
-    C("td_centermarks", "one, by name, off", {"views": "Front", "on": False})
-    C("td_centermarks", "a list, longer", {"views": ["Front"], "extend": 4})
-    C("td_centermarks", "again", {"extend": 1}, lambda s: (drawing(s), s.doc.Objects[-1].__dict__.update(AgentLinkCenterMarks=2.0)))
-    C("td_centermarks", "no such view", {"views": ["Nope"]})
-    C("td_centermarks", "lines come late", {}, None, late_edges=True)
-    C("td_centermarks", "no views", {}, page)
+    C("td_circle_center_lines", "all views", {})
+    C("td_circle_center_lines", "one, by name, off", {"views": "Front", "on": False})
+    C("td_circle_center_lines", "a list, longer", {"views": ["Front"], "extend": 4})
+    C("td_circle_center_lines", "again", {"extend": 1}, lambda s: (drawing(s), s.doc.Objects[-1].__dict__.update(AgentLinkCenterMarks=2.0)))
+    C("td_circle_center_lines", "no such view", {"views": ["Nope"]})
+    C("td_circle_center_lines", "lines come late", {}, None, late_edges=True)
+    C("td_circle_center_lines", "no views", {}, page)
 
     C("td_hatch", "a face", {"view": "Front", "faces": ["Face1"]})
     C("td_hatch", "one by name, set", {"view": "Front", "faces": "Face1", "spacing": 1.5, "angle": 30})
@@ -314,13 +314,13 @@ def cases(fc, tmp):
         page(s)
         s.sheet("Parts", {"A1": "Item", "B1": "Qty", "A2": "Bracket", "B2": "2"})
 
-    C("td_table", "the filled cells", {}, tabled)
-    C("td_table", "a range, placed, sized", {"sheet": "Parts", "range": "A1:B1", "at": [200, 180], "size": 5}, tabled)
-    C("td_table", "bad range", {"range": "A1:??"}, tabled)
-    C("td_table", "empty sheet", {}, lambda s: (page(s), s.sheet("Empty")))
-    C("td_table", "no sheet", {}, page)
-    C("td_table", "which sheet", {}, lambda s: (tabled(s), s.sheet("Other")))
-    C("td_table", "no page", {}, lambda s: s.sheet("Parts", {"A1": "x"}))
+    C("td_spreadsheet_view", "the filled cells", {}, tabled)
+    C("td_spreadsheet_view", "a range, placed, sized", {"sheet": "Parts", "range": "A1:B1", "at": [200, 180], "size": 5}, tabled)
+    C("td_spreadsheet_view", "bad range", {"range": "A1:??"}, tabled)
+    C("td_spreadsheet_view", "empty sheet", {}, lambda s: (page(s), s.sheet("Empty")))
+    C("td_spreadsheet_view", "no sheet", {}, page)
+    C("td_spreadsheet_view", "which sheet", {}, lambda s: (tabled(s), s.sheet("Other")))
+    C("td_spreadsheet_view", "no page", {}, lambda s: s.sheet("Parts", {"A1": "x"}))
 
     def sectioned(dx, dy):
         def prep(s):
@@ -428,12 +428,12 @@ def cases(fc, tmp):
     C("td_dim_align", "no dims", {}, three_dims)
     C("td_dim_align", "no such dimension", {"dims": ["Length", "Nope"]}, three_dims)
 
-    C("td_dim_repair", "new references", {"dimension": "Length", "refs": ["Vertex0", "Vertex1"]}, dimensioned)
-    C("td_dim_repair", "on a named view", {"dimension": "Length", "view": "Front", "refs": ["Edge2"]}, dimensioned)
-    C("td_dim_repair", "no refs", {"dimension": "Length"}, dimensioned)
-    C("td_dim_repair", "cannot be measured", {"dimension": "Length", "refs": ["Edge2"]}, dimensioned, cannot_measure=True)
-    C("td_dim_repair", "bad reference", {"dimension": "Length", "refs": ["Edge99"]}, dimensioned)
-    C("td_dim_repair", "no such dimension", {"dimension": "Nope", "refs": ["Edge2"]}, dimensioned)
-    C("td_dim_repair", "no dimension named", {"refs": ["Edge2"]}, dimensioned)
-    C("td_dim_repair", "lines late", {"dimension": "Length", "refs": ["Edge2"]}, dimensioned, late_edges=True)
+    C("td_dimension_repair", "new references", {"dimension": "Length", "refs": ["Vertex0", "Vertex1"]}, dimensioned)
+    C("td_dimension_repair", "on a named view", {"dimension": "Length", "view": "Front", "refs": ["Edge2"]}, dimensioned)
+    C("td_dimension_repair", "no refs", {"dimension": "Length"}, dimensioned)
+    C("td_dimension_repair", "cannot be measured", {"dimension": "Length", "refs": ["Edge2"]}, dimensioned, cannot_measure=True)
+    C("td_dimension_repair", "bad reference", {"dimension": "Length", "refs": ["Edge99"]}, dimensioned)
+    C("td_dimension_repair", "no such dimension", {"dimension": "Nope", "refs": ["Edge2"]}, dimensioned)
+    C("td_dimension_repair", "no dimension named", {"refs": ["Edge2"]}, dimensioned)
+    C("td_dimension_repair", "lines late", {"dimension": "Length", "refs": ["Edge2"]}, dimensioned, late_edges=True)
     return out

@@ -214,7 +214,7 @@ class Find(unittest.TestCase):
         self.assertEqual(self.names("techdraw dimension", 1), ["td_dim"])
 
     def test_plain_words(self):
-        for find, want in (("round edge", "pd_fillet"), ("mesh decimate", "meshobj_decimate"), ("simplify stl", "meshobj_decimate"),
+        for find, want in (("round edge", "pd_fillet"), ("mesh decimate", "meshobj_decimating"), ("simplify stl", "meshobj_decimating"),
                            ("extrude sketch", "pd_pad"), ("hole", "pd_hole"), ("bill of materials", "asm_bom"), ("undo", "history_undo"),
                            ("sketch constraint", "sketch_constrain"), ("sweep along path", "pd_pipe"), ("gcode", "cam_post"),
                            ("bim wall", "bim_wall"), ("save", "doc_save"), ("linear pattern", "pd_linear_pattern")):
@@ -251,7 +251,7 @@ class Find(unittest.TestCase):
         self.assertEqual(self.names("PartDesign_Pad", 1), ["pd_pad"])
         self.assertEqual(self.names("Sketcher_CarbonCopy", 1), ["sketch_carbon"])
         self.assertEqual(self.names("TechDraw_Balloon", 1), ["td_balloon"])
-        self.assertEqual(self.names("Mesh_Decimating", 1), ["meshobj_decimate"])
+        self.assertEqual(self.names("Mesh_Decimating", 1), ["meshobj_decimating"])
 
     def test_a_workbench_word_lifts_its_tools(self):
         for find, prefix in (("drawing section", "td_"), ("sketch mirror", "sketch_"), ("mesh smooth", "meshobj_"), ("bim pipe", "bim_")):
@@ -326,13 +326,13 @@ class FitsNow(unittest.TestCase):
 
     def test_selection(self):
         st = self.state(selBenches={"MeshWorkbench"}, selSubs={"edge"})
-        self.assertIn("selection", toolindex.fits(self.e["meshobj_decimate"], st)[1])
+        self.assertIn("selection", toolindex.fits(self.e["meshobj_decimating"], st)[1])
         self.assertIn("edge picked", toolindex.fits(self.e["pd_fillet"], st, {"edges": {}, "radius": {}})[1])
         self.assertEqual(toolindex.fits(self.e["pd_pad"], st, {"sketch": {}})[0], 0)
 
     def test_headless_goes_by_the_document(self):
         st = self.state(window=False, docBenches={"MeshWorkbench"})
-        self.assertEqual(toolindex.fits(self.e["meshobj_decimate"], st), (3, ["document"]))
+        self.assertEqual(toolindex.fits(self.e["meshobj_decimating"], st), (3, ["document"]))
         self.assertEqual(toolindex.fits(self.e["td_dim"], st)[0], 0)
         none = self.state(window=False, docBenches=None)
         self.assertIn("no document", toolindex.fits(self.e["doc_new"], none)[1])

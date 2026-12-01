@@ -28,12 +28,12 @@ class TechDrawTools(Base):
     def test_1_page_and_title(self):
         p = self.ok("td_page", {"action": "new", "paper": "A4", "projection": "first", "name": "Plate drawing"})
         self.assertEqual(p["page"], "Plate drawing")
-        fields = self.ok("td_title", {"page": "Plate drawing"})["fields"]
+        fields = self.ok("td_fill_template_fields", {"page": "Plate drawing"})["fields"]
         if fields:
             k = sorted(fields)[0]
-            out = self.ok("td_title", {"page": "Plate drawing", "fields": {k: "AL-001"}})
+            out = self.ok("td_fill_template_fields", {"page": "Plate drawing", "fields": {k: "AL-001"}})
             self.assertEqual(out["fields"][k], "AL-001")
-        self.refused("td_title", {"page": "Plate drawing", "fields": {"nosuchfield": "x"}})
+        self.refused("td_fill_template_fields", {"page": "Plate drawing", "fields": {"nosuchfield": "x"}})
 
     def test_2_views_and_dims(self):
         g = self.ok("td_projection", {"page": "Plate drawing", "views": ["front", "top"], "scale": 1})
@@ -63,8 +63,8 @@ class TechDrawTools(Base):
 
     def test_4_notes_tables_export(self):
         self.ok("td_note", {"page": "Plate drawing", "text": "Break sharp edges\nAll dims mm"})
-        self.ok("sheet_set", {"sheet": self.ok("sheet_new", {"name": "Parts"})["made"], "rows": [["Item", "Part", "Qty"], [1, "Plate", 1]], "at": "A1"})
-        self.ok("td_table", {"page": "Plate drawing", "sheet": "Parts"})
+        self.ok("sheet_set", {"sheet": self.ok("sheet_create", {"name": "Parts"})["made"], "rows": [["Item", "Part", "Qty"], [1, "Plate", 1]], "at": "A1"})
+        self.ok("td_spreadsheet_view", {"page": "Plate drawing", "sheet": "Parts"})
         e = self.ok("td_export", {"page": "Plate drawing"})
         for k in ("svg", "pdf", "dxf"):
             self.assertTrue(os.path.getsize(e["files"][k]["path"]) > 500, k)

@@ -110,7 +110,7 @@ def _assemblies(doc):
 
 def _assembly(doc, ref):
     return picks.one_of(_assemblies(doc), ref, "assembly: say which — {labels}.", "assembly {ref}: the assemblies are {labels}.",
-                        none="No assembly in the document: asm_new { parts } makes one.", nocase=True)
+                        none="No assembly in the document: asm_create_assembly { parts } makes one.", nocase=True)
 
 
 def _joints(asm):

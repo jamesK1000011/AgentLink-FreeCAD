@@ -30,7 +30,7 @@ from agentlink.protocol import ToolError  # noqa: E402
 FLAT = {"td_cosmetic": "items", "asm_fits": "pairs", "cam_property_bag": "properties", "sheet_table": "configs", "pd_binder": None}
 # The inputs that are still a list of objects: each is one ordered thing that
 # its tool builds in one operation (owner decision open, 27 Nov).
-LEFT = ["asm_motion.keys", "bim_layers.layers", "fea_native.heat", "fea_native.potentials", "fea_native.temperatures", "fea_shell.holds",
+LEFT = ["asm_create_simulation.keys", "bim_multi_material.layers", "fea_native.heat", "fea_native.potentials", "fea_native.temperatures", "fea_shell.holds",
         "pd_multitransform.steps", "pd_shaft.segments", "td_gdt.frame"]
 
 

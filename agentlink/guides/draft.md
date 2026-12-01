@@ -15,7 +15,7 @@
 ## Surfaces
 - `surface_fill { edges, thickness }` — a smooth surface across a closed boundary (edges of bodies, or a sketch's outline), thickened into a solid when `thickness` is given. Then `part_boolean` joins it to a part.
 - `surface_loft { curves, thickness, side }` — a surface through curves in order: edges, sketches, or `{ points: [[x,y,z] …] }` for a smooth curve through them. Open curves make a sheet (a curved panel), closed ones a tube (a duct between two outlines). `ruled` for straight lines between them.
-- `surface_points { rows, tolerance }` — a smooth surface through a grid of points, row by row: points measured off something, or a shape worked out from numbers. `farthestPoint` says how close it came; `tolerance` trades closeness for smoothness.
+- `surface_approx { rows, tolerance }` — a smooth surface through a grid of points, row by row: points measured off something, or a shape worked out from numbers. `farthestPoint` says how close it came; `tolerance` trades closeness for smoothness.
 - `surface_thicken { surface, thickness, side }` — any surface (or a body's face) as a solid: `side` out along its normal, in, or both. At least 0.8 mm for a 0.4 mm nozzle; a surface bent tighter than the thickness cannot be thickened that way.
 - A surface alone does not print: thicken it, then `body_check` it like any part.
 
@@ -31,7 +31,7 @@ These make the Draft workbench's parametric objects, which the person can edit i
 - `draft_link_array` makes ortho, polar, circular, path and point arrays as links: light, and they follow the original, which Draft hides. `count` includes the original; `spacing` runs from one copy to the next (pitch, not gap). Polar arrays turn about z through `center`. `link: false` makes real shapes that can be fused (`object_set { values: { Fuse: true } }`). `draft_clone` makes one copy that follows; `draft_array` makes plain solids of a whole body.
 - `draft_layer` groups objects and sets how they are drawn; an object is on one layer at a time. `draft_hatch` draws a PAT pattern on flat faces as lines (FreeCAD's FCPAT.pat: Diamond, Diamond2, Diamond4, Diagonal4, Diagonal5, Square, Horizontal5, Vertical5).
 - `draft_to_sketch` / `draft_from_sketch` convert between Draft and Sketcher. To a sketch: every object flat and all in one plane; constraints are only the coincident, horizontal and vertical ones that already hold. From a sketch: straight runs become Draft wires, a lone circle or arc a Draft circle; anything with curves joined to lines stays a plain shape.
-- `draft_2d_view` is a 2D projection laid on XY, ready for DXF (`hidden: true` adds hidden lines). Cut faces (`section: true`) work only from a BIM section plane. `draft_facebinder` makes a surface that follows faces.
+- `draft_shape_2d_view` is a 2D projection laid on XY, ready for DXF (`hidden: true` adds hidden lines). Cut faces (`section: true`) work only from a BIM section plane. `draft_facebinder` makes a surface that follows faces.
 - `draft_plane` records a plane as an object; `draft_fix` flips a dimension's text or rebuilds Draft objects from an old file.
 
 ## draft_modify, op by op

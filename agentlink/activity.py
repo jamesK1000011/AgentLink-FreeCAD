@@ -971,7 +971,7 @@ def _chart_value(b):
 
 
 def _linearize_value(b):
-    """fem_linearize (round 8, 03-020: "21 points"): membrane and bending
+    """fem_linearized_stresses (round 8, 03-020: "21 points"): membrane and bending
     stress through the wall, MPa."""
     if not (_isnum(b.get("membrane")) and _isnum(b.get("bending"))):
         return None
@@ -1036,7 +1036,7 @@ def _prefs_value(b):
 
 
 def _marks_value(b):
-    """td_centermarks (r8hub-13: "1 views"): the circles marked and on how
+    """td_circle_center_lines (r8hub-13: "1 views"): the circles marked and on how
     many views; "taken off" when its extend is 0."""
     rows = [r for r in b.get("views") or () if isinstance(r, dict)]
     if not rows:
@@ -1082,12 +1082,12 @@ def batch_words(args, body):
     return _cap(out[:1].upper() + out[1:])
 
 
-READ_VALUES = {"pref_import": _prefs_value, "td_centermarks": _marks_value, "session_state": _session_value, "guide_read": _guide_value, "tool_groups": _groups_value, "usage_report": _usage_value,
+READ_VALUES = {"pref_import": _prefs_value, "td_circle_center_lines": _marks_value, "session_state": _session_value, "guide_read": _guide_value, "tool_groups": _groups_value, "usage_report": _usage_value,
                "report_read": _report_value, "view_render": _picture_value, "view_snapshot": _picture_value, "window_snapshot": _picture_value,
                "view_maps": _maps_value, "snapshot_list": _shots_value, "note_list": _notes_value, "steps_list": _steps_value,
                "job_start": lambda b: _job_value({k: v for k, v in b.items() if k != "tool"}), "job_status": _job_value, "crash_collect": _crash_value, "pref_get": _pref_value,
                "ifc_open": _ifc_value, "app_extensions": _extensions_value,
-               "fea_probe": _probe_value, "fea_chart": _chart_value, "fem_linearize": _linearize_value, "fea_native": _native_value,
+               "fea_probe": _probe_value, "fea_chart": _chart_value, "fem_linearized_stresses": _linearize_value, "fea_native": _native_value,
                "measure_mass": _mass_value}
 
 # Tools whose last word reads: their answer's file is what they read, not

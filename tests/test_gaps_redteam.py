@@ -104,7 +104,7 @@ class GapsRedTeam(unittest.TestCase):
         self.ok("pd_primitive", {"body": "M1 body", "kind": "box", "length": 5, "width": 5, "height": 5, "at": [40, 0, 0], "name": "M1 tab"})
         v1 = self.obj("M1 body").Shape.Volume
         self.assertGreater(v1, v0)
-        err, out = self.call("pd_reorder", {"feature": "M1 bore", "after": "M1 tab"})
+        err, out = self.call("pd_move_feature_in_tree", {"feature": "M1 bore", "after": "M1 tab"})
         if not err:
             # either refused, or the bore is still in the body's shape
             self.assertAlmostEqual(self.obj("M1 body").Shape.Volume, v1, delta=0.5)
@@ -144,7 +144,7 @@ class GapsRedTeam(unittest.TestCase):
         mo.FemMesh = fm
         res = ObjectsFem.makeResultMechanical(self.session.doc, "M7result")
         res.Mesh, res.NodeNumbers, res.vonMises = mo, ids, vm
-        self.refused("fem_linearize", {"result": "M7result", "from": [500, 500, 500], "to": [510, 500, 500]})
+        self.refused("fem_linearized_stresses", {"result": "M7result", "from": [500, 500, 500], "to": [510, 500, 500]})
 
     # M9 ----------------------------------------------------------------------
     def test_m9_helix_growth_used_or_refused(self):

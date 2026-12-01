@@ -140,7 +140,7 @@ class StdMore(Base):
         t = self.ok("pd_tip", {"body": "P one", "feature": feats[0]})
         self.assertAlmostEqual(t["volume"], 1000.0, places=2)
         self.ok("pd_tip", {"body": "P one", "feature": feats[1]})
-        r = self.ok("pd_reorder", {"feature": "P sk2", "before": feats[0]})
+        r = self.ok("pd_move_feature_in_tree", {"feature": "P sk2", "before": feats[0]})
         self.assertLess(r["order"].index("P sk2"), r["order"].index(feats[0]))
         c = self.ok("pd_clone", {"from": "P one", "name": "P clone"})
         self.assertGreater(c["volume"], 900)

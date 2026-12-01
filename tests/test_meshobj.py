@@ -172,7 +172,7 @@ class MeshHardening(unittest.TestCase):
     def test_3_placed_meshes(self):
         import FreeCAD
 
-        self.ok("meshobj_primitive", {"kind": "box", "length": 10, "width": 10, "height": 10, "name": "Placed"})
+        self.ok("meshobj_build_regular_solid", {"kind": "box", "length": 10, "width": 10, "height": 10, "name": "Placed"})
         o = self.obj("Placed")
         o.Placement = FreeCAD.Placement(FreeCAD.Vector(100, 0, 0), FreeCAD.Rotation())
         self.session.doc.recompute()
@@ -198,21 +198,21 @@ class MeshHardening(unittest.TestCase):
         self.assertIn("mirror", self.refused("meshobj_transform", {"mesh": "Placed", "mirror": "w"}))
 
     def test_4_primitives(self):
-        t = self.ok("meshobj_primitive", {"kind": "torus", "radius1": 10, "radius2": 2, "at": [50, 100, 0], "name": "Ring"})
+        t = self.ok("meshobj_build_regular_solid", {"kind": "torus", "radius1": 10, "radius2": 2, "at": [50, 100, 0], "name": "Ring"})
         c = self.obj("Ring").Mesh.BoundBox.Center
         # FreeCAD's builder stands the ring off the origin by its radius along its axis.
         for got, want in zip((c.x, c.y, c.z), (50, 100, 0)):
             self.assertAlmostEqual(got, want, delta=0.01)
         self.assertAlmostEqual(t["box"][2], 4.0, delta=0.01)
-        big = self.ok("meshobj_primitive", {"kind": "cylinder", "radius": 100, "height": 1000, "name": "Mast"})
+        big = self.ok("meshobj_build_regular_solid", {"kind": "cylinder", "radius": 100, "height": 1000, "name": "Mast"})
         self.assertEqual(big["box"], [200.0, 200.0, 1000.0])
         self.assertLess(big["facets"], 20000)  # rings 25 mm apart, not 0.5
         self.assertTrue(big["solid"])
-        self.assertEqual(self.ok("meshobj_primitive", {"kind": "box", "name": "Unit"})["facets"], 12)
-        self.assertIn("radius", self.refused("meshobj_primitive", {"kind": "sphere", "radius": 0}))
+        self.assertEqual(self.ok("meshobj_build_regular_solid", {"kind": "box", "name": "Unit"})["facets"], 12)
+        self.assertIn("radius", self.refused("meshobj_build_regular_solid", {"kind": "sphere", "radius": 0}))
 
     def test_5_sections_and_segments(self):
-        self.ok("meshobj_primitive", {"kind": "box", "length": 10, "width": 10, "height": 10, "at": [0, 20, 0], "name": "Off"})
+        self.ok("meshobj_build_regular_solid", {"kind": "box", "length": 10, "width": 10, "height": 10, "at": [0, 20, 0], "name": "Off"})
         # Along [1, -1, 0] the box reaches from -21.21 to -7.07: two slices at
         # thirds of that (they were both at the middle: the reach was read off two corners).
         s = self.ok("meshobj_sections", {"mesh": "Off", "normal": [1, -1, 0], "count": 2})
@@ -262,7 +262,7 @@ class MeshHardening(unittest.TestCase):
     def test_8_live_run_findings(self):
         # Trim counts what went, not the triangle count's difference: a cube cut in
         # half has 14 triangles where it had 12 (the reply said removed -2).
-        self.ok("meshobj_primitive", {"kind": "box", "length": 10, "width": 10, "height": 10, "at": [200, 0, 0], "name": "L cube"})
+        self.ok("meshobj_build_regular_solid", {"kind": "box", "length": 10, "width": 10, "height": 10, "at": [200, 0, 0], "name": "L cube"})
         p = self.ok("meshobj_trim", {"mesh": "L cube", "at": [0, 0, 5], "normal": [0, 0, 1], "preview": True})
         self.assertEqual((p["wouldRemove"], p["wouldCut"]), (2, 8))
         t = self.ok("meshobj_trim", {"mesh": "L cube", "at": [0, 0, 5], "normal": [0, 0, 1], "copy": True, "name": "L half"})
@@ -283,7 +283,7 @@ class MeshHardening(unittest.TestCase):
         self.assertAlmostEqual(pr["length"], 6.0, delta=0.01)
         # Smoothing a coarse mesh says how far it pulled it in.
         self.ok("meshobj_from_shape", {"body": "L globe", "deflection": 0.5, "angle": 30, "name": "L globe coarse"})
-        sm = self.ok("meshobj_smooth", {"mesh": "L globe coarse", "method": "taubin", "iterations": 5, "copy": True})
+        sm = self.ok("meshobj_smoothing", {"mesh": "L globe coarse", "method": "taubin", "iterations": 5, "copy": True})
         if abs(sm["volumeChange"]) > 0.02 * 4188.79:
             self.assertIn("volume changed", sm["warning"])
         else:

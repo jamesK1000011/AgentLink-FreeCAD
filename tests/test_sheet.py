@@ -9,7 +9,7 @@ from _pd_base import HAVE, Base
 @unittest.skipUnless(HAVE, "FreeCAD with PartDesign and Sketcher is not importable here")
 class SheetTools(Base):
     def test_1_cells(self):
-        m = self.ok("sheet_new", {"name": "Sizes"})
+        m = self.ok("sheet_create", {"name": "Sizes"})
         self.assertEqual(m["made"], "Sizes")
         out = self.ok("sheet_set", {"sheet": "Sizes", "cells": {"A1": 40, "B1": "=A1 / 2", "C1": "3 mm", "D1": "note"}, "aliases": {"A1": "length"}})
         got = {c["cell"]: c for c in out["cells"]}
@@ -80,7 +80,7 @@ class SheetTools(Base):
 
     def test_6_hardening(self):
         # From FreeCAD's source (Sheet.cpp, PropertySheet.cpp, Cell.cpp), 16 Nov 2026.
-        self.ok("sheet_new", {"name": "Hard"})
+        self.ok("sheet_create", {"name": "Hard"})
         # null clears a cell: Sheet.get raises for an empty cell, which is not an error
         self.ok("sheet_set", {"sheet": "Hard", "cells": {"A1": 5, "B1": "=A1 * 2"}})
         out = self.ok("sheet_set", {"sheet": "Hard", "cells": {"B1": None}})

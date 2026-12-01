@@ -762,8 +762,8 @@ BEFORE = json.loads(r'''
   "reads": {},
   "group": "surface"
  },
- "surface_boundary": {
-  "name": "surface_boundary",
+ "surface_geom_fill": {
+  "name": "surface_geom_fill",
   "description": "A surface bounded by 2–4 curves meeting end to end, given going round (Surface GeomFillSurface, parametric): edges, fill stretched (default, flattest) | coons | curved (rounder). Lines and arcs are taken as B-splines. When coons or curved is refused for curves that do not match, a Surface Filling through the same edges is made instead (reply: note). Reply: object, fill, sides, area.",
   "inputSchema": {
    "type": "object",

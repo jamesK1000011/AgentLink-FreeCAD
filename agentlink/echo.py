@@ -59,7 +59,7 @@ COMMAND = {
     # pd_binder makes a PartDesign::SubShapeBinder (agentlink/data/tools.json).
     "pd_binder": "PartDesign_SubShapeBinder", "pd_primitive": "PartDesign_CompPrimitiveAdditive",
     "pd_clone": "PartDesign_Clone", "pd_gear": "PartDesign_InvoluteGear", "pd_shaft": "PartDesign_WizardShaft",
-    "pd_move_feature": "PartDesign_MoveFeature", "pd_reorder": "PartDesign_MoveFeatureInTree", "pd_tip": "PartDesign_MoveTip",
+    "pd_move_feature": "PartDesign_MoveFeature", "pd_move_feature_in_tree": "PartDesign_MoveFeatureInTree", "pd_tip": "PartDesign_MoveTip",
     # feature_edit: what a double-click on the feature runs. feature_suppress:
     # FreeCAD 1.1 has no command for it (a tick in the feature's own menu).
     "feature_edit": "Std_Edit",
@@ -70,7 +70,7 @@ COMMAND = {
     # is inside the external-geometry dropdown, Sketcher_CompExternal; the
     # map, validate, merge and mirror buttons are on the Sketcher toolbar.)
     "sketch_offset": "Sketcher_Offset", "sketch_carbon": "Sketcher_CarbonCopy",
-    "sketch_project": "Sketcher_Projection", "sketch_external": "Sketcher_Projection", "sketch_extend": "Sketcher_Extend",
+    "sketch_projection": "Sketcher_Projection", "sketch_external": "Sketcher_Projection", "sketch_extend": "Sketcher_Extend",
     "sketch_join": "Sketcher_JoinCurves", "sketch_mirror": "Sketcher_MirrorSketch", "sketch_merge": "Sketcher_MergeSketches",
     "sketch_validate": "Sketcher_ValidateSketch", "sketch_to_bspline": "Sketcher_BSplineConvertToNURBS",
     "sketch_attach": "Sketcher_MapSketch", "sketch_copy": "Sketcher_Translate",
@@ -81,22 +81,22 @@ COMMAND = {
     # BIM's makers kept their Arch_ command names (FreeCAD 1.1: src/Mod/BIM/bimcommands).
     "bim_wall": "Arch_Wall", "bim_structure": "Arch_Structure", "bim_roof": "Arch_Roof", "bim_stairs": "Arch_Stairs",
     "bim_opening": "Arch_Window", "bim_space": "Arch_Space", "bim_level": "Arch_Level",
-    "fea_setup": "FEM_Analysis", "fea_hold": "FEM_ConstraintFixed", "fea_load": "FEM_ConstraintForce",
+    "fea_analysis": "FEM_Analysis", "fea_hold": "FEM_ConstraintFixed", "fea_load": "FEM_ConstraintForce",
     "fea_solve": "FEM_SolverRun", "fea_native": "FEM_Analysis",
     "td_page": "TechDraw_PageDefault", "td_view": "TechDraw_View", "td_projection": "TechDraw_ProjectionGroup",
     "td_section": "TechDraw_SectionView", "td_detail": "TechDraw_DetailView", "td_dim": "TechDraw_LengthDimension",
     "draft_text": "Draft_Text", "draft_array": "Draft_OrthoArray", "draft_clone": "Draft_Clone",
     "draft_dimension": "Draft_Dimension", "draft_label": "Draft_Label",
-    "asm_new": "Assembly_CreateAssembly", "asm_add": "Assembly_InsertLink", "asm_joint": "Assembly_CreateJointFixed",
-    "asm_explode": "Assembly_CreateView", "asm_bom": "Assembly_CreateBom",
-    "cam_job": "CAM_Job", "cam_post": "CAM_Post", "cam_sim": "CAM_SimulatorGL",
+    "asm_create_assembly": "Assembly_CreateAssembly", "asm_add": "Assembly_InsertLink", "asm_joint": "Assembly_CreateJointFixed",
+    "asm_create_view": "Assembly_CreateView", "asm_bom": "Assembly_CreateBom",
+    "cam_job": "CAM_Job", "cam_post": "CAM_Post", "cam_simulator": "CAM_SimulatorGL",
     "measure": "Std_Measure", "section": "Part_Section", "doc_save": "Std_Save", "export_file": "Std_Export", "export": "Std_Export",
     "history_undo": "Std_Undo", "history_redo": "Std_Redo", "recompute": "Std_Refresh",
 }
 
 COMMAND.update({
-    "asm_ground": "Assembly_ToggleGrounded", "asm_sub": "Assembly_InsertLink", "asm_new_part": "Assembly_InsertNewPart",
-    # asm_motion keeps its own saved motions, not FreeCAD's Simulation: no button.
+    "asm_toggle_grounded": "Assembly_ToggleGrounded", "asm_insert_link": "Assembly_InsertLink", "asm_new_part": "Assembly_InsertNewPart",
+    # asm_create_simulation keeps its own saved motions, not FreeCAD's Simulation: no button.
     "bim_building": "Arch_Building", "bim_section": "Arch_SectionPlane", "bim_grid": "Arch_AxisSystem", "bim_member": "BIM_Beam",
     "bim_frame": "Arch_Frame", "bim_equipment": "Arch_Equipment", "bim_panel": "Arch_Panel", "bim_rebar": "Arch_Rebar",
     "bim_truss": "Arch_Truss", "bim_curtain_wall": "Arch_CurtainWall", "bim_fence": "Arch_Fence", "bim_pipe": "Arch_Pipe",
@@ -118,28 +118,28 @@ COMMAND.update({
     # Mesh: Mesh Tools / Modify / Boolean / Cutting / Segmentation / Analyze
     # (src/Mod/Mesh/Gui/Workbench.cpp 239-293); MeshPart's unwrap is in the
     # menu only.
-    "meshobj_smooth": "Mesh_Smoothing", "meshobj_decimate": "Mesh_Decimating", "meshobj_transform": "Mesh_Scale",
+    "meshobj_smoothing": "Mesh_Smoothing", "meshobj_decimating": "Mesh_Decimating", "meshobj_transform": "Mesh_Scale",
     "meshobj_offset": "Mesh_Scale", "meshobj_boolean": "Mesh_Union", "meshobj_sections": "Mesh_CrossSections",
     "meshobj_trim": "Mesh_TrimByPlane", "meshobj_merge": "Mesh_Merge", "meshobj_split": "Mesh_SplitComponents",
     "meshobj_segments": "Mesh_Segmentation", "meshobj_curvature": "Mesh_VertexCurvature", "meshobj_info": "Mesh_Evaluation",
-    "meshobj_repair": "Mesh_HarmonizeNormals", "meshobj_primitive": "Mesh_BuildRegularSolid", "meshobj_from_shape": "Mesh_FromPartShape",
+    "meshobj_repair": "Mesh_HarmonizeNormals", "meshobj_build_regular_solid": "Mesh_BuildRegularSolid", "meshobj_from_shape": "Mesh_FromPartShape",
     "meshobj_export": "Mesh_Export", "meshobj_boundary": "Mesh_Evaluation", "meshobj_refine": "Mesh_RemeshGmsh",
     "meshobj_unwrap": "MeshPart_CreateFlatMesh", "meshobj_project": "MeshPart_CurveOnMesh", "meshobj_edit": "Mesh_AddFacet",
     # Surface toolbar (src/Mod/Surface/Gui/Workbench.cpp 63-77); sew, thicken,
     # loft and the fits light the Part button that does that job.
-    "surface_boundary": "Surface_GeomFillSurface", "surface_fill": "Surface_Filling", "surface_sections": "Surface_Sections",
+    "surface_geom_fill": "Surface_GeomFillSurface", "surface_fill": "Surface_Filling", "surface_sections": "Surface_Sections",
     "surface_extend": "Surface_ExtendFace", "surface_blend": "Surface_BlendCurve", "surface_cut": "Surface_Cut",
     "surface_loft": "Part_Loft", "surface_thicken": "Part_Thickness", "surface_sew": "Part_Builder",
     # The fits are Reverse Engineering's (its toolbar holds the surface fit;
     # the polynomial fit is in its menu only).
-    "surface_points": "Reen_ApproxSurface", "surface_polynomial": "Reen_ApproxPolynomial",
+    "surface_approx": "Reen_ApproxSurface", "surface_polynomial": "Reen_ApproxPolynomial",
     # Points Tools (src/Mod/Points/Gui/Workbench.cpp 46-58); the fits and the
     # mesh are Reverse Engineering's (its own toolbar, when loaded).
     "points_sample": "Points_Convert", "points_import": "Points_Import", "points_export": "Points_Export",
     "points_structure": "Points_Structure", "points_merge": "Points_Merge", "points_crop": "Points_PolyCut",
     "points_fit": "Reen_ApproxPlane", "points_mesh": "Reen_PoissonReconstruction", "points_info": "Points_Convert",
     # Spreadsheet toolbar (src/Mod/Spreadsheet/Gui/Workbench.cpp 238-264).
-    "sheet_new": "Spreadsheet_CreateSheet", "sheet_import": "Spreadsheet_Import", "sheet_export": "Spreadsheet_Export",
+    "sheet_create": "Spreadsheet_CreateSheet", "sheet_import": "Spreadsheet_Import", "sheet_export": "Spreadsheet_Export",
     # Round 6: sheet_set, sheet_rows, sheet_clear, param_set, param_remove
     # light none — typing in cells, inserting rows and clearing are the
     # sheet's own keys and context menu, no toolbar button; the Alias
@@ -150,12 +150,12 @@ COMMAND.update({
     # Part: Solids, Part Tools, Boolean Tools (src/Mod/Part/Gui/Workbench.cpp
     # 170-220) and their dropdowns (Part_CompCompoundTools,
     # Part_CompJoinFeatures, Part_CompSplitFeatures, Part_CompOffset).
-    "part_face": "Part_MakeFace", "part_ruled": "Part_RuledSurface", "part_project": "Part_ProjectionOnSurface",
-    "part_slices": "Part_CrossSections", "part_offset2d": "Part_Offset2D", "part_split": "Part_Slice",
-    "part_refine": "Part_RefineShape", "part_defeature": "Part_Defeaturing", "part_container": "Std_Part",
+    "part_face": "Part_MakeFace", "part_ruled": "Part_RuledSurface", "part_projection_on_surface": "Part_ProjectionOnSurface",
+    "part_cross_sections": "Part_CrossSections", "part_offset2d": "Part_Offset2D", "part_split": "Part_Slice",
+    "part_refine": "Part_RefineShape", "part_defeaturing": "Part_Defeaturing", "part_container": "Std_Part",
     "part_join": "Part_JoinConnect", "part_extract": "Part_Builder", "part_fix": "Part_Builder",
     "part_from_mesh": "Part_ShapeFromMesh", "part_wire": "Part_Primitives", "part_transform": "Std_Placement",
-    "part_attach": "Part_EditAttachment", "part_datum": "Part_DatumPlane", "part_import_curves": "Std_Import",
+    "part_edit_attachment": "Part_EditAttachment", "part_datum": "Part_DatumPlane", "part_import_curves": "Std_Import",
     "compound_filter": "Part_CompoundFilter", "compound_explode": "Part_ExplodeCompound",
     # BIM's toolbars (src/Mod/BIM/InitGui.py 74-256, 405-421): the 3D/BIM,
     # Annotation, Object, Manage and Utils lists.
@@ -163,7 +163,7 @@ COMMAND.update({
     "bim_edit": "Arch_Add", "bim_pipe_connector": "Arch_PipeConnector", "bim_structural_system": "Arch_StructuralSystem",
     "bim_quantities": "BIM_IfcQuantities", "bim_preflight": "BIM_Preflight", "bim_ifc": "BIM_IfcProperties",
     "bim_ifc_brep": "Arch_ToggleIfcBrepFlag", "bim_trash": "BIM_Trash", "bim_views": "BIM_Shape2DView",
-    "bim_panel_out": "Arch_Panel_Cut", "bim_layers": "Arch_MultiMaterial", "bim_reorder": "BIM_Reorder",
+    "bim_panel_out": "Arch_Panel_Cut", "bim_multi_material": "Arch_MultiMaterial", "bim_reorder": "BIM_Reorder",
     "bim_rewire": "BIM_Rewire", "bim_glue": "BIM_Glue", "bim_reextrude": "BIM_Reextrude", "bim_image_plane": "BIM_ImagePlane",
     "bim_remove_shape": "Arch_RemoveShape", "bim_library": "BIM_Library", "bim_reference": "Arch_Reference",
     "bim_nest": "Arch_Nest", "bim_list": "BIM_Views", "bim_export": "Std_Export", "bim_import": "Std_Import",
@@ -174,32 +174,32 @@ COMMAND.update({
     "draft_shape": "Draft_Wire", "draft_modify": "Draft_Move", "draft_link_array": "Draft_OrthoArray",
     "draft_facebinder": "Draft_Facebinder", "draft_hatch": "Draft_Hatch", "draft_layer": "Draft_Layer",
     "draft_style": "Draft_AnnotationStyleEditor", "draft_to_sketch": "Draft_Draft2Sketch", "draft_from_sketch": "Draft_Draft2Sketch",
-    "draft_fix": "Draft_FlipDimension", "draft_plane": "Draft_SelectPlane", "draft_2d_view": "Draft_Shape2DView",
+    "draft_fix": "Draft_FlipDimension", "draft_plane": "Draft_SelectPlane", "draft_shape_2d_view": "Draft_Shape2DView",
     "draft_outline": "Draft_ShapeString",
     # TechDraw (src/Mod/TechDraw/Gui/Workbench.cpp setupToolBars).
     "td_note": "TechDraw_Annotation", "td_leader": "TechDraw_LeaderLine", "td_balloon": "TechDraw_Balloon",
     "td_weld": "TechDraw_WeldSymbol", "td_finish": "TechDraw_SurfaceFinishSymbols", "td_tolerance": "TechDraw_HoleShaftFit",
-    "td_hatch": "TechDraw_Hatch", "td_title": "TechDraw_FillTemplateFields", "td_export": "TechDraw_ExportPageSVG",
-    "td_centermarks": "TechDraw_ExtensionCircleCenterLines", "td_cosmetic": "TechDraw_2PointCosmeticLine",
+    "td_hatch": "TechDraw_Hatch", "td_fill_template_fields": "TechDraw_FillTemplateFields", "td_export": "TechDraw_ExportPageSVG",
+    "td_circle_center_lines": "TechDraw_ExtensionCircleCenterLines", "td_cosmetic": "TechDraw_2PointCosmeticLine",
     "td_dimset": "TechDraw_ExtensionCreateHorizChainDimension", "td_dim_special": "TechDraw_HorizontalExtentDimension",
-    "td_dim_repair": "TechDraw_DimensionRepair", "td_dim_format": "TechDraw_ExtensionCustomizeFormat",
+    "td_dimension_repair": "TechDraw_DimensionRepair", "td_dim_format": "TechDraw_ExtensionCustomizeFormat",
     "td_dim_align": "TechDraw_ExtensionPosHorizChainDimension", "td_lines": "TechDraw_ExtensionChangeLineAttributes",
     "td_section_position": "TechDraw_ExtensionPositionSectionView", "td_view_more": "TechDraw_ExtensionLockUnlockView",
     "td_area": "TechDraw_AreaDimension", "td_datum": "TechDraw_LeaderLine", "td_gdt": "TechDraw_RichTextAnnotation",
-    "td_table": "TechDraw_SpreadsheetView", "td_bim": "TechDraw_ArchView",
+    "td_spreadsheet_view": "TechDraw_SpreadsheetView", "td_arch_view": "TechDraw_ArchView",
     # CAM (src/Mod/CAM/InitGui.py 127-269).
     "cam_edit": "CAM_OpActiveToggle", "cam_path": "CAM_Area", "cam_property_bag": "CAM_PropertyBag",
     "cam_template_export": "CAM_ExportTemplate", "cam_remove": "Std_Delete", "cam_library": "CAM_ToolBitDock",
     # FEM (src/Mod/Fem/Gui/Workbench.cpp setupToolBars).
-    "fea_refine": "FEM_MeshRegion", "fea_shell": "FEM_ElementGeometry2D", "fea_heat": "FEM_ConstraintTemperature",
+    "fea_mesh_region": "FEM_MeshRegion", "fea_shell": "FEM_ElementGeometry2D", "fea_heat": "FEM_ConstraintTemperature",
     "fea_modes": "FEM_SolverRun", "fea_buckle": "FEM_SolverRun", "fea_parts": "FEM_ConstraintTie",
     "fea_clear": "FEM_ResultsPurge", "fem_mesh": "FEM_MeshNetgenFromShape", "fem_add": "FEM_ConstraintDisplacement",
-    "fem_linearize": "FEM_PostFilterLinearizedStresses",
+    "fem_linearized_stresses": "FEM_PostFilterLinearizedStresses",
     # Inspection, OpenSCAD, Robot, Material.
     "insp_run": "Inspection_VisualInspection", "insp_update": "Inspection_VisualInspection",
-    "scad_op": "OpenSCAD_Hull", "scad_code": "OpenSCAD_AddOpenSCADElement", "scad_tidy": "OpenSCAD_RefineShapeFeature",
+    "scad_op": "OpenSCAD_Hull", "scad_add_element": "OpenSCAD_AddOpenSCADElement", "scad_tidy": "OpenSCAD_RefineShapeFeature",
     "scad_import": "Std_Import", "scad_export": "Std_Export",
-    "robot_new": "Robot_Create", "robot_path": "Robot_CreateTrajectory", "robot_trajectory": "Robot_TrajectoryCompound",
+    "robot_create": "Robot_Create", "robot_path": "Robot_CreateTrajectory", "robot_trajectory": "Robot_TrajectoryCompound",
     "robot_move": "Robot_RestoreHomePos", "robot_tool": "Robot_AddToolShape", "robot_export": "Robot_ExportKukaFull",
     "material_set": "Material_Edit", "material_clear": "Material_Edit",
     # The Std toolbars every bench has (src/Gui/Workbench.cpp 830-885):
@@ -212,7 +212,7 @@ COMMAND.update({
     "object_set": "Std_Placement", "object_align": "Std_Placement", "object_duplicate": "Std_DuplicateSelection",
     "object_delete": "Std_Delete", "object_appearance": "Std_SetAppearance", "object_freeze": "Std_ToggleFreeze",
     "measure_keep": "Std_Measure", "measure_mass": "Std_Measure", "clearance": "Std_Measure", "import_file": "Std_Import",
-    "asm_check": "Assembly_SolveAssembly", "asm_export": "Assembly_ExportASMT", "asm_motion": "Assembly_CreateSimulation",
+    "asm_check": "Assembly_SolveAssembly", "asm_export": "Assembly_ExportASMT", "asm_create_simulation": "Assembly_CreateSimulation",
 })
 
 # Tools whose button follows one argument: {tool: (argument, {its value,
@@ -471,9 +471,9 @@ OUT_KEYS = ("feature", "sketch", "object", "body", "created", "page", "view", "j
 COLOUR_TOOLS = ("object_appearance",)
 
 OUT_MORE = {"pd_datum": ("datum",), "pd_datum_plane": ("plane",), "pd_binder": ("binder",), "pd_shaft": ("shaft",),
-            "pd_move_feature": ("moved",), "pd_tip": ("tip",), "pd_reorder": ("feature",),
-            "asm_add": ("added",), "asm_sub": ("as",), "asm_new_part": ("inAssembly", "part"), "asm_bom": ("sheet",),
-            "asm_explode": ("view",), "asm_new": ("assembly",), "bim_material": ("on",), "draft_fix": ("object", "dimension"),
+            "pd_move_feature": ("moved",), "pd_tip": ("tip",), "pd_move_feature_in_tree": ("feature",),
+            "asm_add": ("added",), "asm_insert_link": ("as",), "asm_new_part": ("inAssembly", "part"), "asm_bom": ("sheet",),
+            "asm_create_view": ("view",), "asm_create_assembly": ("assembly",), "bim_material": ("on",), "draft_fix": ("object", "dimension"),
             "fea_parts": ("parts",), "meshobj_split": ("pieces",), "cam_dressup": ("dressup",),
             # bim_views: views [{ level, section, view }]; bim_panel_out:
             # cuts [{ panel, cut }] (bim 042, 048 showed the model from the
@@ -487,13 +487,13 @@ OUT_MORE = {"pd_datum": ("datum",), "pd_datum_plane": ("plane",), "pd_binder": (
             # Round 7: the dimensions lined up, formatted or moved (td 066,
             # 068, 070: nothing was selected), a hatch (td 059), the nested
             # pieces and their sheet (bim 046: nothing framed or selected).
-            "td_dim_align": ("dims",), "td_dim_format": ("dims",), "td_dim_repair": ("dimension",),
+            "td_dim_align": ("dims",), "td_dim_format": ("dims",), "td_dimension_repair": ("dimension",),
             "td_hatch": ("hatch",), "bim_nest": ("pieces", "container")}
 # Tools whose own keys name the result alone when given (the answer's
 # "object" is what they read, not what they made): a fit's new body, not the
 # cloud (points 0011); a duplicate's copy (core 0025); the part grounded,
 # not the joint that holds it (asm 032).
-OUT_ONLY = {"points_fit": ("body",), "object_duplicate": ("duplicated",), "asm_ground": ("part",),
+OUT_ONLY = {"points_fit": ("body",), "object_duplicate": ("duplicated",), "asm_toggle_grounded": ("part",),
             "points_mesh": ("mesh",), "points_structure": ("points",), "points_merge": ("points",),
             # Round 7 (16-025): explode: true makes each piece a body and hides
             # the split; selecting and framing the hidden split showed no piece.
@@ -515,7 +515,7 @@ NEW_MOST, NEW_LOOK_MOST = 20, 5000
 SHEET_TOOLS = ("sheet_", "asm_bom", "bim_schedule", "param_")
 # Tools that make a flat plan of a model (a 2D view at Z = 0, a cut sheet):
 # looked at from the top.
-PLAN_TOOLS = ("draft_2d_view", "bim_views", "bim_panel_out", "bim_grid")
+PLAN_TOOLS = ("draft_shape_2d_view", "bim_views", "bim_panel_out", "bim_grid")
 # Families whose results are looked for under other things (a room under
 # the roof, a surface inside a solid, a mesh copy on its source, another
 # body in front of a Part Design feature). Not drawing pages, assemblies
@@ -578,8 +578,8 @@ def sub_names(name, body, args=None):
 
     if name == "sketch_constrain":
         out = [f"Constraint{i + 1}" for i in ints(b.get("added")) if i >= 0]
-    elif name in ("sketch_external", "sketch_project"):
-        # Both answer outside geometry ids (-3 down): sketch_project's
+    elif name in ("sketch_external", "sketch_projection"):
+        # Both answer outside geometry ids (-3 down): sketch_projection's
         # projected lines were never selected when read as Edge ids.
         out = [f"ExternalEdge{-i - 2}" for i in ints(b.get("ids")) if i <= -3]
     elif name.startswith("sketch_"):
@@ -4757,7 +4757,7 @@ def fem_result_scene_map(doc, res, vals, label, unit, hide, session=None):
     FreeCAD's FEM mesh view. In the window (FreeCAD 1.1.3, 17 Nov) the FEM
     meshes had a plain geometry view (ccx_run: "Gui.ViewProviderGeometryObject
     object has no attribute HighlightedNodes"), so resulttools.show_result
-    raised and no map and no scale were drawn after fea_solve; fem_linearize
+    raised and no map and no scale were drawn after fea_solve; fem_linearized_stresses
     showed the result mesh grey. The scene map is what fea_probe and
     fea_chart draw (seen right in r8fem-2/4): each surface point takes its
     nearest node's value. hide (the FEM meshes, post objects) and the solid
@@ -5040,10 +5040,10 @@ def fem_result_shown(doc, body, session=None, name=None):
 
 # ---- FEM pictures: one map at a time, its scale in its unit (round 8) ----------------------
 
-# FEM reads (and fem_linearize) whose answer is a field: drawn on the part
+# FEM reads (and fem_linearized_stresses) whose answer is a field: drawn on the part
 # with a scale in the field's unit (round 8, 03-012…03-042: probe, chart,
 # linearize and heat showed no map, only FreeCAD's empty ±0.5 bar).
-FEM_READ_MAPS = ("fea_heat", "fea_probe", "fea_chart", "fem_linearize")
+FEM_READ_MAPS = ("fea_heat", "fea_probe", "fea_chart", "fem_linearized_stresses")
 # FEM calls that make or change an analysis with no new result: the colours
 # of an older result put away (round 8, 03-033: fea_native's unsolved
 # analysis showed the last solve's von Mises map).
@@ -5191,7 +5191,7 @@ def fem_read_map(doc, name, args, body, session):
     """A FEM read's field drawn on the part with its scale (round 8, item
     3/4): fea_heat its temperatures (°C), fea_probe the displacement (mm,
     the probe points marked), fea_chart the field it charted (MPa or mm),
-    fem_linearize the result's field as FreeCAD colours it
+    fem_linearized_stresses the result's field as FreeCAD colours it
     (setNodeColorByScalars on the result's own mesh) with the line marked.
     FreeCAD's own bars are put away by fem_bars_away. {map, range, unit,
     …}, or {map: None, why}. Never raises."""
@@ -5203,7 +5203,7 @@ def fem_read_map(doc, name, args, body, session):
         a = args if isinstance(args, dict) else {}
         b = body if isinstance(body, dict) else {}
         others = [o for o in getattr(doc, "Objects", None) or () if _is_fem_view(o) and _seen(o)]
-        if name == "fem_linearize":
+        if name == "fem_linearized_stresses":
             res = next(iter(_objects(doc, [b.get("result"), a.get("result")])), None)
             field = b.get("field") or a.get("field") or "von Mises Stress"
             if res is None or getattr(res, "Mesh", None) is None or not hasattr(res, "vonMises"):
@@ -5917,7 +5917,7 @@ class Echo:
         if name.startswith(("pd_", "feature_", "sketch_attach")):
             self._step(tr, "tipShown", lambda: [b.Name for b in bodies_of(doc, args, body, named) if tip_shown(b)])
         self._step(tr, "datumsHidden", datums_after, doc, named)
-        if name == "asm_explode" and args.get("collapse") is True:
+        if name == "asm_create_view" and args.get("collapse") is True:
             self._step(tr, "explodeLinesOff", explode_lines_off, doc)
         sketch = None
         if name.startswith("sketch_"):
@@ -5962,7 +5962,7 @@ class Echo:
         if name in FEM_PUT_AWAY and name not in FEM_RESULT_TOOLS:
             self._step(tr, "femResultsAway", fem_results_away, doc)
         if name in FEM_READ_MAPS:
-            # A change whose answer is a field (fem_linearize): drawn with
+            # A change whose answer is a field (fem_linearized_stresses): drawn with
             # its scale (round 8, 03-020).
             self._step(tr, "femMap", fem_read_map, doc, name, args, body, self.s)
         if name.startswith(("fea_", "fem_")):

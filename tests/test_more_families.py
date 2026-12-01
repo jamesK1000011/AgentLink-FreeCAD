@@ -138,15 +138,15 @@ class MoreFamilies(Base):
                            ("Sh c", [40, y0 + 30, 0], [0, y0 + 30, 0]), ("Sh d", [0, y0, 0], [0, y0 + 30, 0])):
             self.ok("part_wire", {"kind": "line", "from": p, "to": q, "name": name})
         frame = ["Sh a", "Sh b", "Sh c", "Sh d"]
-        b = self.ok("surface_boundary", {"edges": frame, "name": "Sh patch"})
+        b = self.ok("surface_geom_fill", {"edges": frame, "name": "Sh patch"})
         self.assertAlmostEqual(b["area"], 1200, delta=0.01)
         self.assertEqual((b["fill"], b["sides"]), ("stretched", 4))
         # Not going round: refused before FreeCAD is asked.
-        err, out = self.call("surface_boundary", {"edges": ["Sh a", "Sh c", "Sh b", "Sh d"]})
+        err, out = self.call("surface_geom_fill", {"edges": ["Sh a", "Sh c", "Sh b", "Sh d"]})
         self.assertTrue(err)
         self.assertIn("end to end", str(out))
         self.ok("part_wire", {"kind": "line", "from": [100, y0, 0], "to": [110, y0, 0], "name": "Sh e"})
-        err, out = self.call("surface_boundary", {"edges": frame + ["Sh e"]})
+        err, out = self.call("surface_geom_fill", {"edges": frame + ["Sh e"]})
         self.assertTrue(err)
         self.assertIn("these are 5", str(out))
         # Through two opposite sides running the same way: the same rectangle (Sh c runs back, which would twist it).
@@ -218,25 +218,25 @@ class MoreFamilies(Base):
             self.assertIn("cube", f.read())
 
     def test_robot(self):
-        self.have("robot_new")
-        self.ok("robot_new", {"model": "puma", "name": "R1"})
+        self.have("robot_create")
+        self.ok("robot_create", {"model": "puma", "name": "R1"})
         m = self.ok("robot_move", {"robot": "R1", "tcp": {"at": [1000, 200, 800], "ypr": [0, 90, 0]}})
         self.assertTrue(m["reached"])
         self.ok("robot_path", {"name": "R path", "waypoints": [{"at": [1000, 0, 800], "ypr": [0, 90, 0], "speed": 100}, {"at": [1000, 300, 800], "ypr": [0, 90, 0], "speed": 100}]})
-        run = self.ok("robot_run", {"robot": "R1", "trajectory": "R path", "samples": 10})
+        run = self.ok("robot_simulate", {"robot": "R1", "trajectory": "R path", "samples": 10})
         self.assertEqual(run["verdict"], "reaches all")
         k = self.ok("robot_export", {"robot": "R1", "trajectory": "R path", "path": "r.src"})
         self.assertEqual(k["moves"], 2)
 
     def test_robot_hardening(self):
         # From FreeCAD's Robot sources: a point the arm cannot reach leaves the
-        # axes as they were (robot_run said "reaches all" for any path, since
+        # axes as they were (robot_simulate said "reaches all" for any path, since
         # the Tcp property keeps the value asked for); the dress-up's own name
         # for adding an orientation is "AddOrintation"; the edge trajectory's
         # type is Robot::Edge2TracObject; the robot with no kinematics file is
         # FreeCAD's default, not a Puma.
-        self.have("robot_new")
-        n = self.ok("robot_new", {"model": "puma", "name": "Rh"})
+        self.have("robot_create")
+        n = self.ok("robot_create", {"model": "puma", "name": "Rh"})
         self.assertIn("default", n["model"])
         # the tool point at the home pose, not [0, 0, 0] until the first move (live finding)
         self.assertGreater(n["tcp"]["at"][0], 1000)
@@ -247,7 +247,7 @@ class MoreFamilies(Base):
         self.assertFalse(far["reached"])
         self.assertGreater(far["off_mm"], 1000)
         self.ok("robot_path", {"name": "Rh far", "waypoints": [{"at": [9000, 0, 0], "speed": 100}, {"at": [9000, 500, 0], "speed": 100}]})
-        run = self.ok("robot_run", {"robot": "Rh", "trajectory": "Rh far", "samples": 5})
+        run = self.ok("robot_simulate", {"robot": "Rh", "trajectory": "Rh far", "samples": 5})
         self.assertTrue(run["verdict"].startswith("misses"), run)
         self.ok("robot_path", {"name": "Rh near", "waypoints": [{"at": [1825, 0, 2400], "ypr": fwd["tcp"]["ypr"], "speed": 100}, {"at": [1825, 100, 2400], "ypr": fwd["tcp"]["ypr"], "speed": 100}]})
         self.ok("robot_trajectory", {"op": "dress", "trajectory": "Rh near", "ypr": [10, 0, 0], "name": "Rh turned"})
@@ -333,7 +333,7 @@ class MoreFamilies(Base):
         if not (shutil.which("ccx") and shutil.which("gmsh")):
             self.skipTest("ccx and gmsh are not installed")
         self.box("Fe beam", [100, 20, 10], [0, 500, 0])
-        self.ok("fea_setup", {"body": "Fe beam", "material": "PLA", "mesh": 3})
+        self.ok("fea_analysis", {"body": "Fe beam", "material": "PLA", "mesh": 3})
         self.ok("fea_hold", {"faces": {"normal": [-1, 0, 0]}})
         self.ok("fea_load", {"faces": {"normal": [1, 0, 0]}, "force": [0, 0, -20]})
         self.ok("fea_solve", {})
@@ -365,7 +365,7 @@ class MoreFamilies(Base):
         if not (shutil.which("ccx") and shutil.which("gmsh")):
             self.skipTest("ccx and gmsh are not installed")
         self.box("Th bar", [100, 10, 10], [0, 700, 0])
-        self.ok("fea_setup", {"body": "Th bar", "material": "PLA", "mesh": 3})
+        self.ok("fea_analysis", {"body": "Th bar", "material": "PLA", "mesh": 3})
         self.ok("fea_hold", {"faces": {"normal": [-1, 0, 0]}})
         self.ok("fea_load", {"temperature": 50, "alpha": 68e-6})
         free = self.ok("fea_solve", {})
@@ -385,7 +385,7 @@ class MoreFamilies(Base):
         self.ok("part_primitive", {"kind": "cylinder", "radius": 100, "height": 5, "name": "Sp disk"})
         self.box("Sp q", [120, 120, 10], [0, 0, -2])
         self.ok("part_boolean", {"op": "common", "body": "Sp disk", "bodies": ["Sp q"]})
-        self.ok("fea_setup", {"body": "Sp disk", "material": "PLA", "mesh": 5})
+        self.ok("fea_analysis", {"body": "Sp disk", "material": "PLA", "mesh": 5})
         for n in ([-1, 0, 0], [0, -1, 0], [0, 0, -1]):
             self.ok("fea_hold", {"faces": {"normal": n}, "kind": "slide"})
         self.ok("fea_load", {"spin": {"rpm": 10000}})
@@ -401,7 +401,7 @@ class MoreFamilies(Base):
         self.ok("part_boolean", {"op": "cut", "body": "Td plate", "bodies": ["Td hole"], "name": "Td holed"})
         self.ok("td_page", {"action": "new", "paper": "A4", "name": "Td sheet"})
         self.ok("td_view", {"page": "Td sheet", "bodies": ["Td holed"], "direction": "top", "name": "Td top"})
-        m = self.ok("td_centermarks", {"views": ["Td top"]})
+        m = self.ok("td_circle_center_lines", {"views": ["Td top"]})
         self.assertEqual(m["views"][0]["circles"], 1)
         top = self.ok("shape_query", {"body": "Td holed", "normal": [0, 0, 1]})["items"][0]["ref"]
         h = self.ok("td_hatch", {"view": "Td top", "faces": [top]})
@@ -431,7 +431,7 @@ class MoreFamilies(Base):
         self.ok("part_wire", {"kind": "polygon", "sides": 6, "radius": 10, "name": "Pm hex"})
         band = self.ok("part_offset2d", {"shape": "Pm hex", "distance": 2, "fill": True})
         self.assertAlmostEqual(band["area_mm2"], 120 + 3.14159 * 4, delta=0.1)
-        d = self.ok("part_defeature", {"body": "Pm B", "faces": ["Face7"], "name": "Pm plain"})
+        d = self.ok("part_defeaturing", {"body": "Pm B", "faces": ["Face7"], "name": "Pm plain"})
         self.assertAlmostEqual(d["volume_mm3"], 24000, delta=0.5)
         faces = [f"Pm plain.Face{i}" for i in range(1, 7)]
         sol = self.ok("part_extract", {"refs": faces, "build": "solid", "name": "Pm rebuilt"})
@@ -444,9 +444,9 @@ class MoreFamilies(Base):
 
     def test_mesh_more(self):
         self.have("meshobj_boundary")
-        c = self.ok("meshobj_primitive", {"kind": "cylinder", "radius": 5, "height": 20, "at": [0, 900, 0], "name": "Mm cyl"})
+        c = self.ok("meshobj_build_regular_solid", {"kind": "cylinder", "radius": 5, "height": 20, "at": [0, 900, 0], "name": "Mm cyl"})
         self.assertEqual(c["box"], [10.0, 10.0, 20.0])
-        t = self.ok("meshobj_primitive", {"kind": "torus", "radius1": 10, "radius2": 2, "at": [50, 900, 0], "name": "Mm torus"})
+        t = self.ok("meshobj_build_regular_solid", {"kind": "torus", "radius1": 10, "radius2": 2, "at": [50, 900, 0], "name": "Mm torus"})
         self.assertAlmostEqual(t["box"][2], 4.0, delta=0.01)
         self.ok("meshobj_trim", {"mesh": "Mm cyl", "at": [0, 900, 15], "normal": [0, 0, 1]})
         b = self.ok("meshobj_boundary", {"mesh": "Mm cyl"})
@@ -462,7 +462,7 @@ class MoreFamilies(Base):
         c = self.unavailable_skip("bim_covering", {"face": "Bm slab.Face6", "tile": [300, 300], "thickness": 10, "joint": 3})
         if "tiles" in c:
             self.assertAlmostEqual(c["volume_m3"], 6.0 * 0.98 * 0.01, delta=0.002)
-        lay = self.ok("bim_layers", {"layers": [{"material": "Bm brick", "thickness": 215, "density": 1900}, {"material": "Bm plaster", "thickness": 13, "density": 1200}], "objects": ["Bm wall"]})
+        lay = self.ok("bim_multi_material", {"layers": [{"material": "Bm brick", "thickness": 215, "density": 1900}, {"material": "Bm plaster", "thickness": 13, "density": 1200}], "objects": ["Bm wall"]})
         self.assertEqual(lay["total_mm"], 228.0)
         q = self.ok("bim_quantities", {"by": "material"})
         self.assertIn("Layers", q["groups"])
@@ -530,13 +530,13 @@ class MoreFamilies(Base):
 
     def test_robot_trajectory(self):
         self.have("robot_trajectory")
-        self.ok("robot_new", {"name": "Rt robot"})
+        self.ok("robot_create", {"name": "Rt robot"})
         self.ok("robot_path", {"waypoints": [{"at": [400, 0, 400], "type": "PTP"}, {"at": [400, 200, 400], "type": "LIN", "speed": 100}], "name": "Rt t1"})
         self.ok("robot_path", {"waypoints": [{"at": [400, 200, 300], "type": "LIN"}, {"at": [400, 0, 300], "type": "LIN", "speed": 100}], "name": "Rt t2"})
         j = self.ok("robot_trajectory", {"op": "join", "trajectories": ["Rt t1", "Rt t2"]})
         self.assertEqual(j["waypoints"], 4)
         d = self.ok("robot_trajectory", {"op": "dress", "trajectory": "Rt t1", "speed": 50, "move": [0, 0, -100], "name": "Rt dressed"})
-        r = self.ok("robot_run", {"robot": "Rt robot", "trajectory": "Rt dressed"})
+        r = self.ok("robot_simulate", {"robot": "Rt robot", "trajectory": "Rt dressed"})
         for ax in r["axes"]:
             self.assertGreaterEqual(ax["from"], -180.0)
             self.assertLessEqual(ax["to"], 180.0)
@@ -598,16 +598,16 @@ class MoreFamilies(Base):
 
 
     def test_asm_motion_and_draft_extras(self):
-        self.have("asm_motion")
+        self.have("asm_create_simulation")
         self.box("Am plate", [100, 100, 5], [0, 3000, 0])
         self.box("Am post", [10, 10, 20], [70, 3045, 5])
         self.box("Am arm", [60, 6, 5], [20, 3047, 5])
-        self.ok("asm_new", {"parts": ["Am plate", "Am post", "Am arm"], "name": "Am asm"})
-        self.ok("asm_ground", {"assembly": "Am asm", "part": "Am post"})
+        self.ok("asm_create_assembly", {"parts": ["Am plate", "Am post", "Am arm"], "name": "Am asm"})
+        self.ok("asm_toggle_grounded", {"assembly": "Am asm", "part": "Am post"})
         self.ok("asm_joint", {"assembly": "Am asm", "kind": "revolute", "name": "Am pivot", "a": {"part": "Am plate", "element": {"kind": "face", "normal": [0, 0, 1]}},
                               "b": {"part": "Am arm", "element": {"kind": "face", "normal": [0, 0, -1]}}, "reversed": False})
-        self.ok("asm_motion", {"assembly": "Am asm", "action": "save", "name": "Am swing", "keys": [{"Am pivot": 30}, {"Am pivot": 150}]})
-        p = self.ok("asm_motion", {"action": "play", "name": "Am swing", "steps": 4})
+        self.ok("asm_create_simulation", {"assembly": "Am asm", "action": "save", "name": "Am swing", "keys": [{"Am pivot": 30}, {"Am pivot": 150}]})
+        p = self.ok("asm_create_simulation", {"action": "play", "name": "Am swing", "steps": 4})
         self.assertEqual(p["frames"], 5)
         self.assertEqual(p["verdict"], "clear")
         ex = self.unavailable_skip("asm_export", {"assembly": "Am asm"})
@@ -625,7 +625,7 @@ class MoreFamilies(Base):
         if not (shutil.which("ccx") and shutil.which("gmsh")):
             self.skipTest("ccx and gmsh are not installed")
         self.box("Fnl bar", [100, 10, 10], [0, 0, 2400])
-        self.ok("fea_setup", {"body": "Fnl bar", "material": "pla", "mesh": 3})
+        self.ok("fea_analysis", {"body": "Fnl bar", "material": "pla", "mesh": 3})
         self.ok("fea_hold", {"faces": {"normal": [-1, 0, 0]}})
         # 95 N at the tip: 57 MPa at the root, past PLA's 50 but short of a plastic hinge (~125 N)
         self.ok("fea_load", {"faces": {"normal": [1, 0, 0]}, "force": [0, 0, -95]})
@@ -645,7 +645,7 @@ class MoreFamilies(Base):
         if not hasattr(ObjectsFem, "makeSolverElmer"):
             self.skipTest("no Elmer solver object")
         self.box("Fel fin", [60, 20, 10], [0, 0, 2600])
-        self.ok("fea_setup", {"body": "Fel fin", "material": "pla", "mesh": 4})
+        self.ok("fea_analysis", {"body": "Fel fin", "material": "pla", "mesh": 4})
         self.ok("fea_hold", {"faces": {"normal": [-1, 0, 0]}})
         self.ok("fea_load", {"faces": {"normal": [1, 0, 0]}, "force": [0, 0, -200]})
         for bad in ({"solver": "calculix", "equations": ["heat"]},

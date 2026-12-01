@@ -8,7 +8,7 @@
 #   - an add-on's SEE_THROUGH: the body it cut inside made see-through.
 #   - bim_reorder's order in the caption and the tree's rows in sight.
 #   - td_projection's views in the caption.
-#   - td_centermarks: FreeCAD's own crosses off (they mark a slot's ends),
+#   - td_circle_center_lines: FreeCAD's own crosses off (they mark a slot's ends),
 #     the chain lines drawn on whole circles only.
 import json
 import os

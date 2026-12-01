@@ -10,7 +10,7 @@ All sizes are mm; quantities come back in m, m² and m³ (`volume_m3`, `area_m2`
 4. Roof, stairs and rooms: `bim_roof` over a closed outline at the eaves (90 on an edge makes a gable end); `bim_stairs` (check `blondel`, 600–650 mm); `bim_space` for each room's floor area.
 5. Order: `bim_level` for each storey (its `objects`, `elevation`, `height`), then `bim_building { levels }`, which puts it on a site too.
 6. Check: `bim_list` shows the tree; `bim_schedule` gives quantities with totals (`sheet: true` writes a spreadsheet); `bim_quantities` groups by IFC type or material with mass.
-7. More: `bim_frame` (a library section along a path), `bim_truss`, `bim_fence`, `bim_covering`, `bim_layers` (a build-up of materials), `bim_ifc` (IFC type, classification, property sets), `bim_edit` (add, subtract, cut by a plane, join walls, clone).
+7. More: `bim_frame` (a library section along a path), `bim_truss`, `bim_fence`, `bim_covering`, `bim_multi_material` (a build-up of materials), `bim_ifc` (IFC type, classification, property sets), `bim_edit` (add, subtract, cut by a plane, join walls, clone).
 8. Exchange: `bim_preflight`, then `bim_export` writes IFC and reads it back by class; `bim_import` reads one in.
 
 ## traps
@@ -28,7 +28,7 @@ All sizes are mm; quantities come back in m, m² and m³ (`volume_m3`, `area_m2`
 - `bim_curtain_wall`: glazing along points, with mullions about every `vertical` / `horizontal` mm (each straight stretch gets the same count).
 - `bim_rebar`: straight bars in a slab, beam, column or footing (`along`, `layer`, `cover`, `spacing`), laid out in the structure's bounding box. It answers the steel's total length and mass.
 - `bim_panel` (sheet material), `bim_pipe` (along points) with `bim_pipe_connector` (an elbow or tee where pipes' ends meet), `bim_equipment` (any object made a fixture or furniture), `bim_grid` (grid lines; `"Grid X"` stands at x positions and runs along Y) with `bim_structural_system` (a column on every crossing).
-- `bim_material` makes a material with its density and puts it on components. `bim_section` makes a section plane: `td_bim` draws it on a page; `export { section: z }` writes a plan cut as DXF/SVG; `bim_views` makes flat plan views of the levels.
+- `bim_material` makes a material with its density and puts it on components. `bim_section` makes a section plane: `td_arch_view` draws it on a page; `export { section: z }` writes a plan cut as DXF/SVG; `bim_views` makes flat plan views of the levels.
 - `bim_member` answers mass and kg/m (root radii left out, so a little light).
 - Panels to the cutter: `bim_panel_out { kind: "cut" }` gives each panel's outline, `kind: "sheet"` lays them on a stock sheet; `bim_nest` nests flat single-face pieces into a sheet face (slow; no margin in FreeCAD 1.1).
 - Tidying: `bim_component` (a shape made a BIM object, clones), `bim_remove_shape`, `bim_reextrude`, `bim_rewire`, `bim_glue`, `bim_trash`, `bim_reorder`, `bim_ifc_brep`, `bim_reference`, `bim_image_plane`, `bim_library`.

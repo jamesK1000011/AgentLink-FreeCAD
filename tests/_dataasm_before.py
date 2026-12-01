@@ -9,8 +9,8 @@ import json
 
 BEFORE = json.loads(r'''
 {
- "asm_new": {
-  "name": "asm_new",
+ "asm_create_assembly": {
+  "name": "asm_create_assembly",
   "description": "Put bodies together in a new assembly (FreeCAD's Assembly workbench): parts by label — the bodies themselves move into it (not links), and a body is in one assembly only. The first is grounded (held fixed) unless ground names another or is false; with nothing grounded no joint solves. Reply: assembly, parts, grounded. Then asm_joint between them.",
   "inputSchema": {
    "type": "object",
@@ -61,8 +61,8 @@ BEFORE = json.loads(r'''
   "reads": {},
   "group": "assembly"
  },
- "asm_ground": {
-  "name": "asm_ground",
+ "asm_toggle_grounded": {
+  "name": "asm_toggle_grounded",
   "description": "Hold a part fixed where it stands (grounded: true, the default) or let it move again (false). An assembly needs at least one grounded part: with none every solve answers \"no part is grounded\". Reply: grounded, every part held.",
   "inputSchema": {
    "type": "object",
@@ -309,8 +309,8 @@ BEFORE = json.loads(r'''
   "reads": {},
   "group": "assembly"
  },
- "asm_motion": {
-  "name": "asm_motion",
+ "asm_create_simulation": {
+  "name": "asm_create_simulation",
   "description": "Saved motions of an assembly, kept by Agent Link in the document (not FreeCAD's own Simulation object): action save (name, keys: two or more [{ joint: value, … }, …] in order, degrees or mm from each joint's own zero, as asm_pose) | play (name: steps between keys, 6; clearance; keep: true leaves it at the last frame, else every joint is put back; placements: true adds every part's place per frame; path writes the frames as JSON; limit: frames listed, 40) | list (the default) | delete. Play poses each joint in turn (asm_pose, so only revolute, slider and cylindrical joints) and answers frames, frameList [{ frame, poses, overlaps }], clashFrames and a verdict. Frames × pairs of parts is the cost: keep steps low on big assemblies.",
   "inputSchema": {
    "type": "object",
@@ -460,8 +460,8 @@ BEFORE = json.loads(r'''
   "reads": {},
   "group": "assembly"
  },
- "asm_explode": {
-  "name": "asm_explode",
+ "asm_create_view": {
+  "name": "asm_create_view",
   "description": "Spread an assembly's parts out to see how it goes together: factor (1.6: 60% further from the middle; over 1, at most 10), or along an axis \"x\" | \"y\" | \"z\" | [x,y,z] stacked in the order they sit with gap mm; parts (default every one not grounded). Made as FreeCAD's own Exploded View (Assembly: a move step a part) where this FreeCAD has it (by says which). The parts stay moved and the joints are suppressed until collapse: true puts both back (kept in the file) — do not asm_joint, asm_pose or asm_sweep in between. Reply: exploded { part: [dx, dy, dz] }, view, jointsOff.",
   "inputSchema": {
    "type": "object",
@@ -499,9 +499,9 @@ BEFORE = json.loads(r'''
   "reads": {},
   "group": "assembly"
  },
- "asm_sub": {
-  "name": "asm_sub",
-  "description": "Put an assembly into another as a sub-assembly (FreeCAD's Assembly::AssemblyLink): sub (the assembly to put in), assembly (the one it goes into), rigid (true, the default: it moves as one part; false: its own joints still move), name. It is linked, not moved: the sub stays an assembly of its own. Reply: as (its label in the parent), type, rigid, solve. asm_check checks its parts where they stand; asm_bom itemises them. asm_joint and asm_ground do not take a sub-assembly as a part yet: place it with object_set (Placement).",
+ "asm_insert_link": {
+  "name": "asm_insert_link",
+  "description": "Put an assembly into another as a sub-assembly (FreeCAD's Assembly::AssemblyLink): sub (the assembly to put in), assembly (the one it goes into), rigid (true, the default: it moves as one part; false: its own joints still move), name. It is linked, not moved: the sub stays an assembly of its own. Reply: as (its label in the parent), type, rigid, solve. asm_check checks its parts where they stand; asm_bom itemises them. asm_joint and asm_toggle_grounded do not take a sub-assembly as a part yet: place it with object_set (Placement).",
   "inputSchema": {
    "type": "object",
    "properties": {
@@ -531,7 +531,7 @@ BEFORE = json.loads(r'''
  },
  "asm_bom": {
   "name": "asm_bom",
-  "description": "The bill of materials: FreeCAD's own BOM object (Assembly::BomObject, a spreadsheet the workbench regenerates on recompute) with Index, Name, Quantity, and Material, Mass (g) and Volume (cm3) filled from the materials recorded (material_set); columns adds more (\"File Name\"; \".Label2\" — a name starting with a dot — reads that property off each part; any other name is a column FreeCAD keeps for values filled in by hand); name. Each call makes a new one. Reply: bom, sheet (the object's name for sheet_read and td_table { sheet }), native, parts [{ name, material, mass, volume }]; a part with no material has no mass.",
+  "description": "The bill of materials: FreeCAD's own BOM object (Assembly::BomObject, a spreadsheet the workbench regenerates on recompute) with Index, Name, Quantity, and Material, Mass (g) and Volume (cm3) filled from the materials recorded (material_set); columns adds more (\"File Name\"; \".Label2\" — a name starting with a dot — reads that property off each part; any other name is a column FreeCAD keeps for values filled in by hand); name. Each call makes a new one. Reply: bom, sheet (the object's name for sheet_read and td_spreadsheet_view { sheet }), native, parts [{ name, material, mass, volume }]; a part with no material has no mass.",
   "inputSchema": {
    "type": "object",
    "properties": {

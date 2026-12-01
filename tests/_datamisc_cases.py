@@ -12,7 +12,7 @@ FILES = ("measure", "inspection", "notes", "robot", "ifc")
 CONVERTED = {**{k: "measure" for k in ("measure_keep", "shape_query", "measure", "section", "measure_mass", "clearance")},
              **{k: "inspection" for k in ("insp_run", "insp_update", "insp_read", "insp_list", "insp_faces", "insp_export")},
              **{k: "notes" for k in ("note_add", "note_list", "note_answer", "note_done", "note_delete", "steps_list", "steps_render")},
-             **{k: "robot" for k in ("robot_trajectory", "robot_new", "robot_move", "robot_path", "robot_run", "robot_export")},
+             **{k: "robot" for k in ("robot_trajectory", "robot_create", "robot_move", "robot_path", "robot_simulate", "robot_export")},
              **{k: "bim" for k in ("ifc_open", "ifc_find", "ifc_edit", "ifc_remove", "ifc_save", "ifc_diff")}}
 # Tools of those files kept as code, and why: none.
 KEPT = {}
@@ -106,9 +106,9 @@ EXPECT = {('shape_query', 'two listed, more left'): {'found': 6, 'more': 4},
                                                      {'name': 'Fillet', 'label': 'Fillet', 'type': 'Fillet', 'volume': 1000.2, 'change': 0.2, 'key': 'Radius 1.5', 'tip': True, 'step': 3}]},
  ('steps_render', 'a step with no shape is left out'): {'files': ['<out>/steps_Housing/step_01.png', '<out>/steps_Housing/step_03.png'], 'sheet': '<out>/steps_Housing/steps.png'},
  ('steps_render', 'view wrong'): ['refused', 'invalid_input', 'view: iso, iso-front-left, iso-rear-left, iso-rear-right, top, bottom, front, rear, left, right.'],
- ('robot_new', 'a KUKA model this FreeCAD ships, with its picture'): {'robot': 'Robot kr16', 'model': "KUKA KR16 (FreeCAD's library)", 'step': 1},
- ('robot_new', 'placed, with a tool'): {'tcp': {'at': [0.0, 0.0, 120.0], 'ypr': [0.0, 0.0, 0.0]}, 'flange': {'at': [0.0, 0.0, 0.0], 'ypr': [0.0, 0.0, 0.0]}},
- ('robot_new', 'kinematics not there'): ['refused',
+ ('robot_create', 'a KUKA model this FreeCAD ships, with its picture'): {'robot': 'Robot kr16', 'model': "KUKA KR16 (FreeCAD's library)", 'step': 1},
+ ('robot_create', 'placed, with a tool'): {'tcp': {'at': [0.0, 0.0, 120.0], 'ypr': [0.0, 0.0, 0.0]}, 'flange': {'at': [0.0, 0.0, 0.0], 'ypr': [0.0, 0.0, 0.0]}},
+ ('robot_create', 'kinematics not there'): ['refused',
                                          'not_found',
                                          'kinematics: <out>/gone.csv — no such file. A CSV: one header line, then six lines (axis 1 … 6) of a, alpha, d, theta, rotDir, maxAngle, minAngle, velocity '
                                          '(Denavit-Hartenberg, mm and degrees).'],
@@ -116,7 +116,7 @@ EXPECT = {('shape_query', 'two listed, more left'): {'found': 6, 'more': 4},
  ('robot_move', "the solver's whole turns taken out"): {'axes': [10.0, 20.0, 30.0, 0.0, 0.0, 0.0], 'reached': True},
  ('robot_path', 'three waypoints'): {'trajectory': 'Trajectory', 'waypoints': 3, 'length': 700.0, 'seconds': 1.6, 'step': 1},
  ('robot_path', 'no edge trajectory in this FreeCAD'): ['refused', 'unavailable', "This FreeCAD's Robot module has no edge trajectory (Robot::Edge2TracObject): give waypoints instead."],
- ('robot_run', 'misses the far end'): {'verdict': 'misses 4 of 9 points',
+ ('robot_simulate', 'misses the far end'): {'verdict': 'misses 4 of 9 points',
                                        'worst_mm': 2000.0,
                                        'axes': [{'axis': 1, 'from': -160.0, 'to': 150.0},
                                                 {'axis': 2, 'from': 0.0, 'to': 0.0},
@@ -124,7 +124,7 @@ EXPECT = {('shape_query', 'two listed, more left'): {'found': 6, 'more': 4},
                                                 {'axis': 4, 'from': 4.0, 'to': 4.0},
                                                 {'axis': 5, 'from': 5.0, 'to': 5.0},
                                                 {'axis': 6, 'from': 6.0, 'to': 6.0}]},
- ('robot_run', 'reaches all'): {'verdict': 'reaches all', 'samples': 5},
+ ('robot_simulate', 'reaches all'): {'verdict': 'reaches all', 'samples': 5},
  ('robot_trajectory', "an older module's trajectory: no size, no length"): {'waypoints': 3, 'length_mm': None},
  ('robot_trajectory', 'add unknown'): ['refused',
                                        'invalid_input',
@@ -650,7 +650,7 @@ def cases(fc, tmp, old, new):
 
     pose = {"at": [100, 200, 300], "ypr": [0, 90, 0]}
 
-    T = "robot_new"
+    T = "robot_create"
     yield T, "the default: no KUKA file here", none, {}
     yield T, "puma, named", none, {"model": "puma", "name": "Old faithful"}
     yield T, "a KUKA model this FreeCAD ships, with its picture", prep(kuka_files("kr16.csv", "kr16.wrl")), {"model": "kr16"}
@@ -719,7 +719,7 @@ def cases(fc, tmp, old, new):
     yield T, "a waypoint's ypr wrong", none, {"waypoints": [{"at": [0, 0, 0], "ypr": [1, 2, True]}, {"at": [1, 0, 0]}]}
     yield T, "crash: deviation not a number", prep(rail), {"edges": ["Rail.Edge1"], "deviation": "tight"}
 
-    T = "robot_run"
+    T = "robot_simulate"
     yield T, "reaches all", prep(arm(), path()), {"trajectory": "Path", "samples": 5}
     yield T, "a hundred samples by default, a tool set", prep(arm(tool=(0, 0, 100)), path()), {"robot": "Arm", "trajectory": "Path"}
     yield T, "misses the far end", prep(arm(axes=(1, 2, 3, 4, 5, 6)), path(pts=((0, 0, 0), (4000, 0, 0)))), {"trajectory": "Path", "samples": 9}

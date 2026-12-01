@@ -10,9 +10,9 @@ FILES = ("meshobj", "points")
 # tool -> its group
 CONVERTED = {
     **{k: "mesh" for k in (
-        "meshobj_unwrap", "meshobj_from_shape", "meshobj_info", "meshobj_repair", "meshobj_decimate", "meshobj_refine", "meshobj_smooth",
+        "meshobj_unwrap", "meshobj_from_shape", "meshobj_info", "meshobj_repair", "meshobj_decimating", "meshobj_refine", "meshobj_smoothing",
         "meshobj_edit", "meshobj_trim", "meshobj_transform", "meshobj_boolean", "meshobj_sections", "meshobj_split", "meshobj_segments",
-        "meshobj_curvature", "meshobj_project", "meshobj_primitive", "meshobj_merge", "meshobj_boundary", "meshobj_export")},
+        "meshobj_curvature", "meshobj_project", "meshobj_build_regular_solid", "meshobj_merge", "meshobj_boundary", "meshobj_export")},
     **{k: "points" for k in ("points_import", "points_sample", "points_info", "points_crop", "points_fit", "points_merge", "points_mesh", "points_export")},
 }
 
@@ -32,13 +32,13 @@ UNREACHED = [
 # What some cases must have answered (so that two empty runs alike do not pass).
 EXPECT = {
     ("meshobj_info", "clean"): {"mesh": "Cube", "facets": 12, "solid": True, "verdict": "clean"},
-    ("meshobj_decimate", "half"): {"reduced": "12 → 6 triangles", "before": {"facets": 12}},
+    ("meshobj_decimating", "half"): {"reduced": "12 → 6 triangles", "before": {"facets": 12}},
     ("meshobj_repair", "a tear undone"): {"did": ["normals", "duplicates", "nonmanifolds", "degenerate", "folds", "indices", "pointsonedges"]},
     ("meshobj_trim", "preview"): {"preview": True, "wouldRemove": 2, "wouldCut": 8},
     ("meshobj_boundary", "open cube"): {"loops": 1, "openEdges": 4, "wires": "Open boundary"},
     ("meshobj_boolean", "union"): {"op": "union", "mesh": "Cube union Other"},
     ("meshobj_edit", "use"): {"mesh": "Cube", "used": True},
-    ("meshobj_primitive", "box"): {"mesh": "Mesh box", "kind": "box"},
+    ("meshobj_build_regular_solid", "box"): {"mesh": "Mesh box", "kind": "box"},
     ("meshobj_split", "two pieces"): {"from": "Cube", "pieces": ["Cube 1", "Cube 2"]},
     ("points_info", "a grid"): {"object": "Scan", "points": 100, "box": [9.0, 9.0, 0.9]},
     ("points_crop", "box"): {"from": 100, "kept": 25},
@@ -127,28 +127,28 @@ def cases(fc, tmp):
     C("meshobj_repair", "inside out", {"fix": ["normals"]}, lambda s: s.mesh("Cube", fc.cube(volume=-1000.0)))
 
     # ---- decimate, refine, smooth, offset (already data) ----
-    C("meshobj_decimate", "half", {})
-    C("meshobj_decimate", "facets", {"facets": 8, "copy": True})
-    C("meshobj_decimate", "facets too many", {"facets": 12})
-    C("meshobj_decimate", "facets too few", {"facets": 3})
-    C("meshobj_decimate", "bad reduction", {"reduction": 1})
-    C("meshobj_decimate", "reduction not a number", {"reduction": "half"})
-    C("meshobj_decimate", "bad tolerance", {"tolerance": 0})
-    C("meshobj_decimate", "stops short", {"reduction": 0.5, "tolerance": 0.02}, None, decimate_stops=True)
+    C("meshobj_decimating", "half", {})
+    C("meshobj_decimating", "facets", {"facets": 8, "copy": True})
+    C("meshobj_decimating", "facets too many", {"facets": 12})
+    C("meshobj_decimating", "facets too few", {"facets": 3})
+    C("meshobj_decimating", "bad reduction", {"reduction": 1})
+    C("meshobj_decimating", "reduction not a number", {"reduction": "half"})
+    C("meshobj_decimating", "bad tolerance", {"tolerance": 0})
+    C("meshobj_decimating", "stops short", {"reduction": 0.5, "tolerance": 0.02}, None, decimate_stops=True)
     C("meshobj_refine", "once", {})
     C("meshobj_refine", "three, optimized, copy", {"rounds": 3, "optimize": True, "copy": True})
     C("meshobj_refine", "bad rounds", {"rounds": 4})
     C("meshobj_refine", "rounds true", {"rounds": True})
     C("meshobj_refine", "too many", {"rounds": 3}, lambda s: s.mesh("Big", fc.Mesh([(0, 0, 0), (1, 0, 0), (0, 1, 0)], [(0, 1, 2)] * 80000)))
-    C("meshobj_smooth", "taubin", {})
-    C("meshobj_smooth", "laplace", {"method": "laplace", "iterations": 5, "lambda": 0.5})
-    C("meshobj_smooth", "taubin with mu", {"lambda": 0.5, "mu": 0.1, "copy": True, "name": "Smooth"})
-    C("meshobj_smooth", "bad iterations", {"iterations": 0})
-    C("meshobj_smooth", "iterations not whole", {"iterations": 2.5})
-    C("meshobj_smooth", "bad method", {"method": "magic"})
-    C("meshobj_smooth", "shrinks", {}, None, shrinks=0.8)
-    C("meshobj_smooth", "shrinks a little", {}, None, shrinks=0.99)
-    C("meshobj_smooth", "open mesh", {}, opened)
+    C("meshobj_smoothing", "taubin", {})
+    C("meshobj_smoothing", "laplace", {"method": "laplace", "iterations": 5, "lambda": 0.5})
+    C("meshobj_smoothing", "taubin with mu", {"lambda": 0.5, "mu": 0.1, "copy": True, "name": "Smooth"})
+    C("meshobj_smoothing", "bad iterations", {"iterations": 0})
+    C("meshobj_smoothing", "iterations not whole", {"iterations": 2.5})
+    C("meshobj_smoothing", "bad method", {"method": "magic"})
+    C("meshobj_smoothing", "shrinks", {}, None, shrinks=0.8)
+    C("meshobj_smoothing", "shrinks a little", {}, None, shrinks=0.99)
+    C("meshobj_smoothing", "open mesh", {}, opened)
 
     # ---- edit on a copy ----
     def editing(s):
@@ -169,7 +169,7 @@ def cases(fc, tmp):
     C("meshobj_edit", "copy gone", {"action": "use"}, lambda s: (s.mesh("Cube"), s.doc.records.update(meshEdit='{"Cube": "Cube (editing)"}')))
     C("meshobj_edit", "copy gone, discard", {"action": "discard"}, lambda s: (s.mesh("Cube"), s.doc.records.update(meshEdit='{"Cube": "Cube (editing)"}')))
     C("meshobj_edit", "bad action", {"action": "magic"}, editing)
-    C("meshobj_decimate", "on the copy being edited", {"mesh": "Cube"}, editing)
+    C("meshobj_decimating", "on the copy being edited", {"mesh": "Cube"}, editing)
 
     # ---- trim ----
     C("meshobj_trim", "default", {"at": [0, 0, 5]})
@@ -280,28 +280,28 @@ def cases(fc, tmp):
     C("meshobj_project", "nothing lands", {"shape": "Line"}, under, projection="none")
 
     # ---- primitives ----
-    C("meshobj_primitive", "box", {}, none)
-    C("meshobj_primitive", "box sized, placed, named", {"size": [1, 2, 3], "at": [5, 5, 5], "name": "Brick"}, none)
-    C("meshobj_primitive", "bad size", {"size": [1, 2, 0]}, none)
-    C("meshobj_primitive", "bad at", {"at": "here"}, none)
-    C("meshobj_primitive", "bad segments", {"segments": 2}, none)
-    C("meshobj_primitive", "sphere", {"kind": "sphere", "radius": 3, "segments": 24}, none)
-    C("meshobj_primitive", "sphere bad radius", {"kind": "sphere", "radius": 0}, none)
-    C("meshobj_primitive", "sphere radius not a number", {"kind": "sphere", "radius": "3"}, none)
-    C("meshobj_primitive", "cylinder", {"kind": "cylinder", "radius": 4, "height": 1000}, none)
-    C("meshobj_primitive", "cylinder bad radius", {"kind": "cylinder", "radius": 0}, none)
-    C("meshobj_primitive", "cylinder bad height", {"kind": "cylinder", "height": -1}, none)
-    C("meshobj_primitive", "cone", {"kind": "cone", "radius2": 2}, none)
-    C("meshobj_primitive", "cone to a point", {"kind": "cone"}, none)
-    C("meshobj_primitive", "cone bad radius2", {"kind": "cone", "radius2": -1}, none)
-    C("meshobj_primitive", "torus", {"kind": "torus"}, none)
-    C("meshobj_primitive", "torus on its side", {"kind": "torus", "radius": 20, "radius2": 5}, none, torus_on_side=True)
-    C("meshobj_primitive", "torus bad ring", {"kind": "torus", "radius": 0}, none)
-    C("meshobj_primitive", "torus bad tube", {"kind": "torus", "radius2": 0}, none)
-    C("meshobj_primitive", "torus tube too wide", {"kind": "torus", "radius": 2, "radius2": 2}, none)
-    C("meshobj_primitive", "bad kind", {"kind": "teapot"}, none)
+    C("meshobj_build_regular_solid", "box", {}, none)
+    C("meshobj_build_regular_solid", "box sized, placed, named", {"size": [1, 2, 3], "at": [5, 5, 5], "name": "Brick"}, none)
+    C("meshobj_build_regular_solid", "bad size", {"size": [1, 2, 0]}, none)
+    C("meshobj_build_regular_solid", "bad at", {"at": "here"}, none)
+    C("meshobj_build_regular_solid", "bad segments", {"segments": 2}, none)
+    C("meshobj_build_regular_solid", "sphere", {"kind": "sphere", "radius": 3, "segments": 24}, none)
+    C("meshobj_build_regular_solid", "sphere bad radius", {"kind": "sphere", "radius": 0}, none)
+    C("meshobj_build_regular_solid", "sphere radius not a number", {"kind": "sphere", "radius": "3"}, none)
+    C("meshobj_build_regular_solid", "cylinder", {"kind": "cylinder", "radius": 4, "height": 1000}, none)
+    C("meshobj_build_regular_solid", "cylinder bad radius", {"kind": "cylinder", "radius": 0}, none)
+    C("meshobj_build_regular_solid", "cylinder bad height", {"kind": "cylinder", "height": -1}, none)
+    C("meshobj_build_regular_solid", "cone", {"kind": "cone", "radius2": 2}, none)
+    C("meshobj_build_regular_solid", "cone to a point", {"kind": "cone"}, none)
+    C("meshobj_build_regular_solid", "cone bad radius2", {"kind": "cone", "radius2": -1}, none)
+    C("meshobj_build_regular_solid", "torus", {"kind": "torus"}, none)
+    C("meshobj_build_regular_solid", "torus on its side", {"kind": "torus", "radius": 20, "radius2": 5}, none, torus_on_side=True)
+    C("meshobj_build_regular_solid", "torus bad ring", {"kind": "torus", "radius": 0}, none)
+    C("meshobj_build_regular_solid", "torus bad tube", {"kind": "torus", "radius2": 0}, none)
+    C("meshobj_build_regular_solid", "torus tube too wide", {"kind": "torus", "radius": 2, "radius2": 2}, none)
+    C("meshobj_build_regular_solid", "bad kind", {"kind": "teapot"}, none)
     for k in ("box", "sphere", "cylinder", "cone", "torus"):
-        C("meshobj_primitive", f"{k}: FreeCAD cannot build it", {"kind": k}, none, create_raises=True)
+        C("meshobj_build_regular_solid", f"{k}: FreeCAD cannot build it", {"kind": k}, none, create_raises=True)
 
     # ---- merge, boundary, export ----
     C("meshobj_merge", "two", {"meshes": ["Cube", "Other"]}, two)

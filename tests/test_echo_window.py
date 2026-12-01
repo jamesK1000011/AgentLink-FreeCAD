@@ -138,7 +138,7 @@ class Buttons(unittest.TestCase):
         self.assertEqual(echo.command_for("sketch_array", {"rows": 2}), "Sketcher_Translate")
         self.assertEqual(echo.command_for("sketch_mirror", {}), "Sketcher_MirrorSketch")
         self.assertEqual(echo.command_for("sketch_merge", {}), "Sketcher_MergeSketches")
-        self.assertEqual(echo.command_for("sketch_project", {}), "Sketcher_Projection")
+        self.assertEqual(echo.command_for("sketch_projection", {}), "Sketcher_Projection")
         self.assertEqual(echo.command_for("sketch_join", {}), "Sketcher_JoinCurves")
 
     def test_every_changing_sketch_tool_has_a_button(self):
@@ -486,8 +486,8 @@ class Selected(unittest.TestCase):
 
 class Words(unittest.TestCase):
     def test_what_was_done(self):
-        self.assertEqual(activity.did("asm_ground", {"part": "Base", "grounded": False}), "Let Base move again")
-        self.assertEqual(activity.did("asm_ground", {"part": "Base"}), "Fixed Base in place")
+        self.assertEqual(activity.did("asm_toggle_grounded", {"part": "Base", "grounded": False}), "Let Base move again")
+        self.assertEqual(activity.did("asm_toggle_grounded", {"part": "Base"}), "Fixed Base in place")
         self.assertEqual(activity.did("pd_tip", {"body": "Hist"}), "Read Hist's tip")
         self.assertEqual(activity.did("pd_tip", {"body": "Hist", "feature": "H1"}), "Set Hist's tip to H1")
         self.assertEqual(activity.did("feature_edit", {"feature": "Pocket 2", "values": {"Refine": True}}), "Set Pocket 2 Refine to on")

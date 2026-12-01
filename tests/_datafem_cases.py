@@ -6,10 +6,10 @@
 
 # The family files whose tools were converted.
 FILES = ("material", "fem_more", "strength")
-STRENGTH = ("fea_setup", "fea_hold", "fea_load", "fea_results", "fea_clear", "fea_refine", "fea_export", "fea_probe", "fea_chart", "fea_modes", "fea_buckle", "fea_heat", "fea_shell", "fea_parts", "fea_native", "fea_solve")
+STRENGTH = ("fea_analysis", "fea_hold", "fea_load", "fea_results", "fea_clear", "fea_mesh_region", "fea_export", "fea_probe", "fea_chart", "fea_modes", "fea_buckle", "fea_heat", "fea_shell", "fea_parts", "fea_native", "fea_solve")
 # Each converted tool and its group.
 CONVERTED = {**{k: "material" for k in ("material_list", "material_get", "material_set", "material_clear")},
-             **{k: "fem_more" for k in ("fem_add", "fem_mesh", "fem_linearize")},
+             **{k: "fem_more" for k in ("fem_add", "fem_mesh", "fem_linearized_stresses")},
              **{k: "strength" for k in STRENGTH}}
 # Tools of those files kept as code, and why: none.
 KEPT = {}
@@ -30,14 +30,14 @@ EXPECT = {
     ("fem_mesh", "netgen says why"): ["refused", "unavailable", "Netgen did not mesh here (Error: surface 2 | Error: no mesh): it needs Netgen installed with this FreeCAD's Python. fea_native makes a Gmsh mesh instead."],
     ("fem_mesh", "to_mesh, deformed, named"): {"mesh": "Skin", "facets": 12, "deformed": "CCX_Results"},
     ("fem_mesh", "clear_groups"): {"mesh": "Mesh", "cleared": 2, "groups": 0},
-    ("fem_linearize", "a pipeline"): {"result": "Pipeline", "field": "von Mises Stress", "thickness": 4.0, "membrane": 20.0, "bending": 0.0, "membranePlusBending": 20.0, "peak": 30.0, "points": 5},
-    ("fem_linearize", "von Mises across a wall"): {"result": "CCX_Results", "thickness": 9.0, "membrane": 54.875, "bending": 45.6446, "membranePlusBending": 100.5196, "peak": 100.0, "points": 41},
-    ("fem_linearize", "leaves the part"): ["refused", "invalid_input", "The line runs 90.01 mm from any node of the mesh: it leaves the part. from and to go across the wall, on its two faces."],
-    ("fea_setup", "a mesh too fine to solve"): ["refused", "invalid_input", "mesh 0.1 mm makes some 7,999,999 elements: too many to solve here — 0.3 mm or more."],
-    ("fea_setup", "a solid of a one-solid body"): ["refused", "invalid_state", "solid: 1 to 1 — Block has 1 solid: study the body itself (leave solid out)."],
+    ("fem_linearized_stresses", "a pipeline"): {"result": "Pipeline", "field": "von Mises Stress", "thickness": 4.0, "membrane": 20.0, "bending": 0.0, "membranePlusBending": 20.0, "peak": 30.0, "points": 5},
+    ("fem_linearized_stresses", "von Mises across a wall"): {"result": "CCX_Results", "thickness": 9.0, "membrane": 54.875, "bending": 45.6446, "membranePlusBending": 100.5196, "peak": 100.0, "points": 41},
+    ("fem_linearized_stresses", "leaves the part"): ["refused", "invalid_input", "The line runs 90.01 mm from any node of the mesh: it leaves the part. from and to go across the wall, on its two faces."],
+    ("fea_analysis", "a mesh too fine to solve"): ["refused", "invalid_input", "mesh 0.1 mm makes some 7,999,999 elements: too many to solve here — 0.3 mm or more."],
+    ("fea_analysis", "a solid of a one-solid body"): ["refused", "invalid_state", "solid: 1 to 1 — Block has 1 solid: study the body itself (leave solid out)."],
     ("fea_hold", "pin"): {"kind": "pin", "holds": 2, "note": "Held in x, z only."},
     ("fea_load", "gravity, 2 g"): {"load": {"kind": "gravity", "gravity": [0.0, 0.0, -2.0]}, "loads": 2},
-    ("fea_refine", "not finer"): ["refused", "invalid_input", "size 2 is not finer than the study's mesh (2 mm)."],
+    ("fea_mesh_region", "not finer"): ["refused", "invalid_input", "size 2 is not finer than the study's mesh (2 mm)."],
     ("fea_clear", "a study and its results"): {"cleared": True},
     ("fea_results", "the body gone"): {"stale": True, "staleWhy": ["the body is gone"], "next": "fea_solve again."},
     ("fea_export", "the csv, named"): {"files": {"csv": "<out>/bracket-run-2.csv"}, "nodes": 6, "elements": 1},
@@ -57,7 +57,7 @@ EXPECT = {
     ("fea_solve", "parts tied"): {"joined": {"how": "tie", "interfaces": 1}, "safety": None,
                                   "solvedBy": "Agent Link's own CalculiX deck — several parts tied or in contact (fea_parts) are solved by its own deck"},
     ("fea_solve", "two solids, one held by nothing"): ["refused", "invalid_state", "Twin is 2 separate solids and solid 2 (at [5.0, 5.0, 5.0]) touches no held face: a part held by nothing has no static answer, "
-                                                       "and solids that only touch are not joined in the study. Hold each solid too (fea_hold its faces), study one alone (fea_setup { solid: n }), or fuse them for a check of the whole."],
+                                                       "and solids that only touch are not joined in the study. Hold each solid too (fea_hold its faces), study one alone (fea_analysis { solid: n }), or fuse them for a check of the whole."],
     ("fea_solve", "nothing holds it"): ["refused", "invalid_state", "Nothing holds the part: fea_hold the faces it is mounted by — a free body has no static answer."],
 }
 # Refusals written in the data that no case here reaches.
@@ -266,8 +266,8 @@ def cases(fc, tmp, old, new):
     case(t, "an action unknown", prep(fem_mesh_obj()), {"action": "refine", "mesh": "Mesh"})
     case(t, "no action", prep(fem_mesh_obj()), {"mesh": "Mesh"})
     case(t, "no FEM", prep(block, missing=("ObjectsFem",)), {"action": "netgen", "body": "Block"})
-    # ---- fem_linearize ----
-    t = "fem_linearize"
+    # ---- fem_linearized_stresses ----
+    t = "fem_linearized_stresses"
 
     def pipeline(s):
         fc.fem_object(s.doc, "Fem::FemPostPipeline", "Pipeline")
@@ -288,7 +288,7 @@ def cases(fc, tmp, old, new):
     case(t, "to not a point", prep(result), {"result": "CCX_Results", "from": [0, 0, 1], "to": "up"})
     case(t, "no result named", prep(result), {"from": [0, 0, 1], "to": [0, 0, 10]})
     case(t, "not a result", prep(block), {"result": "Block", "from": [0, 0, 1], "to": [0, 0, 10]})
-    # ---- the strength study: fea_setup, fea_hold, fea_load, fea_refine, fea_clear ----
+    # ---- the strength study: fea_analysis, fea_hold, fea_load, fea_mesh_region, fea_clear ----
     from agentlink import geometry as geo
 
     def twin(s):
@@ -321,7 +321,7 @@ def cases(fc, tmp, old, new):
     def gone(s):
         s.doc.removeObject("Body")
 
-    t = "fea_setup"
+    t = "fea_analysis"
     case(t, "the one body", prep(block), {})
     case(t, "a mesh size and a filament", prep(block), {"body": "Block", "mesh": 1.5, "material": "PETG"})
     case(t, "a library card by name", prep(block), {"material": "steel-s235"})
@@ -394,7 +394,7 @@ def cases(fc, tmp, old, new):
     case(t, "no kind", prep(block, study()), {"faces": "Face2"})
     case(t, "clear", prep(block, study()), {"clear": True})
     case(t, "no study", prep(block), {"gravity": True})
-    t = "fea_refine"
+    t = "fea_mesh_region"
     case(t, "near a face", prep(block, study()), {"faces": "Face3", "size": 0.5})
     case(t, "a second region", prep(block, study(refine=[{"faces": "Face3", "size": 0.5}])), {"faces": {"faces": ["Face4"]}, "size": 1})
     case(t, "clear", prep(block, study(refine=[{"faces": "Face3", "size": 0.5}])), {"clear": True})

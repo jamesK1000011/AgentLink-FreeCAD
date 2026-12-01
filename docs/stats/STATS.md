@@ -275,7 +275,7 @@ Each token number is the estimated size of the `tools/list` answer: the tool nam
 | classic | ste | 25 | 31,214 | 8,918 |
 | classic | full | 25 | 43,487 | 12,425 |
 
-So with the default (static, ste), the tool list costs about 2,402 tokens for 6 tools. With every hub group turned on, the list has 430 tools, 538,334 characters and about 153,810 tokens (style full).
+So with the default (static, ste), the tool list costs about 2,402 tokens for 6 tools. With every hub group turned on, the list has 430 tools, 538,724 characters and about 153,921 tokens (style full).
 
 - static: only the base is listed (`session_state`, `batch`, `guide_read`, `tool_find`, `approve_file`, `approve_code`). The agent finds the other tools with `tool_find`.
 - classic: the lean groups are listed (`core`, `view`).
@@ -333,7 +333,7 @@ Rows under 100%: Assembly 17/18, Core 62/67, Window (GUI) 31/32, OpenSCAD 5/6.
 - `gui_input` (Window (GUI)): not headless. It sends real input into the window, so it needs the window (unproven-findings.md).
 - `live_run` (Window (GUI)): not headless. It runs scripts of calls in the window, and its reset makes the window test document again (unproven-findings.md).
 - `queue_go` (Window (GUI)): not headless. It is the person's go only, so the test models do not have it (hubrest-findings.md).
-- `scad_code` (OpenSCAD): not proven. It needs the OpenSCAD program, which is not on the Mac. Only its refusal is checked.
+- `scad_add_element` (OpenSCAD): not proven. It needs the OpenSCAD program, which is not on the Mac. Only its refusal is checked.
 
 ### Workshop
 

@@ -32,7 +32,7 @@ class AssemblyMore(Base):
         self.ok("sketch_new", {"body": "Pin", "plane": "XY", "name": "Q"})
         self.ok("sketch_add", {"sketch": "Q", "kind": "circle", "center": [100, 0], "diameter": 9.98})
         self.ok("pd_pad", {"body": "Pin", "sketch": "Q", "length": 20})
-        self.ok("asm_new", {"parts": ["Plate", "Pin"]})
+        self.ok("asm_create_assembly", {"parts": ["Plate", "Pin"]})
         self.ok("asm_joint", {"kind": "cylindrical", "a": {"part": "Plate", "element": {"kind": "face", "type": "cylinder"}}, "b": {"part": "Pin", "element": {"kind": "face", "type": "cylinder"}}})
 
     def test_2_fits(self):
@@ -62,15 +62,15 @@ class AssemblyMore(Base):
         self.assertAlmostEqual(self.obj("Pin").Placement.Base.z, pl.Base.z, places=3)
 
     def test_4_explode_bom(self):
-        e = self.ok("asm_explode", {"axis": "z"})
+        e = self.ok("asm_create_view", {"axis": "z"})
         self.assertIn("Pin", e["exploded"])
-        self.refused("asm_explode", {"axis": "z"})
+        self.refused("asm_create_view", {"axis": "z"})
         # a solve from another assembly tool leaves the exploded layout alone
         z = self.obj("Pin").Placement.Base.z
         self.ok("asm_limits", {"joint": "Cylindrical", "min": -5, "max": 10})
         self.assertAlmostEqual(self.obj("Pin").Placement.Base.z, z, places=4)
         self.refused("asm_pose", {"joint": "Cylindrical", "to": 1})
-        self.ok("asm_explode", {"collapse": True})
+        self.ok("asm_create_view", {"collapse": True})
         b = self.ok("asm_bom")
         self.assertEqual(sorted(p["name"] for p in b["parts"]), ["Pin", "Plate"])
         cells = {c["cell"]: c.get("value") for c in self.ok("sheet_read", {"sheet": b["bom"]})["cells"]}

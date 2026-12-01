@@ -162,12 +162,12 @@ class Unattended(Base):
         # (no prejudging, 18 Nov). The first call runs (here it refuses for
         # its own reason: no mesh), and view_render runs at once.
         q = keep.queue_state()
-        q["timings"] = {"view_render": [[1, 400.0], [2, 800.0]], "meshobj_decimate": [[1, 400.0], [2, 800.0]]}
+        q["timings"] = {"view_render": [[1, 400.0], [2, 800.0]], "meshobj_decimating": [[1, 400.0], [2, 800.0]]}
         keep.save_queue(q)
         self.box("N box", [10, 10, 10])
         os.environ["AGENTLINK_GATE"] = "1"
         try:
-            e = self.refused("meshobj_decimate", {})
+            e = self.refused("meshobj_decimating", {})
             self.assertNotIn("takes about", e["message"])
             self.ok("view_render", {"view": "iso", "inline": False})
         finally:

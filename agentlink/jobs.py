@@ -105,7 +105,7 @@ IN_PLACE = {
     "approve_code": "shows the person's OK dialog in the window",
     # poses placed, recomputed and put back (assembly.py sweep_run; assembly_more.py)
     "asm_sweep": "moves the parts through each pose and puts them back",
-    "asm_motion": "moves the parts through each frame",
+    "asm_create_simulation": "moves the parts through each frame",
     # AssemblyObject::solve places the parts and redraws the joints
     # (src/Mod/Assembly/App/AssemblyObject.cpp: setNewPlacements,
     # redrawJointPlacements). exportAsASMT writes no property, but builds
@@ -137,7 +137,7 @@ IN_PLACE = {
     "cam_library": "makes its document FreeCAD's active one",
     "cam_post": "sets the job's post-processor arguments for the run and puts them back",
     # each point set on the robot's Tcp and axes, then put back and recomputed
-    "robot_run": "moves the robot through the trajectory and puts its axes back",
+    "robot_simulate": "moves the robot through the trajectory and puts its axes back",
     # FreeCAD.GuiUp switched off for the whole process while it writes
     "scad_export": "switches FreeCAD's window flag off while it writes",
     # exportIFC works on FreeCAD.ActiveDocument and recomputes it
@@ -174,7 +174,7 @@ IN_PLACE = {
     "live_run": "runs a script of calls, changes among them",
     "addon": "drives FreeCAD's Addon Manager",
 }
-MOVES_PARTS = IN_PLACE  # its first name, when it held asm_sweep and asm_motion alone
+MOVES_PARTS = IN_PLACE  # its first name, when it held asm_sweep and asm_create_simulation alone
 
 # Reads that run in place only as the document stands: a strength study of
 # one solid of a body of several keeps a hidden helper object, made or

@@ -166,7 +166,7 @@ class OldForms(unittest.TestCase):
 
 class Collisions(unittest.TestCase):
     """No tool has an input named like a step key (tool, each, writeTo). The old
-    five (part_join, cam_job, cam_op, robot_new, robot_tool) were renamed on 26 Nov with no alias."""
+    five (part_join, cam_job, cam_op, robot_create, robot_tool) were renamed on 26 Nov with no alias."""
 
     KNOWN_PENDING = ()
 
@@ -194,7 +194,7 @@ class Collisions(unittest.TestCase):
     def test_the_five_renamed_inputs(self):
         with open(os.path.join(ROOT, "agentlink", "data", "tools.json"), encoding="utf-8") as f:
             entries = json.load(f)["entries"]
-        for name, new in (("part_join", "cutter"), ("cam_job", "toolbit"), ("cam_op", "toolbit"), ("robot_new", "endTool"), ("robot_tool", "endTool")):
+        for name, new in (("part_join", "cutter"), ("cam_job", "toolbit"), ("cam_op", "toolbit"), ("robot_create", "endTool"), ("robot_tool", "endTool")):
             props = entries[name]["inputSchema"]["properties"]
             self.assertIn(new, props, name)
             self.assertNotIn("tool", props, name)

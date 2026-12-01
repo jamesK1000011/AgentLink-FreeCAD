@@ -34,10 +34,10 @@ class ModelMore(unittest.TestCase):
 
     def test_3_slices_project_face(self):
         self.ok("part_primitive", {"kind": "cylinder", "radius": 15, "height": 30, "name": "Drum"})
-        s = self.ok("part_slices", {"body": "Drum", "count": 3})
+        s = self.ok("part_cross_sections", {"body": "Drum", "count": 3})
         self.assertAlmostEqual(s["slices"][0]["area"], 706.858, delta=0.01)
         self.ok("part_wire", {"kind": "circle", "radius": 5, "name": "Ring"})
-        self.ok("part_project", {"shape": "Ring", "onto": "Drum.Face2", "direction": [0, 0, 1]})
+        self.ok("part_projection_on_surface", {"shape": "Ring", "onto": "Drum.Face2", "direction": [0, 0, 1]})
         self.assertGreater(self.ok("part_face", {"from": ["Hex"]})["area"], 0)
 
     def test_4_mesh_to_solid(self):

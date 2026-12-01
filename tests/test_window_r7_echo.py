@@ -102,8 +102,8 @@ class ChangeValues(unittest.TestCase):
              "2 pieces, 45819 mm³ each"),
             ("compound_explode", {"group": "Lattice parts", "pieces": [{"name": "a", "volume": 10}, {"name": "b", "volume": 12}]},
              "2 pieces in Lattice parts, 10, 12 mm³"),
-            ("part_defeature", {"facesBefore": 7, "facesAfter": 6, "volumeBefore_mm3": 11214.6, "volume_mm3": 12000}, "7 → 6 faces, 11215 → 12000 mm³"),
-            ("meshobj_decimate", {"reduced": "10596 → 5298 triangles", "volume": 4181, "facets": 10596}, "10596 → 5298 triangles"),
+            ("part_defeaturing", {"facesBefore": 7, "facesAfter": 6, "volumeBefore_mm3": 11214.6, "volume_mm3": 12000}, "7 → 6 faces, 11215 → 12000 mm³"),
+            ("meshobj_decimating", {"reduced": "10596 → 5298 triangles", "volume": 4181, "facets": 10596}, "10596 → 5298 triangles"),
             ("meshobj_repair", {"mesh": "Rim", "changed": False, "volume": 500}, "unchanged"),
             ("robot_trajectory", {"trajectory": "Turned", "waypoints": 2, "length_mm": 200.0}, "2 waypoints, 200 mm"),
             ("robot_export", {"path": "~/AgentLink/stroke.src", "lines": 23, "moves": 2}, "2 moves, 23 lines"),
@@ -210,7 +210,7 @@ class StudyResults(unittest.TestCase):
         f = _strength_fns()["results_of"]
         kept = {"body": "Beam", "doc": "Hub", "study": {"body": "Beam", "holds": [1]}, "result": {"vonMisesMax": {"MPa": 460}}}
         self.assertIs(f(kept, {"body": "Beam", "holds": [1, 2]}, "Hub"), kept)  # the same study, changed since: stale, said
-        self.assertIsNone(f(kept, None, "Hub"))  # no study here (00-228: before fea_setup)
+        self.assertIsNone(f(kept, None, "Hub"))  # no study here (00-228: before fea_analysis)
         self.assertIsNone(f(kept, {"body": "Beam"}, "Other"))  # another document
         self.assertIsNone(f(kept, {"body": "Plate"}, "Hub"))  # another body
         self.assertIsNone(f(dict(kept, doc=None), {"body": "Beam"}, "Hub"))  # kept before the document was recorded

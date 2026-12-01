@@ -205,7 +205,7 @@ class RobotAndAppearance(unittest.TestCase):
             self.assertLess(last, dup, tool)
         first_use = min(i for i, c in enumerate(calls) if i > dup + 1 and "Block moved" in json.dumps(c["arguments"]))
         self.assertEqual(calls[first_use]["tool"], "clearance")
-        self.assertEqual(sum(1 for c in calls if c["tool"] == "robot_new"), 1)
+        self.assertEqual(sum(1 for c in calls if c["tool"] == "robot_create"), 1)
         self.assertEqual(calls[82]["tool"], "robot_move")  # the $from 82 chain is where it was
 
 
@@ -219,7 +219,7 @@ class Words(unittest.TestCase):
     def test_the_words_carry_the_values(self):
         got = in_a_process(TD + '''
     from agentlink import activity
-    print(json.dumps([activity.did("part_slices", {"body": "Block", "count": 5}),
+    print(json.dumps([activity.did("part_cross_sections", {"body": "Block", "count": 5}),
                       activity.did("object_appearance", {"objects": ["Block"], "color": "#3366cc", "transparency": 30}),
                       activity.did("part_compound", {"bodies": ["A", "B"], "explode": True}),
                       activity.did("material_set", {"bodies": ["Block"], "id": "PLA"})]))

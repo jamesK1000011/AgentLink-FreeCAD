@@ -14,7 +14,7 @@ sys.path.insert(0, os.path.join(ROOT, "scripts"))
 import tool_summary  # noqa: E402
 from agentlink.protocol import Server, Tool  # noqa: E402
 
-MOVED = {"surface_loft": "surface", "surface_points": "surface", "surface_thicken": "surface", "surface_fill": "surface",
+MOVED = {"surface_loft": "surface", "surface_approx": "surface", "surface_thicken": "surface", "surface_fill": "surface",
          "surface_polynomial": "surface", "draft_fix": "draft", "asm_rigid_group": "assembly", "asm_new_part": "assembly",
          "scad_tidy": "openscad", "points_structure": "points", "robot_tool": "robot", "sheet_cells": "sheet", "pd_shaft": "feature",
          "export": "core"}

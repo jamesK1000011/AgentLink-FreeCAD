@@ -462,14 +462,14 @@ class Filter(unittest.TestCase):
         self.assertEqual(got["classes"], CLASSES)
 
     def test_a_state_the_filter_tells(self):
-        """The strength tools on the FEM stand-in: before fea_setup most of
+        """The strength tools on the FEM stand-in: before fea_analysis most of
         them refuse by their first check, and the reading says so in the
         entry's own words; after it that check passes."""
         got = _child("--fem")
         self.assertEqual(got["before"]["line"], {"groups": {"strength": 1}, "not": 11, "notChecked": 7})
         self.assertEqual(got["before"]["hold"], {"tool": "fea_hold", "applies": False, "notChecked": [],
-                                                 "wouldRefuse": [{"code": "invalid_state", "words": "No strength study: fea_setup { body } first."}]})
-        self.assertEqual(got["before"]["call"], ["invalid_state", "No strength study: fea_setup { body } first."])  # the call's own refusal, word for word
+                                                 "wouldRefuse": [{"code": "invalid_state", "words": "No strength study: fea_analysis { body } first."}]})
+        self.assertEqual(got["before"]["call"], ["invalid_state", "No strength study: fea_analysis { body } first."])  # the call's own refusal, word for word
         self.assertEqual(got["before"]["full"]["more"], {"not": 11 - appliesnow.NOT_CAP})
         self.assertLessEqual(tokens(got["before"]["full"]), BOUNDS["full"])
         self.assertLess(got["after"]["line"]["not"], 11)
@@ -500,10 +500,10 @@ class Filter(unittest.TestCase):
         objects: only the hub's own code is run)."""
         got = _child("--hub")
         self.assertEqual(got["needs"], {"tool": "fea_hold", "applies": False, "notChecked": [], "ms": got["needs"]["ms"],
-                                        "wouldRefuse": [{"code": "invalid_state", "words": "No strength study: fea_setup { body } first."}]})
+                                        "wouldRefuse": [{"code": "invalid_state", "words": "No strength study: fea_analysis { body } first."}]})
         self.assertIn("advice only", got["groupsCard"])  # the answer has no note now: tool_groups' card says it is advice
         self.assertLessEqual(tokens(got["needs"]), BOUNDS["needsReply"])
-        self.assertIsNone(got["needsBare"]["applies"])  # fea_setup finds what its argument names
+        self.assertIsNone(got["needsBare"]["applies"])  # fea_analysis finds what its argument names
         self.assertEqual(got["needsArgs"]["wouldRefuse"], [{"code": "not_found", "words": "B: not here."}])
         self.assertIs(got["needsOk"]["applies"], True)
         self.assertEqual(got["needsBad"]["wouldRefuse"][0]["code"], "invalid_input")  # the tool's own schema
@@ -512,18 +512,18 @@ class Filter(unittest.TestCase):
         self.assertFalse(got["study"])  # no reading made the study
         # find: nothing dropped; those that would be refused now after the rest, and marked.
         self.assertEqual([(t["tool"], t.get("applies")) for t in got["find"]["tools"] if t["tool"].startswith("fea_")],
-                         [("fea_setup", None), ("fea_hold", False), ("fea_solve", False)])
+                         [("fea_analysis", None), ("fea_hold", False), ("fea_solve", False)])
         self.assertEqual(got["find"]["count"], len(got["find"]["tools"]))
         last = [t.get("applies") is False for t in got["find"]["tools"]]
         self.assertEqual(last, sorted(last))
         now = got["now"]["appliesNow"]
         self.assertEqual(now["chosen"], {"workbench": "FemWorkbench"})
         self.assertEqual([x["tool"] for x in now["not"]], ["fea_hold", "fea_solve"])
-        self.assertEqual(now["notChecked"], {"count": 1, "tools": ["fea_setup"]})
+        self.assertEqual(now["notChecked"], {"count": 1, "tools": ["fea_analysis"]})
         self.assertLessEqual(tokens(got["now"]), BOUNDS["nowReply"])
         # The call itself: refused in the reading's words; then a batch, whose answer carries the one line.
         self.assertEqual(got["refused"]["error"], {"code": "invalid_state", "kind": "fixable", "status": "not_started",
-                                                   "message": "No strength study: fea_setup { body } first."})
+                                                   "message": "No strength study: fea_analysis { body } first."})
         b = got["batch"]
         self.assertEqual(set(b["appliesNow"]), {"groups", "not", "notChecked"})  # no ms: the meter and the logs keep the time
         self.assertEqual(b["appliesNow"]["groups"], {"strength": 1})
@@ -531,7 +531,7 @@ class Filter(unittest.TestCase):
         self.assertNotIn("appliesNow", json.dumps(got["again"]))  # as it was: not said again
         m = got["usage"]["appliesNow"]
         self.assertEqual(m["notThenAnswered"], {"count": 0, "tools": []})
-        self.assertEqual(m["stale"], 1)  # fea_solve inside the batch: read as "not" before fea_setup ran, and not held against the filter
+        self.assertEqual(m["stale"], 1)  # fea_solve inside the batch: read as "not" before fea_analysis ran, and not held against the filter
         self.assertEqual(m["byReading"]["not"], {"answered": 1, "refusedLeading": 1})
         self.assertEqual(got["file"]["notRefusedByTheSameCheck"], 1)
         self.assertLessEqual(tokens(m), BOUNDS["report"])
@@ -721,7 +721,7 @@ class Live(unittest.TestCase):
         got = self.ok("tool_groups", {"needs": "fea_hold"})
         self.assertIs(got["applies"], False)
         self.assertEqual(got["wouldRefuse"][0]["code"], "invalid_state")
-        self.assertIn("fea_setup", got["wouldRefuse"][0]["words"])
+        self.assertIn("fea_analysis", got["wouldRefuse"][0]["words"])
         got = self.ok("tool_groups", {"needs": "pd_pad"})
         self.assertIsNone(got["applies"])
         got = self.ok("tool_groups", {"needs": "pd_pad", "arguments": {"length": 5}})
@@ -957,7 +957,7 @@ def _fem():
         srv.tools["fea_hold"].fn({"faces": [{"normal": [0, 0, -1]}]})
     except ToolError as e:
         before["call"] = [e.code, e.message]
-    srv.tools["fea_setup"].fn({})
+    srv.tools["fea_analysis"].fn({})
     print(json.dumps({"before": before, "after": look(), "changedByReading": changed}, default=repr))
 
 
@@ -995,8 +995,8 @@ def _hub():
                 "date": "2026-11-16", "inputSchema": {"type": "object", "properties": {"object": {"type": "string"}}, "additionalProperties": False}, "steps": steps,
                 "answer": {"fields": {"ok": True}}}
 
-    no_study = {"refuse": "No strength study: fea_setup { body } first.", "code": "invalid_state", "when": "=not study()"}
-    data = {"fea_setup": entry("sets up", [{"let": {"o": "=find(a.object)"}}, {"do": "=make(o)"}]),
+    no_study = {"refuse": "No strength study: fea_analysis { body } first.", "code": "invalid_state", "when": "=not study()"}
+    data = {"fea_analysis": entry("sets up", [{"let": {"o": "=find(a.object)"}}, {"do": "=make(o)"}]),
             "fea_hold": entry("holds a face of", [no_study, {"let": {"o": "=find(a.object)"}}, {"do": "=make(o)"}]),
             "fea_solve": entry("solves", [no_study, {"do": "=make(1)"}])}
     fam = types.SimpleNamespace(GROUP="strength", INFO="Strength.", EXTERNAL=False, __name__="strength", tools=lambda s: runners.tools("strength", s, helpers, data=data))
@@ -1027,17 +1027,17 @@ def _hub():
     out = {"listedBefore": listed()}
     out["needs"] = call("tool_groups", {"needs": "fea_hold"})
     out["groupsCard"] = srv.tools["tool_groups"].description
-    out["needsBare"] = call("tool_groups", {"needs": "fea_setup"})
-    out["needsArgs"] = call("tool_groups", {"needs": "fea_setup", "arguments": {"object": "B"}})
-    out["needsOk"] = call("tool_groups", {"needs": "fea_setup", "arguments": {"object": "A"}})
-    out["needsBad"] = call("tool_groups", {"needs": "fea_setup", "arguments": {"nope": 1}})
+    out["needsBare"] = call("tool_groups", {"needs": "fea_analysis"})
+    out["needsArgs"] = call("tool_groups", {"needs": "fea_analysis", "arguments": {"object": "B"}})
+    out["needsOk"] = call("tool_groups", {"needs": "fea_analysis", "arguments": {"object": "A"}})
+    out["needsBad"] = call("tool_groups", {"needs": "fea_analysis", "arguments": {"nope": 1}})
     out["needsMissing"] = call("tool_groups", {"needs": "fea_holdd"})
     out["argsAlone"] = call("tool_groups", {"arguments": {}})
     out["find"] = call("tool_groups", {"find": "strength study", "limit": 40})
     out["now"] = call("tool_groups", {"now": True})
     out["study"] = state["study"]
     out["refused"] = call("fea_hold", {"object": "A"})
-    out["batch"] = call("batch", {"calls": [{"tool": "fea_setup", "object": "A"}, {"tool": "fea_solve"}], "rollback": False})
+    out["batch"] = call("batch", {"calls": [{"tool": "fea_analysis", "object": "A"}, {"tool": "fea_solve"}], "rollback": False})
     out["again"] = call("fea_hold", {"object": "A"})
     out["usage"] = call("usage_report", {"session": True})
     with open(os.path.join(s.out_dir, appliesnow.FILE), encoding="utf-8") as f:

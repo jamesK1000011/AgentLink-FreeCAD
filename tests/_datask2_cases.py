@@ -12,7 +12,7 @@ FILES = ("param", "feature_more", "sketch_more")
 # Each converted tool and its group (feature_more.py shares the group "feature" with feature.py, sketch_more.py "sketch" with sketch.py).
 CONVERTED = {k: "param" for k in ("param_set", "param_list", "varset_new", "varset_set", "param_remove", "param_bind")}
 CONVERTED.update({k: "feature" for k in ("pd_primitive", "pd_gear", "pd_helix", "pd_multitransform", "pd_datum", "pd_binder", "pd_boolean")})
-CONVERTED.update({k: "sketch" for k in ("sketch_copy", "sketch_array", "sketch_extend", "sketch_join", "sketch_carbon", "sketch_project", "sketch_to_bspline", "sketch_bspline",
+CONVERTED.update({k: "sketch" for k in ("sketch_copy", "sketch_array", "sketch_extend", "sketch_join", "sketch_carbon", "sketch_projection", "sketch_to_bspline", "sketch_bspline",
                                         "sketch_merge", "sketch_mirror", "sketch_attach", "sketch_validate")})
 # Tools of those files kept as code, and why: none.
 KEPT = {}
@@ -59,8 +59,8 @@ EXPECT = {
     ('sketch_join', 'sketcher call 60'): {'joined': [[0, 2], [1, 1]], 'bspline': 7},
     ('sketch_join', 'sketcher call 61'): ['refused', 'invalid_input', 'a and b: [geometry, vertex] of two different curves in TourSketch (ids 0 to 6), vertex 1 (start) or 2 (end) — FreeCAD cannot join a curve to itself.'],
     ('sketch_carbon', 'sketcher call 31'): {'from': 'TourSketch', 'new': [0, 1, 2, 3, 4, 5, 6]},
-    ('sketch_project', 'sketcher call 33'): {'from': 'TourSketch', 'edges': 5, 'ids': [-3, -4, -5, -6, -7]},
-    ('sketch_project', 'an edge twice'): ['refused', 'failed', "TourSketch.Edge1 would not come in: Not able to add external shape element — nothing was added. FreeCAD takes outside geometry from the sketch's own body only (from another body: pd_binder first, then project the binder), not from anything built from Empty, and each edge once."],
+    ('sketch_projection', 'sketcher call 33'): {'from': 'TourSketch', 'edges': 5, 'ids': [-3, -4, -5, -6, -7]},
+    ('sketch_projection', 'an edge twice'): ['refused', 'failed', "TourSketch.Edge1 would not come in: Not able to add external shape element — nothing was added. FreeCAD takes outside geometry from the sketch's own body only (from another body: pd_binder first, then project the binder), not from anything built from Empty, and each edge once."],
     ('sketch_to_bspline', 'sketcher call 48'): {'converted': [3], 'dof': 25},
     ('sketch_bspline', 'sketcher call 49'): {'geometry': 6, 'degree': 4, 'poles': 3, 'multiplicities': [5, 1, 5]},
     ('sketch_bspline', 'it could not be lowered'): ['refused', 'failed', "Sketcher refused: the degree of 6 could not be lowered by 2 — the B-spline is as it was. A knot's index runs from 1 to the count of knots, param lies inside its knot range, and a multiplicity cannot pass the degree (the reply of a successful call lists knots and multiplicities)."],
@@ -492,7 +492,7 @@ def _sketch(fc, case, none, V, P):
     case(T, "FreeCAD refuses it", tour, {"sketch": "Other", "from": "TourSketch"}, raises={"carbonCopy": ("ValueError", "Selection is not valid")})
     case(T, "it breaks the pad", padded, {"sketch": "TourSketch", "from": "Top"}, invalid_after={"Pad": "Pad: no"})
 
-    T = "sketch_project"
+    T = "sketch_projection"
     case(T, "sketcher call 33", tour, {"sketch": "Empty", "from": "TourSketch"})
     case(T, "edges by name and by where", tour, {"sketch": "Empty", "from": "TourSketch", "edges": ["Edge1", "Vertex2", {"n": 3}]})
     case(T, "defining", tour, {"sketch": "Empty", "from": "TourSketch", "edges": ["Edge1"], "defining": True})

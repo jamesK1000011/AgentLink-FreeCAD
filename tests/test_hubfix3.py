@@ -430,15 +430,15 @@ class ReadsThatRunInPlace(unittest.TestCase):
             self.assertIn(name, self.found, name)
             self.assertTrue(self.found[name]["hits"], f"{name}: the scan flags nothing now — take it out of LOOKED_AT")
             self.assertFalse(kept_from_jobs(name), f"{name}: kept from jobs and in LOOKED_AT")
-        # Every tool of the hub's in IN_PLACE is a tool, and a read (asm_motion:
+        # Every tool of the hub's in IN_PLACE is a tool, and a read (asm_create_simulation:
         # a changing tool, whose list call reads; kept as it was).
         entries = json.load(open(os.path.join(PKG, "data", "tools.json"), encoding="utf-8"))["entries"]
         for name in list(jobs.IN_PLACE) + list(jobs.IN_PLACE_WHEN):
             self.assertTrue(name in self.found or name in entries, f"{name}: no such tool of the hub's")
 
     def test_what_is_kept_from_jobs_by_name(self):
-        for name in ("asm_sweep", "asm_motion", "asm_list", "asm_check", "sketch_state", "td_list", "td_export", "td_geometry", "cam_list", "cam_post",
-                     "robot_run", "scad_export", "bim_export", "note_list", "addon_test", "history_undo", "history_redo", "selection", "workbench",
+        for name in ("asm_sweep", "asm_create_simulation", "asm_list", "asm_check", "sketch_state", "td_list", "td_export", "td_geometry", "cam_list", "cam_post",
+                     "robot_simulate", "scad_export", "bim_export", "note_list", "addon_test", "history_undo", "history_redo", "selection", "workbench",
                      "session_state", "history_diff", "live_run"):
             self.assertFalse(jobs.eligible(Tool(name, "does", {"type": "object"}, lambda a: {}), {}), name)
         for name in ("measure", "body_check", "clearance", "steps_render", "meshobj_info", "export"):

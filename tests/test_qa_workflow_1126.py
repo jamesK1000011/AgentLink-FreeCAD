@@ -70,8 +70,8 @@ class FixableSentence(unittest.TestCase):
         self.assertEqual(named["message"], "input.depth: a number, not text.")
         lead = set_kind({"code": "invalid_input", "message": "edges: no edge there."})
         self.assertEqual(lead["message"], "edges: no edge there.")
-        plain = set_kind({"code": "invalid_state", "message": "No strength study: fea_setup { body } first."})
-        self.assertEqual(plain["message"], "No strength study: fea_setup { body } first.")
+        plain = set_kind({"code": "invalid_state", "message": "No strength study: fea_analysis { body } first."})
+        self.assertEqual(plain["message"], "No strength study: fea_analysis { body } first.")
         self.assertEqual(plain["kind"], "fixable")
         self.assertFalse(names_input("Pad (PartDesign::Pad) failed: it broke."))
         # The words before 26 Nov are taken out where a message still carries them.

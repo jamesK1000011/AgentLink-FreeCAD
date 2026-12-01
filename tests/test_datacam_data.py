@@ -29,7 +29,7 @@ import _records_help_1  # noqa: E402
 from _datacam_cases import CONVERTED, FILES, KEPT, WHOLE  # noqa: E402
 
 try:
-    import numpy  # noqa: F401 - the stand-in and cam_sim stand on it
+    import numpy  # noqa: F401 - the stand-in and cam_simulator stand on it
 except ImportError:
     numpy = None
 

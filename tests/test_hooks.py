@@ -45,7 +45,7 @@ class Hooks(unittest.TestCase):
         self.assertEqual(seen, ["body_add"])
 
     def test_extend_tool(self):
-        t = Tool("fea_setup", "x", {"type": "object", "properties": {"body": {"type": "string"}}}, lambda a: {"body": a["body"], "keys": sorted(a)})
+        t = Tool("fea_analysis", "x", {"type": "object", "properties": {"body": {"type": "string"}}}, lambda a: {"body": a["body"], "keys": sorted(a)})
 
         def before(a, s):
             if a.get("printed") and not a.get("body"):
@@ -55,7 +55,7 @@ class Hooks(unittest.TestCase):
             if a.get("printed"):
                 return {**out, "printed": True}
 
-        hooks.extend_tool("fea_setup", {"printed": {"type": "boolean"}}, before, after, "printed: true for a printed part.")
+        hooks.extend_tool("fea_analysis", {"printed": {"type": "boolean"}}, before, after, "printed: true for a printed part.")
         hooks.apply_extensions([t], session=None)
         self.assertIn("printed", t.schema["properties"])
         self.assertEqual(t.description, "x printed: true for a printed part.")

@@ -219,9 +219,9 @@ def record_versions(before, after=None, outcome=None, keep=2):
 # slicing, renders and big booleans. They go through the queue, are timed
 # for estimates, and get their estimate times three as a deadline.
 HEAVY = {
-    "fea_native", "fea_buckle", "fea_shell", "fem_mesh", "fea_refine", "fea_solve", "fea_heat", "strength_check",
-    "asm_motion", "asm_sweep", "view_render", "cam_sim",
-    "meshobj_boolean", "meshobj_offset", "meshobj_decimate", "points_mesh", "part_extract",
+    "fea_native", "fea_buckle", "fea_shell", "fem_mesh", "fea_mesh_region", "fea_solve", "fea_heat", "strength_check",
+    "asm_create_simulation", "asm_sweep", "view_render", "cam_simulator",
+    "meshobj_boolean", "meshobj_offset", "meshobj_decimating", "points_mesh", "part_extract",
     "steps_render", "addon_test",
 }
 # Heavy tools that take their own "timeout" (seconds), and its default where

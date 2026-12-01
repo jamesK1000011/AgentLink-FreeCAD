@@ -171,7 +171,7 @@ class Reads(unittest.TestCase):
         self.assertEqual(echo.out_names("points_fit", {}, {"object": "Shaft wall", "body": "Shaft fit"}), ["Shaft fit"])
         self.assertEqual(echo.out_names("object_duplicate", {}, {"duplicated": [{"from": "Block", "copy": "Block moved"}]}),
                          ["Block moved"])
-        self.assertEqual(echo.out_names("asm_ground", {"part": "Base"}, {"assembly": "CrankSlider", "grounded": ["Base"]}), ["Base"])
+        self.assertEqual(echo.out_names("asm_toggle_grounded", {"part": "Base"}, {"assembly": "CrankSlider", "grounded": ["Base"]}), ["Base"])
         self.assertEqual(echo.out_names("link_make", {}, {"link": "Ghost", "to": "Block"}), ["Ghost"])
         self.assertEqual(echo.out_names("text_document", {}, {"text": "Build notes", "chars": 18}), ["Build notes"])
 
@@ -284,7 +284,7 @@ class NeverASecondDialog(unittest.TestCase):
              ("td_list", False, {"page": "Page"}, {"page": "Page"}),
              ("td_view", True, {"page": "Page"}, {"page": "Page", "view": "Pad"}),
              ("text_document", True, {"name": "Notes"}, {"text": "Notes"}),
-             ("asm_new", True, {"parts": ["Nut"]}, {"assembly": "Nut"}),
+             ("asm_create_assembly", True, {"parts": ["Nut"]}, {"assembly": "Nut"}),
              ("measure", False, {"a": "Pad.Face1", "b": "Pad.Face2"}, {"distance": 8.4}),
              ("object_get", False, {"object": "Pad"}, {"object": "Pad"})]
 

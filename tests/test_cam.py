@@ -64,7 +64,7 @@ class Cam(unittest.TestCase):
         # Simulated on the stock: no crash, no gouge; the stock's top 1 mm
         # is left over the part (no face op), and the 6 mm mill leaves the
         # pocket's square corners 8 mm deep under it.
-        err, sim = self.call("cam_sim", {"inline": False})
+        err, sim = self.call("cam_simulator", {"inline": False})
         print("sim:", json.dumps(sim))
         self.assertFalse(err, sim)
         self.assertEqual(sim["verdict"], "clear", sim)
@@ -100,7 +100,7 @@ class Cam(unittest.TestCase):
         self.assertIn("Drill", g["ops"])
         drill = next(o for o in self.session.doc.Objects if o.Label == "Drill")
         print("drill path:", [(c.Name, dict(c.Parameters)) for c in drill.Path.Commands][:14])
-        err, sim = self.call("cam_sim", {"inline": False})
+        err, sim = self.call("cam_simulator", {"inline": False})
         print("drill sim:", json.dumps({k: sim.get(k) for k in ("ops", "crashes", "findings")}))
         self.assertFalse(err, sim)
         self.assertNotIn("crashes", sim)

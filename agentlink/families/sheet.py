@@ -70,7 +70,7 @@ def find(doc, ref):
         if len(all_) == 1:
             return all_[0]
         if not all_:
-            raise ToolError("not_found", "No spreadsheet in the document: sheet_new makes one.")
+            raise ToolError("not_found", "No spreadsheet in the document: sheet_create makes one.")
         raise bad(f"sheet: say which — {', '.join(o.Label for o in all_)}.")
     for o in all_:
         if ref in (o.Label, o.Name):
@@ -78,7 +78,7 @@ def find(doc, ref):
     for o in all_:
         if o.Label.lower() == str(ref).lower():
             return o
-    raise ToolError("not_found", f"sheet {ref!r}: not here — the sheets: {', '.join(o.Label for o in all_) or 'none (sheet_new)'}.")
+    raise ToolError("not_found", f"sheet {ref!r}: not here — the sheets: {', '.join(o.Label for o in all_) or 'none (sheet_create)'}.")
 
 
 def sheet_named(doc, ref):

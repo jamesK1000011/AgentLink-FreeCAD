@@ -10,7 +10,7 @@
 CONVERTED = {n: "feature" for n in ("pd_pad", "pd_pocket", "pd_revolution", "pd_groove", "pd_hole", "pd_fillet", "pd_chamfer", "pd_draft", "pd_thickness", "pd_mirrored",
                                     "pd_linear_pattern", "pd_polar_pattern", "pd_loft", "pd_pipe", "pd_datum_plane", "feature_list", "feature_edit", "feature_remove",
                                     "feature_suppress")}
-CONVERTED.update({n: "std_more" for n in ("pd_move_feature", "pd_reorder", "pd_tip", "pd_shaft")})
+CONVERTED.update({n: "std_more" for n in ("pd_move_feature", "pd_move_feature_in_tree", "pd_tip", "pd_shaft")})
 CONVERTED.update({n: "sketch" for n in ("pd_body_new", "sketch_new", "sketch_add", "sketch_offset", "sketch_external", "sketch_constrain", "sketch_state", "sketch_edit")})
 # Each Part Design or Sketcher tool of the three family files kept as code, and why: none (private records: datapd-findings.md).
 KEPT = {}
@@ -45,7 +45,7 @@ EXPECT = {
     ('feature_suppress', 'model call 30'): {'feature': 'Fillet', 'suppressed': True, 'volumeChange': 5.0},
     ('pd_move_feature', 'model call 109'): {'moved': ['Island', 'Pad 3'], 'from': 'Hist', 'to': 'Hist2', 'tip': 'Pad 3'},
     ('pd_move_feature', 'it breaks what is left'): ['refused', 'invalid_state', 'Moving H1 to Hist2 breaks H1, H2 — nothing was moved. A pocket, hole or fillet needs the solid it works on: move the features before it first (the first pad first), or rebuild it in Hist2.'],
-    ('pd_reorder', 'model call 103'): {'order': ['HistBase', 'H2', 'H1'], 'tip': 'H2', 'afterTip': ['H1'], 'tipMoved': None},
+    ('pd_move_feature_in_tree', 'model call 103'): {'order': ['HistBase', 'H2', 'H1'], 'tip': 'H2', 'afterTip': ['H1'], 'tipMoved': None},
     ('pd_tip', 'model call 101'): {'tip': 'H1', 'tipWas': 'H2', 'afterTip': ['H2'], 'note': None},
     ('pd_tip', 'a datum with nothing before it'): ['refused', 'invalid_input', 'feature: Datum is a Plane with no solid feature before it — the tip is a pad, pocket or other solid feature: HistBase, H1, H2.'],
     ('pd_shaft', 'model call 112'): {'shaft': 'Shaft', 'length': 60.0, 'segments': 3, 'volume': 8953.539},
@@ -455,20 +455,20 @@ def cases(fc, tmp):
     case("pd_move_feature", "no such body", hist_two, {"feature": "H1", "to": "Nope"})
     case("pd_move_feature", "to its own body", hist_two, {"feature": "H1", "to": "Hist"})
 
-    case("pd_reorder", "model call 103", hist, {"feature": "H2", "before": "H1"})
-    case("pd_reorder", "after the tip", hist, {"feature": "H1", "after": "H2"})
-    case("pd_reorder", "after another, the tip stays", hist, {"feature": "HistBase", "after": "H1"})
-    case("pd_reorder", "past the tip", lambda s: hist(s).__dict__.update(Tip=s.doc.getObject("Pocket")), {"feature": "HistBase", "after": "H2"})
-    case("pd_reorder", "a sketch", hist_two, {"feature": "Island", "before": "h1"})
-    case("pd_reorder", "it breaks one", hist, {"feature": "H2", "before": "HistBase"}, invalid_after={"H1": "Pocket: no solid to cut"})
-    case("pd_reorder", "already broken, nothing new", hist, {"feature": "H2", "before": "HistBase"}, invalid={"H1": "Pocket: no solid to cut"})
-    case("pd_reorder", "no solid left", lambda s: (hist(s), fc.state["flags"].update(effect={"HistBase": 0.0, "H2": 0.0})), {"feature": "H2", "before": "H1"})
-    case("pd_reorder", "not in a body", hist_two, {"feature": "Box", "after": "H1"})
-    case("pd_reorder", "both", hist, {"feature": "H2", "after": "H1", "before": "HistBase"})
-    case("pd_reorder", "neither", hist, {"feature": "H2"})
-    case("pd_reorder", "no such target", hist, {"feature": "H2", "before": "Nope"})
-    case("pd_reorder", "next to itself", hist, {"feature": "H2", "after": "H2"})
-    case("pd_reorder", "no such feature", hist, {"feature": "Nope", "after": "H2"})
+    case("pd_move_feature_in_tree", "model call 103", hist, {"feature": "H2", "before": "H1"})
+    case("pd_move_feature_in_tree", "after the tip", hist, {"feature": "H1", "after": "H2"})
+    case("pd_move_feature_in_tree", "after another, the tip stays", hist, {"feature": "HistBase", "after": "H1"})
+    case("pd_move_feature_in_tree", "past the tip", lambda s: hist(s).__dict__.update(Tip=s.doc.getObject("Pocket")), {"feature": "HistBase", "after": "H2"})
+    case("pd_move_feature_in_tree", "a sketch", hist_two, {"feature": "Island", "before": "h1"})
+    case("pd_move_feature_in_tree", "it breaks one", hist, {"feature": "H2", "before": "HistBase"}, invalid_after={"H1": "Pocket: no solid to cut"})
+    case("pd_move_feature_in_tree", "already broken, nothing new", hist, {"feature": "H2", "before": "HistBase"}, invalid={"H1": "Pocket: no solid to cut"})
+    case("pd_move_feature_in_tree", "no solid left", lambda s: (hist(s), fc.state["flags"].update(effect={"HistBase": 0.0, "H2": 0.0})), {"feature": "H2", "before": "H1"})
+    case("pd_move_feature_in_tree", "not in a body", hist_two, {"feature": "Box", "after": "H1"})
+    case("pd_move_feature_in_tree", "both", hist, {"feature": "H2", "after": "H1", "before": "HistBase"})
+    case("pd_move_feature_in_tree", "neither", hist, {"feature": "H2"})
+    case("pd_move_feature_in_tree", "no such target", hist, {"feature": "H2", "before": "Nope"})
+    case("pd_move_feature_in_tree", "next to itself", hist, {"feature": "H2", "after": "H2"})
+    case("pd_move_feature_in_tree", "no such feature", hist, {"feature": "Nope", "after": "H2"})
 
     def with_datum(s):
         b = hist(s)

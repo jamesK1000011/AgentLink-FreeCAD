@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: LGPL-2.1-or-later
 # The description and inputSchema of the six tools that were made flat on
-# 27 Nov (sketch_add, sketch_constrain, pd_fillet, pd_chamfer, sketch_project,
+# 27 Nov (sketch_add, sketch_constrain, pd_fillet, pd_chamfer, sketch_projection,
 # sketch_external), as they were made then. tests/_meant.py gives them to the
 # data-tool snapshot tests in place of the handlers' words at the old commit.
 # What the words say is checked in tests/test_flat_inputs_1127.py.
@@ -292,7 +292,7 @@ FLAT = json.loads(r"""{
    "additionalProperties": false
   }
  },
- "sketch_project": {
+ "sketch_projection": {
   "description": "Bring edges of a binder, datum or another sketch of the same body into this sketch as external geometry. from: the source. edges: \"Edge3\", one selector { near, kind } or shape_query's filters, or a list of references [\"Edge3\", \"Edge5\"] (default all). defining: true makes them part of the profile (FreeCAD 1.1 and later). Answer: ids (-3 down, in order) for sketch_constrain. For the body's own solid: sketch_external.",
   "inputSchema": {
    "type": "object",
@@ -332,7 +332,7 @@ FLAT = json.loads(r"""{
   }
  },
  "sketch_external": {
-  "description": "Bring edges of the body's solid (its tip) into a sketch as outside geometry to constrain to. edges: \"Edge7\", one query { type: circle|line, radius, axis, near, inside } as shape_query takes, or a list of references [\"Edge7\", \"Edge9\"]. Edge numbers can change when an earlier feature changes. Answer: ids (negative, -3 down, in order) for the refs of sketch_constrain. A constraint to them follows the part. The tool refuses when the tip is built from this sketch. From a datum, binder or other sketch: use sketch_project.",
+  "description": "Bring edges of the body's solid (its tip) into a sketch as outside geometry to constrain to. edges: \"Edge7\", one query { type: circle|line, radius, axis, near, inside } as shape_query takes, or a list of references [\"Edge7\", \"Edge9\"]. Edge numbers can change when an earlier feature changes. Answer: ids (negative, -3 down, in order) for the refs of sketch_constrain. A constraint to them follows the part. The tool refuses when the tip is built from this sketch. From a datum, binder or other sketch: use sketch_projection.",
   "inputSchema": {
    "type": "object",
    "properties": {

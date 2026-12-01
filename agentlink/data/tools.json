@@ -1482,9 +1482,9 @@
      "It is a section plane for TechDraw and the FreeCAD window"
     ],
     "hints": [
-     "td_bim puts it on a page",
+     "td_arch_view puts it on a page",
      "export { section: z } writes a plan cut as DXF/SVG",
-     "td_bim puts it on a drawing page",
+     "td_arch_view puts it on a drawing page",
      "export { section: z } writes a plan cut as DXF/SVG headless"
     ]
    },
@@ -4305,7 +4305,7 @@
     ]
    }
   },
-  "bim_layers": {
+  "bim_multi_material": {
    "group": "bim",
    "card": {
     "does": "Make a layered build-up (multi-material)",
@@ -4537,7 +4537,7 @@
      }
     },
     "effects": [
-     "The densities come from bim_material and bim_layers",
+     "The densities come from bim_material and bim_multi_material",
      "Changes nothing"
     ],
     "returns": {
@@ -5294,7 +5294,7 @@
     ],
     "hints": [
      "export { format: \"dxf\" } writes them",
-     "td_bim draws a section plane on a drawing page"
+     "td_arch_view draws a section plane on a drawing page"
     ]
    },
    "inputSchema": {
@@ -5984,7 +5984,7 @@
     {"let": {"mo": "=first([x for x in meshes() if ref in (x.Label, x.Name)])"}},
     {"when": "=mo is not None", "then": [{"let": {"label": "=mo.Label", "sub": null, "el": null}}], "else": [{"let": {"label, sub, el": "=resolve(ref)"}}, {"refuse": {"fmt": "of: {ref} is a whole body — name one of its faces (\"{label}.Face3\"; shape_query lists them), or a mesh."}, "when": "=not (sub and sub.startswith('Face'))"}]},
     {"let": {"surface": "=surface_kind(el) if el is not None else None"}},
-    {"when": "=surface in ('Cylinder', 'Cone', 'Plane')", "then": [{"let": {"items, more": "=flat_pattern(el, a.get('tolerance', 0.05))"}}, {"let": {"x0, y0, x1, y1": "=bounds(items)", "fa": "=outline_area(items[0]['points'])"}}, {"let": {"out": {"of": "=ref", "surface": "=surface.lower()", "exact": true, "area3d": "=round(el.Area, 3)", "areaFlat": "=round(fa, 3)", "stretch": {"mean": 0.0, "max": "=round(abs(fa / el.Area - 1) * 100, 3)", "unit": "%"}, "outlines": "=len(items)", "size": ["=round(x1 - x0, 3)", "=round(y1 - y0, 3)"]}}}, {"do": "=out.update(more)"}, {"when": "=a.path", "then": [{"let": {"pth, writer": "=write_pattern(items, a.path)"}}, {"put": {"writer": "=writer"}, "into": "out", "when": "=writer is not None"}, {"put": {"path": "=pth"}, "into": "out"}]}, {"when": "=a.get('make', True)", "then": [{"add": "Part::Feature", "name": "Pattern", "as": "p"}, {"set": {"p.Label": "=unique(a.name or label + ' flat')", "p.Shape": "=make_compound([closed_polygon(it['points']) for it in items])"}}, {"do": ["=doc().recompute()", "=snapshot(tool)"]}, {"put": {"pattern": "=p.Label"}, "into": "out"}]}], "else": [{"when": "=el is not None", "then": [{"let": {"P, F": "=face_arrays(el, float(a.get('tolerance', 0.1)))"}}], "else": [{"let": {"m": "=mesh_of(label).Mesh"}}, {"refuse": {"fmt": "{label} is a closed mesh, which cannot be laid flat in one piece: meshobj_trim or meshobj_segments {{ keep: true }} gives an open patch of it to unwrap."}, "when": "=m.isSolid()", "code": "invalid_state"}, {"refuse": {"fmt": "{label} is {m.countComponents()} separate pieces: meshobj_split, then unwrap one."}, "when": "=m.countComponents() != 1", "code": "invalid_state"}, {"refuse": {"fmt": "{label} has {m.CountFacets} triangles: the unwrapping is given up to 50,000 (it runs apart from FreeCAD with a 5 minute limit) — meshobj_decimate {{ copy: true }} first."}, "when": "=m.CountFacets > 50000", "code": "invalid_state"}, {"let": {"P, F": "=arrays(m)"}}]}, {"refuse": "of: a surface with area.", "when": "=len(F) < 2"}, {"let": {"Q, loops, stop, why": "=flatten_apart(P, F, int(a.get('iterations', 5)), float(a.get('weight', 0.95)))"}}, {"refuse": "No Python to run the unwrapping in apart from FreeCAD here (none beside FreeCAD's program or in its bundle): unwrap a cylinder, cone or flat face (\"Body.Face3\") instead — those are laid flat exactly, without it.", "when": "=stop == 'python'", "code": "unavailable"}, {"refuse": "The unwrapping ran over 5 minutes: a coarser tolerance, or a smaller surface.", "when": "=stop == 'time'", "code": "failed"}, {"refuse": {"fmt": "The unwrapping runs in a Python apart from FreeCAD, and FreeCAD's own modules would not load there ({why}): nothing was unwrapped, and this surface is not the cause — unwrap a cylinder, cone or flat face (\"Body.Face3\") instead: those are laid flat exactly, without it."}, "when": "=stop == 'load'", "code": "unavailable"}, {"refuse": {"fmt": "FreeCAD's unwrapping could not lay this surface flat: {why} — split it into simpler faces (a cone or cylinder side unwraps; a whole sphere does not)."}, "when": "=stop == 'stopped'", "code": "failed"}, {"let": {"st": "=stretch(P, Q, F)", "items": "=[{'kind': 'line', 'points': b.tolist(), 'closed': True, 'layer': 'cut'} for b in loops if len(b) >= 3]"}}, {"let": {"out": {"of": "=ref", "area3d": "=st.area3d", "areaFlat": "=st.areaFlat", "stretch": {"mean": "=st.mean", "max": "=st.max", "unit": "%"}, "outlines": "=len(items)"}}}, {"put": {"helper": "=why"}, "into": "out", "when": "=why"}, {"let": {"x0, y0, x1, y1": "=bounds(items)"}}, {"put": {"size": ["=round(x1 - x0, 3)", "=round(y1 - y0, 3)"]}, "into": "out"}, {"when": "=a.path", "then": [{"let": {"pth, writer": "=write_pattern(items, a.path)"}}, {"put": {"writer": "=writer"}, "into": "out", "when": "=writer is not None"}, {"put": {"path": "=pth"}, "into": "out"}]}, {"when": "=a.get('make', True)", "then": [{"add": "Part::Feature", "name": "Pattern", "as": "p"}, {"set": {"p.Label": "=unique(a.name or label + ' flat')", "p.Shape": "=make_compound([closed_polygon(it['points']) for it in items])"}}, {"do": ["=doc().recompute()", "=snapshot(tool)"]}, {"put": {"pattern": "=p.Label"}, "into": "out"}]}]}
+    {"when": "=surface in ('Cylinder', 'Cone', 'Plane')", "then": [{"let": {"items, more": "=flat_pattern(el, a.get('tolerance', 0.05))"}}, {"let": {"x0, y0, x1, y1": "=bounds(items)", "fa": "=outline_area(items[0]['points'])"}}, {"let": {"out": {"of": "=ref", "surface": "=surface.lower()", "exact": true, "area3d": "=round(el.Area, 3)", "areaFlat": "=round(fa, 3)", "stretch": {"mean": 0.0, "max": "=round(abs(fa / el.Area - 1) * 100, 3)", "unit": "%"}, "outlines": "=len(items)", "size": ["=round(x1 - x0, 3)", "=round(y1 - y0, 3)"]}}}, {"do": "=out.update(more)"}, {"when": "=a.path", "then": [{"let": {"pth, writer": "=write_pattern(items, a.path)"}}, {"put": {"writer": "=writer"}, "into": "out", "when": "=writer is not None"}, {"put": {"path": "=pth"}, "into": "out"}]}, {"when": "=a.get('make', True)", "then": [{"add": "Part::Feature", "name": "Pattern", "as": "p"}, {"set": {"p.Label": "=unique(a.name or label + ' flat')", "p.Shape": "=make_compound([closed_polygon(it['points']) for it in items])"}}, {"do": ["=doc().recompute()", "=snapshot(tool)"]}, {"put": {"pattern": "=p.Label"}, "into": "out"}]}], "else": [{"when": "=el is not None", "then": [{"let": {"P, F": "=face_arrays(el, float(a.get('tolerance', 0.1)))"}}], "else": [{"let": {"m": "=mesh_of(label).Mesh"}}, {"refuse": {"fmt": "{label} is a closed mesh, which cannot be laid flat in one piece: meshobj_trim or meshobj_segments {{ keep: true }} gives an open patch of it to unwrap."}, "when": "=m.isSolid()", "code": "invalid_state"}, {"refuse": {"fmt": "{label} is {m.countComponents()} separate pieces: meshobj_split, then unwrap one."}, "when": "=m.countComponents() != 1", "code": "invalid_state"}, {"refuse": {"fmt": "{label} has {m.CountFacets} triangles: the unwrapping is given up to 50,000 (it runs apart from FreeCAD with a 5 minute limit) — meshobj_decimating {{ copy: true }} first."}, "when": "=m.CountFacets > 50000", "code": "invalid_state"}, {"let": {"P, F": "=arrays(m)"}}]}, {"refuse": "of: a surface with area.", "when": "=len(F) < 2"}, {"let": {"Q, loops, stop, why": "=flatten_apart(P, F, int(a.get('iterations', 5)), float(a.get('weight', 0.95)))"}}, {"refuse": "No Python to run the unwrapping in apart from FreeCAD here (none beside FreeCAD's program or in its bundle): unwrap a cylinder, cone or flat face (\"Body.Face3\") instead — those are laid flat exactly, without it.", "when": "=stop == 'python'", "code": "unavailable"}, {"refuse": "The unwrapping ran over 5 minutes: a coarser tolerance, or a smaller surface.", "when": "=stop == 'time'", "code": "failed"}, {"refuse": {"fmt": "The unwrapping runs in a Python apart from FreeCAD, and FreeCAD's own modules would not load there ({why}): nothing was unwrapped, and this surface is not the cause — unwrap a cylinder, cone or flat face (\"Body.Face3\") instead: those are laid flat exactly, without it."}, "when": "=stop == 'load'", "code": "unavailable"}, {"refuse": {"fmt": "FreeCAD's unwrapping could not lay this surface flat: {why} — split it into simpler faces (a cone or cylinder side unwraps; a whole sphere does not)."}, "when": "=stop == 'stopped'", "code": "failed"}, {"let": {"st": "=stretch(P, Q, F)", "items": "=[{'kind': 'line', 'points': b.tolist(), 'closed': True, 'layer': 'cut'} for b in loops if len(b) >= 3]"}}, {"let": {"out": {"of": "=ref", "area3d": "=st.area3d", "areaFlat": "=st.areaFlat", "stretch": {"mean": "=st.mean", "max": "=st.max", "unit": "%"}, "outlines": "=len(items)"}}}, {"put": {"helper": "=why"}, "into": "out", "when": "=why"}, {"let": {"x0, y0, x1, y1": "=bounds(items)"}}, {"put": {"size": ["=round(x1 - x0, 3)", "=round(y1 - y0, 3)"]}, "into": "out"}, {"when": "=a.path", "then": [{"let": {"pth, writer": "=write_pattern(items, a.path)"}}, {"put": {"writer": "=writer"}, "into": "out", "when": "=writer is not None"}, {"put": {"path": "=pth"}, "into": "out"}]}, {"when": "=a.get('make', True)", "then": [{"add": "Part::Feature", "name": "Pattern", "as": "p"}, {"set": {"p.Label": "=unique(a.name or label + ' flat')", "p.Shape": "=make_compound([closed_polygon(it['points']) for it in items])"}}, {"do": ["=doc().recompute()", "=snapshot(tool)"]}, {"put": {"pattern": "=p.Label"}, "into": "out"}]}]}
    ],
    "answer": {
     "fields": {
@@ -6101,7 +6101,7 @@
      }
     },
     "hints": [
-     "For a mesh over 200000 triangles, use a coarser deflection or maxLength, or meshobj_decimate",
+     "For a mesh over 200000 triangles, use a coarser deflection or maxLength, or meshobj_decimating",
      "For an open or non-manifold mesh, meshobj_info shows the problems"
     ]
    },
@@ -6360,7 +6360,7 @@
     ]
    }
   },
-  "meshobj_decimate": {
+  "meshobj_decimating": {
    "group": "mesh",
    "card": {
     "does": "Make fewer triangles in a mesh.",
@@ -6540,13 +6540,13 @@
     {"let": {"o": "=mesh_of(a.mesh)", "m": "=o.Mesh.copy()"}},
     {"let": {"n0": "=m.CountFacets", "rounds": "=a.get('rounds', 1)"}},
     {"refuse": "rounds: 1 … 3 (each puts a point in the middle of every triangle: about three times as many).", "when": "=not is_int(rounds) or not 1 <= rounds <= 3"},
-    {"refuse": {"fmt": "{o.Label} has {n0} triangles: {rounds} round(s) would make about {n0 * 3 ** rounds} (over 2,000,000). Fewer rounds, or meshobj_decimate first."}, "when": "=n0 * 3 ** rounds > 2000000", "code": "invalid_state"},
+    {"refuse": {"fmt": "{o.Label} has {n0} triangles: {rounds} round(s) would make about {n0 * 3 ** rounds} (over 2,000,000). Fewer rounds, or meshobj_decimating first."}, "when": "=n0 * 3 ** rounds > 2000000", "code": "invalid_state"},
     {"each": "i", "in": "=range(rounds)", "steps": [{"do": "=m.refine()"}]},
     {"do": "=m.optimizeTopology(-1.0)", "when": "=a.optimize"}
    ],
    "answer": {"via": "keep", "with": ["=o", "=m", "=tool", "=a", {"refined": {"from": "=n0", "to": "=m.CountFacets"}}]}
   },
-  "meshobj_smooth": {
+  "meshobj_smoothing": {
    "group": "mesh",
    "card": {
     "does": "Smooth a mesh with the taubin or laplace method",
@@ -7528,7 +7528,7 @@
     }
    }
   },
-  "meshobj_primitive": {
+  "meshobj_build_regular_solid": {
    "group": "mesh",
    "card": {
     "does": "Make a mesh primitive (the regular solids of the Mesh workbench)",
@@ -11586,7 +11586,7 @@
     {"do": "=tool_module('numpy')"},
     {"let": {"o": "=find(a.get('from'), 'from')"}},
     {"let": {"P": "=cloud_points(o)"}},
-    {"refuse": {"fmt": "from: {o.Label} is not a mesh or a point cloud ({o.TypeId}) — meshobj_from_shape meshes a body; surface_points fits a grid of given points."}, "when": "=P is None"},
+    {"refuse": {"fmt": "from: {o.Label} is not a mesh or a point cloud ({o.TypeId}) — meshobj_from_shape meshes a body; surface_approx fits a grid of given points."}, "when": "=P is None"},
     {"refuse": {"fmt": "from: {o.Label} has {len(P)} points; a quadric needs 9 or more, spread over an area."}, "when": "=len(P) < 9"},
     {"let": {"patch, rms, worst": "=quadric_patch(P)"}},
     {"add": "Part::Spline", "name": "Bezier", "as": "sp"},
@@ -11682,7 +11682,7 @@
     }
    }
   },
-  "surface_boundary": {
+  "surface_geom_fill": {
    "group": "surface",
    "card": {
     "does": "Make a surface bounded by 2–4 curves that meet end to end (Surface GeomFillSurface, parametric).",
@@ -17614,7 +17614,7 @@
     {"let": {"kind": "=f.TypeId.split('::')[-1]"}},
     {"refuse": {"fmt": "feature: {f.Label} is a {kind}, not a PartDesign feature or sketch — a whole solid goes into a body with pd_clone."}, "when": "=not f.TypeId.startswith(('PartDesign::', 'Sketcher::', 'Part::Part2DObject')) or f.TypeId == 'PartDesign::Body'"},
     {"let": {"src": "=body_of(f)", "to": "=pd_body(a.to)"}},
-    {"refuse": {"fmt": "{f.Label} is in {to.Label} already: to takes another body (pd_reorder moves it within this one)."}, "when": "=src is to"},
+    {"refuse": {"fmt": "{f.Label} is in {to.Label} already: to takes another body (pd_move_feature_in_tree moves it within this one)."}, "when": "=src is to"},
     {"let": {"broken0": "={x['object'] for x in broken()}"}},
     {"let": {"moved": "=[f]", "sk": "=profile_sketch(f)"}},
     {"do": "=moved.insert(0, sk)", "when": "=sk is not None and sk.TypeId == 'Sketcher::SketchObject' and src is not None and src.hasObject(sk)"},
@@ -17633,7 +17633,7 @@
    ],
    "answer": {"fields": {"moved": "=[o.Label for o in moved]", "from": "=src.Label if src else None", "to": "=to.Label", "tip": "=to.Tip.Label if to.Tip else None"}}
   },
-  "pd_reorder": {
+  "pd_move_feature_in_tree": {
    "group": "std_more",
    "card": {
     "does": "Move a feature or sketch in the history of its body.",
@@ -17701,7 +17701,7 @@
    "steps": [
     {"let": {"f": "=find(a.feature, 'feature')"}},
     {"let": {"b": "=body_of(f)"}},
-    {"refuse": {"fmt": "{f.Label} is not in a PartDesign body: pd_reorder moves a body's own features and sketches (feature_list names them)."}, "code": "invalid_state", "when": "=b is None"},
+    {"refuse": {"fmt": "{f.Label} is not in a PartDesign body: pd_move_feature_in_tree moves a body's own features and sketches (feature_list names them)."}, "code": "invalid_state", "when": "=b is None"},
     {"refuse": "after or before, one of them: the feature to put it next to.", "when": "=a.after and a.before"},
     {"let": {"where": "='after' if a.after else 'before'"}},
     {"let": {"target": "=in_body(b, a.get(where), None, where) if a.get(where) else None"}},
@@ -17715,7 +17715,7 @@
     {"do": "=doc().recompute()"},
     {"let": {"new_broken": "=[x['object'] for x in broken() if x['object'] not in broken0]"}},
     {"refuse": {"fmt": "{f.Label} {where} {target.Label} breaks {', '.join([str(x) for x in new_broken])} — nothing was moved: a feature may only use what comes before it (its sketch, the faces and edges it names)."}, "code": "invalid_state", "when": "=new_broken"},
-    {"do": "=snapshot('pd_reorder')"}
+    {"do": "=snapshot('pd_move_feature_in_tree')"}
    ],
    "answer": {"fields": {"body": "=b.Label", "order": "=[o.Label for o in b.Group if not o.TypeId.startswith('App::Origin')]", "tip": "=b.Tip.Label if b.Tip else None", "tipMoved": {"when": "=moved_tip", "value": true}, "...": "=after_tip(b)", "volume": "=round(b.Shape.Volume, 3) if not b.Shape.isNull() and b.Shape.Solids else None"}}
   },
@@ -19133,7 +19133,7 @@
      }
     },
     "hints": [
-     "From a datum, binder or other sketch: use sketch_project"
+     "From a datum, binder or other sketch: use sketch_projection"
     ],
     "links": [
      {
@@ -19903,7 +19903,7 @@
      }
     },
     "hints": [
-     "td_title { fields } fills the title block (ask the person for names and numbers); td_view or td_projection puts the part on",
+     "td_fill_template_fields { fields } fills the title block (ask the person for names and numbers); td_view or td_projection puts the part on",
      "td_page { action: \"new\", paper: \"A4\" } makes the first page"
     ]
    },
@@ -19980,7 +19980,7 @@
     ]
    }
   },
-  "td_title": {
+  "td_fill_template_fields": {
    "group": "techdraw",
    "card": {
     "does": "Fill the title block of a drawing page",
@@ -20199,7 +20199,7 @@
    ],
    "answer": {"via": "done", "with": ["=tool", "=view_reading(v)"]}
   },
-  "td_centermarks": {
+  "td_circle_center_lines": {
    "group": "techdraw",
    "card": {
     "does": "Put centre marks (thin chain crosses) on the holes and round edges of views.",
@@ -20514,7 +20514,7 @@
    ],
    "answer": {"via": "done", "with": ["=tool", "$fields"], "fields": {"weld": "=ln.Label", "on": "=ref", "...": "={k: spec[k] for k in ('kind', 'size', 'length', 'side', 'allAround', 'field', 'tail')}", "symbol": {"when": "=ws is not None", "value": "=ws.Label"}, "end": ["=num(to[0], 2)", "=num(to[1], 2)"], "...tiles": "=tiles", "window": "=('symbol' if ws is not None and has_svg else ('wordsOnly' if ws is not None else 'leaderOnly'))"}}
   },
-  "td_bim": {
+  "td_arch_view": {
    "group": "techdraw",
    "card": {
     "does": "Draw a BIM section plane on a page: a building plan or section.",
@@ -21902,7 +21902,7 @@
    ],
    "answer": {"via": "done", "with": ["=tool", "$fields"], "fields": {"balloon": "=b.Name", "text": "=b.Text", "on": "=ref"}}
   },
-  "td_table": {
+  "td_spreadsheet_view": {
    "group": "techdraw",
    "card": {
     "does": "Put the cells of a spreadsheet on the page as a table: a parts list from asm_bom, a revision table.",
@@ -21971,7 +21971,7 @@
     {"let": {"page": "=page_of(a.page)"}},
     {"let": {"ss": "=sheet_find(a.sheet)"}},
     {"let": {"rng": "=a.range or filled_bounds(ss)"}},
-    {"refuse": {"fmt": "{ss.Label} is empty: sheet_set fills its cells (asm_bom makes a parts list), then td_table again."}, "when": "=not rng", "code": "invalid_state"},
+    {"refuse": {"fmt": "{ss.Label} is empty: sheet_set fills its cells (asm_bom makes a parts list), then td_spreadsheet_view again."}, "when": "=not rng", "code": "invalid_state"},
     {"let": {"corners, wrong": "=range_corners(rng)"}},
     {"refuse": {"fmt": "range: {wrong}."}, "when": "=wrong is not None"},
     {"do": "=ss.recompute()"},
@@ -22729,7 +22729,7 @@
    ],
    "answer": {"via": "done", "with": ["=tool", "$fields"], "fields": {"dims": "=[{'dimension': d.Label, 'at': [num(d.X, 2), num(d.Y, 2)]} for d in ds]", "count": "=len(ds)", "moved": "=sum([1 for d, w in zip(ds, was) if abs(float(d.X) - w[0]) > 0.01 or abs(float(d.Y) - w[1]) > 0.01])"}}
   },
-  "td_dim_repair": {
+  "td_dimension_repair": {
    "group": "techdraw",
    "card": {
     "does": "Point a dimension at new references, after the model changed and its numbers moved.",
@@ -22873,7 +22873,7 @@
     {"refuse": {"fmt": "edges: they form {len(runs)} separate runs, not one closed boundary — give the edges of one loop (an inner loop cannot be a hole here; part_face makes a flat face with holes)."}, "when": "=len(runs) != 1"},
     {"try": [{"let": {"w": "=as_wire(runs[0])"}}], "on": "error", "except": [{"let": {"w": null}}]},
     {"when": "=w is None or not w.isClosed()", "then": [{"let": {"gap": ""}}, {"when": "=w is not None and len(w.Vertexes) >= 2", "then": [{"let": {"vs": "=w.OrderedVertexes"}}, {"let": {"gap": {"fmt": " (its ends are {vs[0].Point.distanceToPoint(vs[-1].Point):.4g} mm apart)"}}}]}, {"refuse": {"fmt": "edges: they do not close into one boundary{gap}: add the missing edge, or snap the ends together."}}]},
-    {"try": [{"let": {"face": "=filled_face(w.Edges)"}}], "on": "error", "except": [{"refuse": {"fmt": "No surface fills that boundary: {error} — fewer, smoother edges; surface_boundary takes 2 to 4 curves, surface_sections a row of them."}, "code": "failed"}]},
+    {"try": [{"let": {"face": "=filled_face(w.Edges)"}}], "on": "error", "except": [{"refuse": {"fmt": "No surface fills that boundary: {error} — fewer, smoother edges; surface_geom_fill takes 2 to 4 curves, surface_sections a row of them."}, "code": "failed"}]},
     {"refuse": "The filled surface came out empty: the boundary may fold over itself.", "code": "failed", "when": "=face.isNull() or face.Area < 1e-9"},
     {"let": {"t": "=a.thickness"}},
     {"when": "=t is not None", "then": [{"let": {"t": "=num(t, 'thickness')"}}, {"refuse": "thickness: mm, not 0 (negative: the other side); leave it out for the surface alone.", "when": "=t == 0"}, {"try": [{"let": {"shape": "=face.makeOffsetShape(t, 1e-3, fill=True)"}}], "on": "error", "except": [{"refuse": {"fmt": "The surface could not be thickened by {t:g} mm: {error} — a thinner one, or the other side (negative)."}, "code": "failed"}]}], "else": [{"let": {"shape": "=face"}}]},
@@ -23019,7 +23019,7 @@
    ],
    "answer": {"via": "finish", "with": ["=shape", "=a", "=tool", "$fields"], "fields": {"curves": "=len(wires)", "through": "=('closed' if closed[0] else 'open')"}}
   },
-  "surface_points": {
+  "surface_approx": {
    "group": "draft",
    "card": {
     "does": "Make a plain smooth surface through a grid of points, row by row.",
@@ -24554,7 +24554,7 @@
    ],
    "answer": {"via": "settled", "with": ["=tool", "$fields"], "fields": {"body": "=o2.Label", "faces": {"before": "=before", "after": "=len(o2.Shape.Faces)"}, "done": "=notes + ['coplanarFacesMerged']", "sound": "=snd['ok']", "problems": {"when": "=not snd['ok']", "value": "=snd['problems']"}}}
   },
-  "part_attach": {
+  "part_edit_attachment": {
    "group": "model",
    "card": {
     "does": "Attach a primitive, wire or datum so that it follows its support",
@@ -24792,7 +24792,7 @@
     "fields": {}
    }
   },
-  "part_project": {
+  "part_projection_on_surface": {
    "group": "model",
    "card": {
     "does": "Project the edges of a wire, sketch or body onto one face",
@@ -24877,7 +24877,7 @@
    ],
    "answer": {"via": "added", "with": ["=o", "=tool", "$fields"], "fields": {"onto": "=ref", "how": "=vec(d) if d is not None else 'faceNormals'", "missed": {"when": "=missed", "value": "=missed"}}}
   },
-  "part_slices": {
+  "part_cross_sections": {
    "group": "model",
    "card": {
     "does": "Make cross-sections of a body",
@@ -25061,7 +25061,7 @@
     {"do": "=mesh_module()"},
     {"when": "=a.file", "then": [{"let": {"p": "=local(a.file)"}}, {"refuse": {"fmt": "{p}: no such file."}, "code": "not_found", "when": "=not isfile(p)"}, {"let": {"m": "=read_mesh(p)", "label": "=stem(p)"}}], "else": [{"refuse": "mesh (a mesh object's name) or file (an STL, OBJ, PLY … path): one of them.", "when": "=not a.mesh"}, {"let": {"src": "=find(a.mesh, 'mesh')"}}, {"refuse": {"fmt": "mesh: {src.Label} is a {src.TypeId}, not a mesh — a mesh object's name (object_list shows them), or file."}, "when": "=not src.isDerivedFrom('Mesh::Feature')"}, {"let": {"m": "=src.Mesh", "label": "=src.Label"}}]},
     {"let": {"limit": "=int(a.get('maxFacets', 60000))"}},
-    {"refuse": {"fmt": "{m.CountFacets} triangles, over maxFacets ({limit}): every triangle becomes a face of the solid, which is slow to make and slower in every boolean after — reduce it first (meshobj_decimate), or raise maxFacets."}, "when": "=m.CountFacets > limit"},
+    {"refuse": {"fmt": "{m.CountFacets} triangles, over maxFacets ({limit}): every triangle becomes a face of the solid, which is slow to make and slower in every boolean after — reduce it first (meshobj_decimating), or raise maxFacets."}, "when": "=m.CountFacets > limit"},
     {"refuse": {"fmt": "The mesh has {m.CountFacets} triangles: no closed solid from it."}, "when": "=m.CountFacets < 4"},
     {"let": {"tol": "=num(a.get('tolerance', 0.05), 'tolerance')"}},
     {"refuse": "tolerance: mm within which triangle edges are sewn, above 0 (0.05 by default).", "when": "=tol <= 0"},
@@ -25419,7 +25419,7 @@
     }
    }
   },
-  "part_defeature": {
+  "part_defeaturing": {
    "group": "model",
    "card": {
     "does": "Remove features from a solid by their faces (Part defeaturing)",
@@ -26020,7 +26020,7 @@
     "fields": {}
    }
   },
-  "draft_2d_view": {
+  "draft_shape_2d_view": {
    "group": "draft",
    "card": {
     "does": "Make a 2D view of a body, projected along direction (Draft's Shape2DView, parametric).",
@@ -27703,7 +27703,7 @@
     "hints": [
      "Then use cam_op",
      "Ask the person for the toolbit",
-     "cam_op { kind: profile | pocket | adaptive | face | drill } computes each operation as it is added; then cam_sim and cam_post"
+     "cam_op { kind: profile | pocket | adaptive | face | drill } computes each operation as it is added; then cam_simulator and cam_post"
     ],
     "returns": {
      "stockError": {
@@ -28473,7 +28473,7 @@
     },
     "hints": [
      "cam_post writes the dressed path",
-     "cam_sim checks it"
+     "cam_simulator checks it"
     ]
    },
    "inputSchema": {
@@ -28888,7 +28888,7 @@
    ],
    "answer": {"fields": {"job": "=job.Label", "removed": "=gone", "ops": "=[op.Label for op in job.Operations.Group]"}}
   },
-  "cam_sim": {
+  "cam_simulator": {
    "group": "cam",
    "card": {
     "does": "Simulate the active operations of the job on the stock.",
@@ -29204,7 +29204,7 @@
     }
    }
   },
-  "asm_new": {
+  "asm_create_assembly": {
    "group": "assembly",
    "card": {
     "does": "Put bodies together in a new assembly (FreeCAD's Assembly workbench)",
@@ -29272,7 +29272,7 @@
     {"let": {"asm": "=doc().addObject('Assembly::AssemblyObject', (a.name or 'Assembly').replace(' ', '_'))"}},
     {"set": {"asm.Label": "=a.name or 'Assembly'"}},
     {"do": ["=typed(asm)", "=joints(asm)"]},
-    {"each": "o", "in": "=bodies", "steps": [{"each": "p", "in": "=list(o.InList)", "steps": [{"refuse": {"fmt": "{o.Label} is in {p.Label} already: a part is in one assembly. Join it there (asm_joint {{ assembly: \"{p.Label}\" }}), or put {p.Label} itself into another with asm_sub. Nothing was made."}, "code": "invalid_state", "when": "=p.TypeId == 'Assembly::AssemblyObject' and p is not asm"}]}, {"do": "=asm.addObject(o)"}]},
+    {"each": "o", "in": "=bodies", "steps": [{"each": "p", "in": "=list(o.InList)", "steps": [{"refuse": {"fmt": "{o.Label} is in {p.Label} already: a part is in one assembly. Join it there (asm_joint {{ assembly: \"{p.Label}\" }}), or put {p.Label} itself into another with asm_insert_link. Nothing was made."}, "code": "invalid_state", "when": "=p.TypeId == 'Assembly::AssemblyObject' and p is not asm"}]}, {"do": "=asm.addObject(o)"}]},
     {"let": {"ground": "=a.get('ground', bodies[0].Label)"}},
     {"when": "=ground", "then": [{"let": {"g": "=joints(asm).newObject('App::FeaturePython', 'GroundedJoint')"}}, {"do": ["=grounded_joint(g, part_of(asm, ground))", "=view_provider(g, 'grounded')"]}]},
     {"do": "=doc().recompute()"}
@@ -29345,7 +29345,7 @@
    ],
    "answer": {"fields": {"assembly": "=asm.Label", "added": "=added", "parts": "=[o.Label for o in parts(asm)]"}}
   },
-  "asm_ground": {
+  "asm_toggle_grounded": {
    "group": "assembly",
    "card": {
     "does": "Hold a part fixed at its position, or let it move again",
@@ -29724,7 +29724,7 @@
    "steps": [
     {"let": {"asm": "=typed(assembly(a.assembly))", "kind": "=str(a.get('kind', '')).lower()"}},
     {"refuse": {"fmt": "kind: one of {', '.join(OFFERED)} (got {a.kind!r})."}, "when": "=kind not in OFFERED"},
-    {"refuse": {"fmt": "No part of {asm.Label} is grounded: asm_ground {{ part }} the one that stays put first."}, "code": "invalid_state", "when": "=not grounded(asm)"},
+    {"refuse": {"fmt": "No part of {asm.Label} is grounded: asm_toggle_grounded {{ part }} the one that stays put first."}, "code": "invalid_state", "when": "=not grounded(asm)"},
     {"let": {"ends": [], "notes": []}},
     {"each": "side", "in": ["a", "b"], "steps": [{"let": {"e": "=a.get(side)"}}, {"refuse": {"fmt": "{side}: {{ part, element }} — element \"Face6\" or a query {{ kind: face|edge, normal, near, radius, type }}."}, "when": "=not is_dict(e) or 'part' not in e"}, {"let": {"prt": "=part_of(asm, e['part'])"}}, {"let": {"q": "=e.get('element', dict([('kind', 'face')] + [(k, v) for k, v in e.items() if k not in ('part', 'element')]))"}}, {"let": {"el": "=element(prt, q, side + '.element')"}}, {"push": {"ends": "=(prt, el)"}}, {"push": {"notes": "=pick_note(prt, q, el)"}}]},
     {"refuse": {"fmt": "a and b are both on {ends[0][0].Label}: a joint is between two parts of the assembly (asm_list names them)."}, "when": "=ends[0][0] is ends[1][0]"},
@@ -29757,7 +29757,7 @@
     {"when": "=code == 0 and a.autoFlip and a.reversed is None and kind in REVERSIBLE", "then": [{"let": {"code, said, flipped, crossed": "=auto_flip(asm, j, ends, before)"}}]},
     {"when": "=code == 0 and a.keep", "then": [{"let": {"code, said, kept_by": "=keep_offset(asm, j, ends, before) or (code, said, None)"}}, {"refuse": "keep: FreeCAD gave this joint no frames to read (Placement1, Placement2), so the tool cannot find its offset. Nothing was kept; offset and rotate set it by hand.", "when": "=code == 0 and kept_by is None"}]},
     {"when": "=code == 0 and want_gap is not None", "then": [{"let": {"code, said, gap_now, gap_off": "=gap_set(asm, j, ends, want_gap)"}}, {"refuse": {"fmt": "gap: the gap across this joint cannot be measured — a or b must be a flat face, or a round edge on a flat face ({ends[0][0].Label}.{ends[0][1]}, {ends[1][0].Label}.{ends[1][1]}). Nothing was kept; offset (mm along the joint normal of b) works on any element."}, "when": "=code == 0 and gap_now is None"}]},
-    {"refuse": {"fmt": "The {kind} joint leaves {asm.Label} unsolved: {said} — nothing was kept. asm_ground {{ part }} holds one part first."}, "code": "failed", "when": "=code == -6"},
+    {"refuse": {"fmt": "The {kind} joint leaves {asm.Label} unsolved: {said} — nothing was kept. asm_toggle_grounded {{ part }} holds one part first."}, "code": "failed", "when": "=code == -6"},
     {"refuse": {"fmt": "The {kind} joint leaves {asm.Label} unsolved: {said} — nothing was kept. The solver could not put the parts where all the joints ask: this one fights another on the same parts (asm_list shows them; asm_joint_remove takes one out), or the elements cannot meet that way — pick other elements, or for parts far out of place try reversed: true."}, "code": "failed", "when": "=code != 0"},
     {"let": {"moved": "={o.Label: {'from': vec(b.Base), 'to': placement_of(o), 'by': round((o.Placement.Base - b.Base).Length, 4)} for o in parts(asm) for b in [before.get(o.Name)] if b is not None and not o.Placement.isSame(b, 1e-6)}"}},
     {"let": {"hits, ost": "=joint_overlaps(asm, ends, before)"}},
@@ -29866,7 +29866,7 @@
    "steps": [
     {"let": {"asm": "=assembly(a.assembly)", "name": "=a.joint"}},
     {"let": {"hit": "=first([j for j in joints(asm).Group if name in (j.Label, j.Name)])"}},
-    {"refuse": {"fmt": "joint {name!r} is not in {asm.Label}: asm_list lists its joints (a grounding is taken off with asm_ground {{ part, grounded: false }})."}, "code": "not_found", "when": "=hit is None"},
+    {"refuse": {"fmt": "joint {name!r} is not in {asm.Label}: asm_list lists its joints (a grounding is taken off with asm_toggle_grounded {{ part, grounded: false }})."}, "code": "not_found", "when": "=hit is None"},
     {"do": ["=doc().removeObject(hit.Name)", "=doc().recompute()"]},
     {"let": {"code, said": "=status(asm)"}}
    ],
@@ -30095,7 +30095,7 @@
      "Does not count the freedom left (FreeCAD 1.1 does not report it)",
      "Only pairs whose boxes meet are cut, solid by solid",
      "A solid all in or all out of the other is a point test",
-     "notConnected: parts joined to nothing grounded float free; a joint to the grounded part, or asm_ground, connects them",
+     "notConnected: parts joined to nothing grounded float free; a joint to the grounded part, or asm_toggle_grounded, connects them",
      "A screw's thread inside a tapped hole is a thread engagement row",
      "It is as meant and is not counted against the verdict."
     ],
@@ -30286,7 +30286,7 @@
    ],
    "answer": {"fields": {"assembly": "=asm.Label", "fits": "=rows", "verdict": {"when": "=verdicts", "value": "='pass' if all(v == 'pass' for v in verdicts) else 'fix'"}}}
   },
-  "asm_motion": {
+  "asm_create_simulation": {
    "group": "assembly",
    "card": {
     "does": "Keep saved motions of an assembly.",
@@ -30445,12 +30445,12 @@
     {"let": {"action": "=a.get('action', 'list')", "allm": "=motions()"}},
     {"when": "=action == 'list'", "then": [{"answer": {"fields": {"motions": "=[{'name': k, 'keys': len(v['keys']), 'joints': sorted({j for key in v['keys'] for j in key['poses']})} for k, v in allm.items()]"}}}]},
     {"let": {"name": "=a.name"}},
-    {"refuse": {"fmt": "name: the motion's name, needed for action {action} (asm_motion {{ action: \"list\" }} names the saved ones)."}, "when": "=not name"},
-    {"when": "=action == 'delete'", "then": [{"do": ["=allm.pop(name, None)", "=keep_motions(allm)", "=snapshot('asm_motion')"]}, {"answer": {"fields": {"deleted": "=name"}}}]},
-    {"when": "=action == 'save'", "then": [{"let": {"keys": "=a.get('keys')"}}, {"refuse": "keys: two or more key poses in order, each { joint: value, … } (degrees or mm from each joint's own zero, as asm_pose).", "when": "=not is_list(keys) or len(keys) < 2 or not all(is_dict(k) for k in keys)"}, {"let": {"asm": "=assembly(a.assembly)"}}, {"each": "k", "in": "=keys", "steps": [{"each": "jn", "in": "=k", "steps": [{"do": "=joint_of(asm, jn)"}]}]}, {"do": ["=allm.update({name: {'assembly': asm.Label, 'keys': [{'poses': {j: float(v) for j, v in k.items()}} for k in keys]}})", "=keep_motions(allm)", "=snapshot('asm_motion')"]}, {"answer": {"fields": {"saved": "=name", "keys": "=len(keys)", "assembly": "=asm.Label"}}}]},
+    {"refuse": {"fmt": "name: the motion's name, needed for action {action} (asm_create_simulation {{ action: \"list\" }} names the saved ones)."}, "when": "=not name"},
+    {"when": "=action == 'delete'", "then": [{"do": ["=allm.pop(name, None)", "=keep_motions(allm)", "=snapshot('asm_create_simulation')"]}, {"answer": {"fields": {"deleted": "=name"}}}]},
+    {"when": "=action == 'save'", "then": [{"let": {"keys": "=a.get('keys')"}}, {"refuse": "keys: two or more key poses in order, each { joint: value, … } (degrees or mm from each joint's own zero, as asm_pose).", "when": "=not is_list(keys) or len(keys) < 2 or not all(is_dict(k) for k in keys)"}, {"let": {"asm": "=assembly(a.assembly)"}}, {"each": "k", "in": "=keys", "steps": [{"each": "jn", "in": "=k", "steps": [{"do": "=joint_of(asm, jn)"}]}]}, {"do": ["=allm.update({name: {'assembly': asm.Label, 'keys': [{'poses': {j: float(v) for j, v in k.items()}} for k in keys]}})", "=keep_motions(allm)", "=snapshot('asm_create_simulation')"]}, {"answer": {"fields": {"saved": "=name", "keys": "=len(keys)", "assembly": "=asm.Label"}}}]},
     {"refuse": "action: save (keys) | play | list | delete.", "when": "=action != 'play'"},
     {"let": {"mo": "=allm.get(name)"}},
-    {"refuse": {"fmt": "motion {name!r} is not saved in this document: asm_motion {{ action: \"list\" }} names them, action save with keys makes one."}, "code": "not_found", "when": "=mo is None"},
+    {"refuse": {"fmt": "motion {name!r} is not saved in this document: asm_create_simulation {{ action: \"list\" }} names them, action save with keys makes one."}, "code": "not_found", "when": "=mo is None"},
     {"let": {"asm": "=assembly(mo['assembly'])", "between": "=int(a.get('steps', 6))"}},
     {"let": {"frames": "=key_frames(mo['keys'], between)"}},
     {"let": {"start": "={jn: standing(joint_of(asm, jn)) for jn in {j for fr in frames for j in fr}}"}},
@@ -30619,7 +30619,7 @@
    "runner": "steps",
    "steps": [
     {"let": {"asm": "=assembly(a.assembly)"}},
-    {"refuse": {"fmt": "{asm.Label} is exploded (its joints are off while it is): asm_explode {{ collapse: true }} first."}, "code": "invalid_state", "when": "=is_exploded(asm)"},
+    {"refuse": {"fmt": "{asm.Label} is exploded (its joints are off while it is): asm_create_view {{ collapse: true }} first."}, "code": "invalid_state", "when": "=is_exploded(asm)"},
     {"let": {"j": "=joint_of(asm, a.joint)"}},
     {"let": {"kind": "=str(get(j, 'JointType', '')).lower()"}},
     {"refuse": {"fmt": "{j.Label} is {kind}: a pose turns a revolute joint (degrees) or slides a slider or cylindrical one (mm; turn: true turns it) — asm_list shows each joint's kind."}, "when": "=not kind in ('revolute', 'slider', 'cylindrical')"},
@@ -30742,7 +30742,7 @@
    ],
    "answer": {"via": "settled", "with": ["=tool", "$fields"], "late": true, "fields": {"joint": "=j.Label", "kind": "=kind", "limits": "=limits_of(j)[1]", "unit": "='degrees' if turning else 'mm'", "solve": "=said"}}
   },
-  "asm_explode": {
+  "asm_create_view": {
    "group": "assembly",
    "card": {
     "does": "Move the parts of an assembly apart to show how it goes together",
@@ -30806,7 +30806,7 @@
     },
     "hints": [
      "Do not use asm_joint, asm_pose or asm_sweep between them",
-     "view_render to look at it, or draw it (td_page, td_view), then asm_explode { collapse: true }"
+     "view_render to look at it, or draw it (td_page, td_view), then asm_create_view { collapse: true }"
     ]
    },
    "inputSchema": {
@@ -30850,8 +30850,8 @@
    "steps": [
     {"let": {"asm": "=assembly(a.assembly)"}},
     {"let": {"all_parts": "=parts(asm)"}},
-    {"when": "=a.collapse", "then": [{"refuse": {"fmt": "{asm.Label} is not exploded: nothing to collapse (asm_explode {{ factor }} or {{ axis }} spreads it)."}, "code": "invalid_state", "when": "=not is_exploded(asm)"}, {"do": ["=collapse(asm, all_parts)", "=doc().recompute()"]}, {"let": {"code, said": "=status(asm)"}}, {"answer": {"via": "settled", "with": ["=tool", "$fields"], "late": true, "fields": {"assembly": "=asm.Label", "collapsed": true, "solve": "=said"}}}]},
-    {"refuse": {"fmt": "{asm.Label} is already exploded: asm_explode {{ collapse: true }} first, then explode it the new way."}, "code": "invalid_state", "when": "=is_exploded(asm)"},
+    {"when": "=a.collapse", "then": [{"refuse": {"fmt": "{asm.Label} is not exploded: nothing to collapse (asm_create_view {{ factor }} or {{ axis }} spreads it)."}, "code": "invalid_state", "when": "=not is_exploded(asm)"}, {"do": ["=collapse(asm, all_parts)", "=doc().recompute()"]}, {"let": {"code, said": "=status(asm)"}}, {"answer": {"via": "settled", "with": ["=tool", "$fields"], "late": true, "fields": {"assembly": "=asm.Label", "collapsed": true, "solve": "=said"}}}]},
+    {"refuse": {"fmt": "{asm.Label} is already exploded: asm_create_view {{ collapse: true }} first, then explode it the new way."}, "code": "invalid_state", "when": "=is_exploded(asm)"},
     {"let": {"held": "=grounded(asm)"}},
     {"let": {"which": "=[part_of(asm, p) for p in a['parts']] if a.parts else [o for o in all_parts if o not in held]"}},
     {"refuse": "Nothing to move: every part is grounded — name the ones to move in parts (asm_list lists them).", "when": "=not which"},
@@ -30862,11 +30862,11 @@
     {"let": {"view, why": "=exploded_view(asm, which, moves)"}},
     {"when": "=view is None", "then": [{"each": "o", "in": "=which", "steps": [{"set": {"o.Placement": "=placement(o.Placement.Base + moves[o.Name], o.Placement.Rotation)"}}]}], "else": [{"do": "=kept.update({'__view__': view.Name})"}]},
     {"let": {"off": "=joints_off(asm)"}},
-    {"do": ["=kept.update({'__joints_off__': off})", "=keep_exploded(asm, kept)", "=doc().recompute()", "=snapshot('asm_explode')"]}
+    {"do": ["=kept.update({'__joints_off__': off})", "=keep_exploded(asm, kept)", "=doc().recompute()", "=snapshot('asm_create_view')"]}
    ],
    "answer": {"fields": {"assembly": "=asm.Label", "exploded": "={o.Label: vec(moves[o.Name]) for o in which}", "step": "=step()", "view": {"when": "=view is not None", "value": "=view.Label"}, "by": "=('freecadExplodedView' if view is not None else 'placementsMoved')", "whyNotFreeCADs": {"when": "=view is None", "value": "=why"}, "jointsOff": "=len(off)"}}
   },
-  "asm_sub": {
+  "asm_insert_link": {
    "group": "assembly",
    "card": {
     "does": "Put an assembly into another as a sub-assembly (FreeCAD's Assembly::AssemblyLink).",
@@ -30889,7 +30889,7 @@
      "It is linked, not moved: the sub stays an assembly of its own",
      "asm_check checks its parts at their positions",
      "asm_bom lists its parts",
-     "asm_joint and asm_ground do not take a sub-assembly as a part yet"
+     "asm_joint and asm_toggle_grounded do not take a sub-assembly as a part yet"
     ],
     "returns": {
      "as": {
@@ -30908,7 +30908,7 @@
     "hints": [
      "Place it with object_set (Placement)",
      "asm_check { assembly: the parent } checks its parts where they stand; asm_bom itemises them",
-     "object_set its Placement to place it: asm_joint and asm_ground take bodies put in with asm_new or asm_add, not a sub-assembly"
+     "object_set its Placement to place it: asm_joint and asm_toggle_grounded take bodies put in with asm_create_assembly or asm_add, not a sub-assembly"
     ]
    },
    "inputSchema": {
@@ -30949,7 +30949,7 @@
     {"when": "='Rigid' in link.PropertiesList", "then": [{"set": {"link.Rigid": "=bool(rigid)"}}], "else": [{"refuse": "This FreeCAD links a sub-assembly as one rigid part only (flexible sub-assemblies came with the Assembly workbench's AssemblyLink).", "code": "unavailable", "when": "=not rigid"}]},
     {"do": "=doc().recompute()"},
     {"let": {"code, said": "=status(parent)"}},
-    {"do": "=snapshot('asm_sub')"}
+    {"do": "=snapshot('asm_insert_link')"}
    ],
    "answer": {"fields": {"assembly": "=parent.Label", "sub": "=sub.Label", "as": "=link.Label", "type": "=kind", "rigid": "=bool(get(link, 'Rigid', True))", "solve": "=said", "step": "=step()"}}
   },
@@ -30989,7 +30989,7 @@
       "means": "the BOM"
      },
      "sheet": {
-      "means": "the name of the object, for sheet_read and td_table { sheet }"
+      "means": "the name of the object, for sheet_read and td_spreadsheet_view { sheet }"
      },
      "native": {
       "means": "native"
@@ -32607,7 +32607,7 @@
     "effects": [
      "It is an App::Part that holds an empty PartDesign body, put in the assembly through an App::Link",
      "asm_check checks the part where the link is",
-     "asm_joint and asm_ground take bodies put in with asm_new or asm_add, not this link"
+     "asm_joint and asm_toggle_grounded take bodies put in with asm_create_assembly or asm_add, not this link"
     ],
     "returns": {
      "part": {
@@ -32683,7 +32683,7 @@
     "effects": [
      "Without OpenSCAD, these work: .csg import, CSG export, and the hull of scad_op",
      "The .csg import cannot use the file's own hull, minkowski or text",
-     "Without OpenSCAD, these do not work: .scad files, scad_code and minkowski",
+     "Without OpenSCAD, these do not work: .scad files, scad_add_element and minkowski",
      "Changes nothing",
      "openscad null: OpenSCAD is not installed"
     ],
@@ -32783,7 +32783,7 @@
    ],
    "answer": {"via": "finish", "with": ["=tool", "$fields"], "late": true, "fields": {"path": "=p", "objects": "=len(objs)", "top": "=tops", "made": "=objs[:40]"}}
   },
-  "scad_code": {
+  "scad_add_element": {
    "group": "openscad",
    "card": {
     "does": "Run OpenSCAD code into the document.",
@@ -33233,7 +33233,7 @@
       "means": "tells for each body whether ShapeMaterial was set"
      },
      "from": {
-      "means": "{ addonService: material_set }: the figures come from the add-on service; or { source … } as in fea_setup"
+      "means": "{ addonService: material_set }: the figures come from the add-on service; or { source … } as in fea_analysis"
      },
      "material": {
       "means": "the material"
@@ -33698,7 +33698,7 @@
     "fields": {}
    }
   },
-  "fem_linearize": {
+  "fem_linearized_stresses": {
    "group": "fem_more",
    "card": {
     "does": "Do a stress linearization through a wall from a FEM result",
@@ -33966,7 +33966,7 @@
   "fea_parts": {
    "group": "strength",
    "card": {
-    "does": "Start a strength study of several parts together (instead of fea_setup).",
+    "does": "Start a strength study of several parts together (instead of fea_analysis).",
     "inputNotes": {
      "bodies": {
       "means": "the bodies, one solid each",
@@ -34101,7 +34101,7 @@
    ],
    "answer": {"fields": {"study": "=holder.Label", "parts": "=parts", "join": "=how", "touching": "=[{'a': objs[x['a']].Label, 'b': objs[x['b']].Label, 'area': x['area']} for x in found]", "mesh": "=mesh", "warning": {"when": "=warning", "value": "=warning"}}}
   },
-  "fea_setup": {
+  "fea_analysis": {
    "group": "strength",
    "card": {
     "does": "Start or change a strength study of one body",
@@ -34129,7 +34129,7 @@
      "A coarse mesh gives peaks that are too low",
      "Library figures are typical",
      "The study is Agent Link's, kept with the document",
-     "fea_setup, fea_hold and fea_load add no FEM objects to the tree",
+     "fea_analysis, fea_hold and fea_load add no FEM objects to the tree",
      "fea_native builds the study as FreeCAD's own analysis; fea_solve does it where its FEM route runs",
      "That solid is a hidden helper; the tool reads it again from the body at each solve",
      "solid: the solid is hidden, kept for the study and read again from the body at each solve",
@@ -34374,7 +34374,7 @@
    "runner": "steps",
    "steps": [
     {"let": {"st": "=study()"}},
-    {"refuse": "No strength study: fea_setup { body } first.", "code": "invalid_state", "when": "=not st"},
+    {"refuse": "No strength study: fea_analysis { body } first.", "code": "invalid_state", "when": "=not st"},
     {"let": {"o": "=study_body(st)"}},
     {"when": "=a.clear", "then": [{"do": ["=st.update({'holds': []})", "=save(st)"]}, {"do": "=snapshot(tool)"}, {"answer": {"fields": {"holds": "=[]"}}}]},
     {"let": {"q": "=a.faces"}},
@@ -34513,7 +34513,7 @@
    "runner": "steps",
    "steps": [
     {"let": {"st": "=study()"}},
-    {"refuse": "No strength study: fea_setup { body } first.", "code": "invalid_state", "when": "=not st"},
+    {"refuse": "No strength study: fea_analysis { body } first.", "code": "invalid_state", "when": "=not st"},
     {"let": {"o": "=study_body(st)"}},
     {"when": "=a.clear", "then": [{"do": ["=st.update({'loads': []})", "=save(st)"]}, {"do": "=snapshot(tool)"}, {"answer": {"fields": {"loads": "=[]"}}}]},
     {"let": {"kinds": "=[k for k in ('force', 'pressure', 'gravity', 'temperature', 'spin') if k in a]"}},
@@ -34571,7 +34571,7 @@
      "yields: the part takes a permanent set there",
      "pastYield: a linear solve is not right past yield: the part yields or breaks there",
      "peakOnHeldFace: a rigid hold makes stress no real mount does",
-     "meshOverQuarterOfLeastSize: peaks are under-read; fea_setup { mesh } smaller and solve again; if the peak rises by more than 10% keep refining",
+     "meshOverQuarterOfLeastSize: peaks are under-read; fea_analysis { mesh } smaller and solve again; if the peak rises by more than 10% keep refining",
      "wallUnderTwoElements: the rule is 2 elements or more through the wall; for tubes a beam model or shells (fea_shell)",
      "displacementOverFivePercentOfPart: a linear solve is rough there",
      "A card with no yield strength gives no safety factor: material_set custom with the supplier's yieldMPa",
@@ -34623,7 +34623,7 @@
      "fea_hold / fea_load again with replace: true, or clear: true, when a face moved",
      "CalculiX error lines name what to do",
      "A part free to move: hold more faces",
-     "A folded element: a smaller mesh or fea_refine",
+     "A folded element: a smaller mesh or fea_mesh_region",
      "No material on an element: body_check the body.",
      "Read peakOnHeldFace as high, and look a little away from the hold"
     ]
@@ -34651,20 +34651,20 @@
    "steps": [
     {"do": "=reset_tails()"},
     {"let": {"st": "=study()"}},
-    {"refuse": "No strength study: fea_setup { body } first.", "code": "invalid_state", "when": "=not st"},
+    {"refuse": "No strength study: fea_analysis { body } first.", "code": "invalid_state", "when": "=not st"},
     {"let": {"o": "=study_body(st)"}},
     {"refuse": "Nothing holds the part: fea_hold the faces it is mounted by — a free body has no static answer.", "code": "invalid_state", "when": "=not st['holds']"},
     {"refuse": "Nothing loads the part: fea_load a force, pressure or gravity.", "code": "invalid_state", "when": "=not st['loads']"},
     {"let": {"lost": "=unmatched(st, o.Shape)"}},
     {"refuse": {"fmt": "The study no longer fits the part, so it was not solved (it would run without them): {unmatched_words(lost)}"}, "code": "invalid_state", "when": "=lost"},
     {"let": {"c": "=card(st['material'])"}},
-    {"refuse": {"fmt": "The study's material {st.material!r} is gone or has no Young's modulus: fea_setup {{ material }} again."}, "code": "invalid_state", "when": "=c is None or not c.get('E')"},
+    {"refuse": {"fmt": "The study's material {st.material!r} is gone or has no Young's modulus: fea_analysis {{ material }} again."}, "code": "invalid_state", "when": "=c is None or not c.get('E')"},
     {"let": {"shape": "=o.Shape"}},
     {"let": {"free": "=unheld_solids(st, shape)"}},
     {"refuse": "=unheld_words(o.Label, len(shape.Solids), free)", "code": "invalid_state", "when": "=free"},
     {"let": {"t0": "=now()", "timeout": "=float(a.get('timeout', 300))", "mesh": "=float(st['mesh'])", "nonlin": "=bool(a.nonlinear)"}},
     {"let": {"run": "=solve_run(st, o, c, a, timeout)"}},
-    {"when": "=not run.disp or not run.stress", "then": [{"let": {"said": "=run.said", "t1": "", "t2": "", "t3": ""}}, {"let": {"t1": "=\". CalculiX's last lines: \" + str(said) + '.' + ccx_hint(said)"}, "when": "=said"}, {"let": {"t2": "=\". FreeCAD's FEM route first: \" + str(run.route_why)"}, "when": "=run.route_why and not run.fem"}, {"let": {"t3": ". A multi-solid body: fea_setup { solid: n } studies one solid alone"}, "when": "=len(shape.Solids) > 1"}, {"refuse": {"fmt": "CalculiX wrote no displacements or stresses — most often a part free to move (a solid or region no hold reaches, a hold on too few faces) or a mesh that failed{t1}{t2}{t3}; the files are in {run.wd}"}, "code": "failed"}]},
+    {"when": "=not run.disp or not run.stress", "then": [{"let": {"said": "=run.said", "t1": "", "t2": "", "t3": ""}}, {"let": {"t1": "=\". CalculiX's last lines: \" + str(said) + '.' + ccx_hint(said)"}, "when": "=said"}, {"let": {"t2": "=\". FreeCAD's FEM route first: \" + str(run.route_why)"}, "when": "=run.route_why and not run.fem"}, {"let": {"t3": ". A multi-solid body: fea_analysis { solid: n } studies one solid alone"}, "when": "=len(shape.Solids) > 1"}, {"refuse": {"fmt": "CalculiX wrote no displacements or stresses — most often a part free to move (a solid or region no hold reaches, a hold on too few faces) or a mesh that failed{t1}{t2}{t3}; the files are in {run.wd}"}, "code": "failed"}]},
     {"let": {"pk": "=peaks(run, shape)", "y": "=c.get('yield')", "warnings": "=[]"}},
     {"let": {"smax": "=pk.smax", "dmax": "=pk.dmax"}},
     {"let": {"by": {"route": "freecadFem", "analysis": "=run.an_label"}}, "when": "=run.fem"},
@@ -34751,10 +34751,10 @@
    "runner": "steps",
    "steps": [
     {"let": {"st": "=study()"}},
-    {"refuse": "No strength study: fea_setup { body } first.", "code": "invalid_state", "when": "=not st"},
+    {"refuse": "No strength study: fea_analysis { body } first.", "code": "invalid_state", "when": "=not st"},
     {"let": {"o": "=study_body(st)"}},
     {"let": {"c": "=card(st['material'])"}},
-    {"refuse": {"fmt": "The study's material {st.material!r} needs a Young's modulus and a density: fea_setup {{ material }} again."}, "code": "invalid_state", "when": "=c is None or not c.get('E') or not c.get('density')"},
+    {"refuse": {"fmt": "The study's material {st.material!r} needs a Young's modulus and a density: fea_analysis {{ material }} again."}, "code": "invalid_state", "when": "=c is None or not c.get('E') or not c.get('density')"},
     {"let": {"count": "=int(a.get('count', 6))"}},
     {"refuse": "count: modes to find, 1 to 30.", "when": "=not 1 <= count <= 30"},
     {"let": {"shape": "=o.Shape", "t0": "=now()", "timeout": "=float(a.get('timeout', 300))"}},
@@ -34854,7 +34854,7 @@
    "runner": "steps",
    "steps": [
     {"let": {"st": "=study()"}},
-    {"refuse": "No strength study: fea_setup { body } first.", "code": "invalid_state", "when": "=not st"},
+    {"refuse": "No strength study: fea_analysis { body } first.", "code": "invalid_state", "when": "=not st"},
     {"let": {"o": "=study_body(st)"}},
     {"let": {"c": "=card(st['material'])"}},
     {"let": {"k": "=a.conductivity or (c or {}).get('k')", "named": "=(c or {}).get('name', st['material'])"}},
@@ -35030,11 +35030,11 @@
    "runner": "steps",
    "steps": [
     {"let": {"st": "=study()"}},
-    {"refuse": "No strength study: fea_setup { body } first.", "code": "invalid_state", "when": "=not st"},
+    {"refuse": "No strength study: fea_analysis { body } first.", "code": "invalid_state", "when": "=not st"},
     {"let": {"o": "=study_body(st)"}},
     {"refuse": "Buckling needs the study's holds and loads (the load whose multiple buckles it): fea_hold and fea_load first.", "code": "invalid_state", "when": "=not st['holds'] or not st['loads']"},
     {"let": {"c": "=card(st['material'])"}},
-    {"refuse": "The study's material has no Young's modulus: fea_setup { material }.", "code": "invalid_state", "when": "=c is None or not c.get('E')"},
+    {"refuse": "The study's material has no Young's modulus: fea_analysis { material }.", "code": "invalid_state", "when": "=c is None or not c.get('E')"},
     {"let": {"count": "=int(a.get('count', 3))"}},
     {"refuse": "count: modes, 1 … 10.", "when": "=not 1 <= count <= 10"},
     {"let": {"timeout": "=float(a.get('timeout', 300))", "shape": "=o.Shape", "t0": "=now()"}},
@@ -35045,7 +35045,7 @@
    ],
    "answer": {"fields": {"body": "=o.Label", "loads": "=run.applied", "modes": "=modes", "lowest": "=low", "seconds": "=seconds", "files": "=run.wd"}}
   },
-  "fea_refine": {
+  "fea_mesh_region": {
    "group": "strength",
    "card": {
     "does": "Make the mesh finer near faces: a fillet, the edge of a hole, the position of the peak.",
@@ -35089,7 +35089,7 @@
    "runner": "steps",
    "steps": [
     {"let": {"st": "=study()"}},
-    {"refuse": "No strength study: fea_setup { body } first.", "code": "invalid_state", "when": "=not st"},
+    {"refuse": "No strength study: fea_analysis { body } first.", "code": "invalid_state", "when": "=not st"},
     {"let": {"o": "=study_body(st)"}},
     {"when": "=a.clear", "then": [{"do": "=st.update({'refine': []})"}], "else": [{"let": {"size": "=a.size"}}, {"refuse": "size: the element edge near the faces, mm, over 0 (smaller than the study's mesh).", "when": "=not is_number(size) or size <= 0"}, {"refuse": {"fmt": "size {size:g} is not finer than the study's mesh ({st['mesh']:g} mm)."}, "when": "=size >= float(st['mesh'])"}, {"let": {"pk, picked": "=pick_both(o.Shape, a.faces)"}}, {"do": "=st.update({'refine': list(st.get('refine') or []) + [{'faces': a['faces'], 'size': float(size)}]})"}]},
     {"do": "=save(st)"},
@@ -35615,7 +35615,7 @@
    "runner": "steps",
    "steps": [
     {"let": {"st": "=study()"}},
-    {"refuse": "No strength study: fea_setup { body } first.", "code": "invalid_state", "when": "=not st"},
+    {"refuse": "No strength study: fea_analysis { body } first.", "code": "invalid_state", "when": "=not st"},
     {"let": {"o": "=study_body(st)"}},
     {"let": {"F": "=objects_fem()"}},
     {"refuse": "FreeCAD's FEM module is not in this build.", "code": "unavailable", "when": "=F is None"},
@@ -37790,7 +37790,7 @@
     }
    }
   },
-  "robot_new": {
+  "robot_create": {
    "group": "robot",
    "card": {
     "does": "Make a six-axis robot (Robot::RobotObject).",
@@ -37849,7 +37849,7 @@
      "model kr16, kr125, kr210, kr500: KUKA kinematics and picture, where this FreeCAD has the files",
      "model puma: only a name for the built-in default, with no Puma kinematics",
      "The file has a header line, then six lines of a, alpha, d, theta, rotDir, maxAngle, minAngle, velocity (mm and degrees)",
-     "tcp in robot_move and robot_run then means this point",
+     "tcp in robot_move and robot_simulate then means this point",
      "endTool is stored as Base, but FreeCAD's kinematics do not use it",
      "name left out: Robot <model> (e.g. Robot puma)",
      "name left out, with FreeCAD's built-in default robot: Robot (FreeCAD default)",
@@ -38096,7 +38096,7 @@
      }
     },
     "hints": [
-     "robot_run checks that a robot can follow it"
+     "robot_simulate checks that a robot can follow it"
     ]
    },
    "inputSchema": {
@@ -38151,7 +38151,7 @@
     }
    }
   },
-  "robot_run": {
+  "robot_simulate": {
    "group": "robot",
    "card": {
     "does": "Check a trajectory on a robot; the robot does not stay moved",
@@ -38169,7 +38169,7 @@
     },
     "effects": [
      "The tool solves each point by inverse kinematics from the previous point",
-     "The tool point (robot_new tool) is on the path",
+     "The tool point (robot_create tool) is on the path",
      "The tool puts the robot's axes back as they were",
      "The answer also gives the range of angles that each axis used",
      "A miss is out of reach or past an axis limit there",
@@ -38819,7 +38819,7 @@
     }
    }
   },
-  "sheet_new": {
+  "sheet_create": {
    "group": "sheet",
    "card": {
     "does": "Make an empty spreadsheet",
@@ -38867,7 +38867,7 @@
     "effects": [
      "For each: the cells used, their range, the aliases and what uses them, and the design tables",
      "Changes nothing",
-     "No spreadsheet: sheets is empty; sheet_new makes one (param_set keeps a Params sheet of its own)"
+     "No spreadsheet: sheets is empty; sheet_create makes one (param_set keeps a Params sheet of its own)"
     ]
    },
    "inputSchema": {
@@ -41621,7 +41621,7 @@
     ],
     "effects": [
      "It shows only in the window",
-     "It does not change the kinematics or the tool point; robot_new endTool does that",
+     "It does not change the kinematics or the tool point; robot_create endTool does that",
      "ToolBase is where on the shape the flange sits",
      "No model file is set when this FreeCAD ships no KUKA picture, or the model is the built-in default robot",
      "Then FreeCAD draws no arm",
@@ -41670,7 +41670,7 @@
    "runner": "steps",
    "steps": [
     {"let": {"r": "=find(a.robot, 'robot')"}},
-    {"refuse": {"fmt": "robot: {r.Label} is not a robot ({r.TypeId}) — robot_new makes one."}, "when": "=not r.isDerivedFrom('Robot::RobotObject')"},
+    {"refuse": {"fmt": "robot: {r.Label} is not a robot ({r.TypeId}) — robot_create makes one."}, "when": "=not r.isDerivedFrom('Robot::RobotObject')"},
     {"let": {"t": "=shaped(a.endTool, 'endTool')"}},
     {"set": {"r.ToolBase": "=placement(a)"}, "when": "=placed(a)"},
     {"set": {"r.ToolShape": "=t"}}
@@ -44134,7 +44134,7 @@
    ],
    "answer": {"via": "finish", "with": ["sketch_carbon", "$fields"], "late": true, "fields": {"...state": "=state(sk)", "...extra": "=extra"}}
   },
-  "sketch_project": {
+  "sketch_projection": {
    "group": "sketch",
    "card": {
     "does": "Bring edges of a binder, datum or another sketch of the same body into this sketch as external geometry.",
@@ -44224,7 +44224,7 @@
     {"let": {"bad": "=broken(doc())"}},
     {"refuse": {"fmt": "That breaks {bad[0]['object']}: {bad[0]['error']} — nothing was kept. sketch_state reads the sketch as it is; a feature built on it needs its profile closed."}, "code": "failed", "when": "=bad"}
    ],
-   "answer": {"via": "finish", "with": ["sketch_project", "$fields"], "late": true, "fields": {"...state": "=state(sk)", "...extra": "=extra"}}
+   "answer": {"via": "finish", "with": ["sketch_projection", "$fields"], "late": true, "fields": {"...state": "=state(sk)", "...extra": "=extra"}}
   },
   "sketch_to_bspline": {
    "group": "sketch",
@@ -44452,7 +44452,7 @@
     },
     "effects": [
      "The tool keeps geometry and constraints, but not constraints to outside geometry",
-     "constraintsLeftOut: constraints to outside (external) geometry were not brought over; sketch_external / sketch_project it again and constrain",
+     "constraintsLeftOut: constraints to outside (external) geometry were not brought over; sketch_external / sketch_projection it again and constrain",
      "An axis shows as +X or as mostly +Z (12° off)"
     ],
     "returns": {

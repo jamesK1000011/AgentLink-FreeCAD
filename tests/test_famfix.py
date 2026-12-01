@@ -195,7 +195,7 @@ class TechDrawPaper(unittest.TestCase):
     def test_the_weld_and_the_marks_reach_the_window(self):
         e = entries()
         self.assertIn({"let": {"ws, has_svg, tiles": "=native_weld(page_holding(v), ln, spec)"}}, e["td_weld"]["steps"])
-        self.assertIn("native_marks(v, ext > 0, ext)", json.dumps(e["td_centermarks"]["steps"]))
+        self.assertIn("native_marks(v, ext > 0, ext)", json.dumps(e["td_circle_center_lines"]["steps"]))
 
 
 class Entries(unittest.TestCase):

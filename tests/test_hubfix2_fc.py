@@ -105,7 +105,7 @@ class Hubfix2(Base):
         d.recompute()
         if pad.isValid():
             self.skipTest("this FreeCAD takes a pad with no profile: no failing object to stand in")
-        made = self.ok("sheet_new", {"name": "Fresh"})
+        made = self.ok("sheet_create", {"name": "Fresh"})
         out = self.ok("sheet_set", {"sheet": made["made"], "cells": {"A1": 12}})
         # Said once in a conversation (agentlink/once.py): the call that saw
         # it first says it, a later one names it in saidBefore.

@@ -404,7 +404,7 @@
      "tool": "asm_joint"
     },
     {
-     "tool": "asm_ground",
+     "tool": "asm_toggle_grounded",
      "arguments": {
       "assembly": "=facts.assemblyName"
      },
@@ -439,7 +439,7 @@
      "tool": "asm_joint"
     },
     {
-     "tool": "asm_ground",
+     "tool": "asm_toggle_grounded",
      "arguments": {
       "assembly": "=facts.assemblyName"
      },

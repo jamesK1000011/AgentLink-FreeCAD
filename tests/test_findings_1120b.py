@@ -9,7 +9,7 @@
 #      they are (surface 12 is Face12, points, elements) and the log's path;
 #   10 part_refine (and fix) that makes a valid shape worse changes nothing
 #      and says why;
-#   11 a copied body keeps its material; fea_setup says which material and
+#   11 a copied body keeps its material; fea_analysis says which material and
 #      where it came from.
 import json
 import os
@@ -272,10 +272,10 @@ class CopyKeepsMaterial(unittest.TestCase):
             self.assertIn("keeps the material", _cw(e[k]), k)
         self.assertEqual(json.dumps(e["part_transform"]["steps"]).count("carry_material("), 2)   # copy, and mirror / scale
         self.assertEqual(json.dumps(e["object_duplicate"]["steps"]).count("carry_material("), 2)  # simple and full
-        fs = json.dumps(e["fea_setup"])
+        fs = json.dumps(e["fea_analysis"])
         self.assertIn("of_body_said(", fs)
         self.assertNotIn("materialNote", fs)  # the record is material: { source, on | from | of | material }
-        self.assertIn("source (record | recordCopied | shapeMaterial | shapeMaterialCopied | assumed)", e["fea_setup"]["card"]["returns"]["material"]["means"])
+        self.assertIn("source (record | recordCopied | shapeMaterial | shapeMaterialCopied | assumed)", e["fea_analysis"]["card"]["returns"]["material"]["means"])
 
 
 if __name__ == "__main__":

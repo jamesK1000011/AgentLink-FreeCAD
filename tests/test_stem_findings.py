@@ -175,7 +175,7 @@ class StemFindings(Base):
         e = self.refused("param_bind", {"target": "Pad.Length", "expression": "nothere"})
         self.assertIn("size", e["message"])  # the names there are
         # A formula in another sheet takes the bare name too.
-        self.ok("sheet_new", {"name": "Calc"})
+        self.ok("sheet_create", {"name": "Calc"})
         self.ok("sheet_set", {"sheet": "Calc", "cells": {"A1": "=size * 2"}})
         cell = self.ok("sheet_read", {"sheet": "Calc", "cells": ["A1"]})["cells"][0]
         self.assertAlmostEqual(float(cell["value"]), 100, places=4)
@@ -229,7 +229,7 @@ class StemFindings(Base):
         self.ok("doc_new", {"name": "Fea"})
         add_body(self.session, "Beam", Part.makeBox(100, 10, 10).cut(Part.makeCylinder(3, 10, FreeCAD.Vector(80, 5, 0))))
         self.ok("material_set", {"id": "pla"})
-        self.ok("fea_setup", {"body": "Beam", "mesh": 3})
+        self.ok("fea_analysis", {"body": "Beam", "mesh": 3})
         end = self.ok("shape_query", {"body": "Beam", "kind": "face", "type": "plane", "normal": [-1, 0, 0]})
         h = self.ok("fea_hold", {"faces": end["items"][0]["ref"]})
         self.assertEqual(len(h["held"]), 1)

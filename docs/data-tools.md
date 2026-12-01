@@ -18,7 +18,7 @@ here (`page_sheet`, `drawn`) and a thread's or a centreline's geometry (`thread_
 CAM's twelve tools in `families/cam.py` are data (`tests/test_datacam_data.py`): the path's reading (`path_stats`), the height-map
 simulation (`sim_run`, `sim_picture`), the two ways of posting (`by_job`, `post_script`) and what differs between FreeCAD's releases
 (`make_op`, `bit_factory`, `toolbit`, `dress`) are named helpers. `families/cam_more.py`'s six (cam_path, cam_property_bag, cam_template_export,
-draft_fix, asm_rigid_group, asm_new_part) and `families/openscad.py`'s five (scad_status, scad_import, scad_code, scad_export, scad_op) are data too
+draft_fix, asm_rigid_group, asm_new_part) and `families/openscad.py`'s five (scad_status, scad_import, scad_add_element, scad_export, scad_op) are data too
 (`tests/test_datatd2_data.py`, each file on its own stand-in): which module of FreeCAD a proxy class is in (`from_module`, `proxied`), FreeCAD's CSG
 reader and writer run with the window's parts off (`read_in`, `export_csg`, `run_code`) and the hull made here (`hull_here`) are named helpers.
 
@@ -31,14 +31,14 @@ refusal, the order, the answer's fields and the words about what a result is wor
 never a sign-off.
 
 The Part workbench's modelling tools are data as well: the 11 of `families/model.py`, the 10 of
-`families/model_more.py` (part_wire, part_split, part_compound, part_refine, part_attach, part_face, part_ruled,
-part_project, part_slices, part_from_mesh) and the 6 of `families/part_more.py` (part_section, part_offset2d,
-part_extract, part_defeature, part_fix, part_datum). The three files share the group `model`; the entries of the
+`families/model_more.py` (part_wire, part_split, part_compound, part_refine, part_edit_attachment, part_face, part_ruled,
+part_projection_on_surface, part_cross_sections, part_from_mesh) and the 6 of `families/part_more.py` (part_section, part_offset2d,
+part_extract, part_defeaturing, part_fix, part_datum). The three files share the group `model`; the entries of the
 last two say `"family": "model_more"` or `"family": "part_more"`, and each file asks for its own
 (`tests/test_datapart_data.py` and `tests/test_datapart2_data.py` are their proof, on a stand-in).
 
 So are Part Design and Sketcher: the 19 feature tools (`families/feature.py`), the 8 sketch tools
-(`families/sketch.py`) and `std_more.py`'s pd_move_feature, pd_reorder, pd_tip and pd_shaft. What is left in
+(`families/sketch.py`) and `std_more.py`'s pd_move_feature, pd_move_feature_in_tree, pd_tip and pd_shaft. What is left in
 those files is the solver's reading, the geometry builders (one shape each), the constraints by name and
 the small FreeCAD-API functions the entries call.
 
@@ -235,7 +235,7 @@ entry does).
 
     tool_groups { needs: "fea_hold" }
     → { "tool": "fea_hold", "applies": false,
-        "wouldRefuse": [{ "code": "invalid_state", "words": "No strength study: fea_setup { body } first." }], "notChecked": [] }
+        "wouldRefuse": [{ "code": "invalid_state", "words": "No strength study: fea_analysis { body } first." }], "notChecked": [] }
 
     tool_groups { needs: "pd_pad", arguments: { "sketch": "Top", "extent": "through_all" } }     the checks of that call too
 

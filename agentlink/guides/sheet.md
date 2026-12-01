@@ -2,7 +2,7 @@
 # Spreadsheets and design tables
 
 ## workflow
-1. `sheet_new { name }`, or use the `Params` sheet `param_set` keeps. `sheet_list` shows every sheet.
+1. `sheet_create { name }`, or use the `Params` sheet `param_set` keeps. `sheet_list` shows every sheet.
 2. Write cells as if typed: `sheet_set { sheet, cells: { A1: 40, B1: "=A1 / 2", C1: "3 mm" }, aliases: { A1: "length" } }`. A block at once: `rows: [[…], …]` from `at`.
 3. Read them back with `sheet_read { sheet, range }`: what each cell holds, its value and unit, and any error.
 4. Drive the part: `param_bind { target: "Pad.Length", expression: "Spreadsheet.length" }`. Then a `sheet_set` on that cell changes the part, and its answer lists what it drives.
@@ -20,7 +20,7 @@
 
 ## names and references
 - An alias starts with a letter, then letters, digits and `_`. FreeCAD refuses a cell address (`A1`), a unit (`m`, `mm`, `s`, `N`, `W`, `A`, `K`, `g`, `h`, `t`, `l`, `in`, `ft`, `deg` and the rest) and the constants `e` and `pi`. Short names collide with units: use `width`, not `W`.
-- An expression reads a cell as `Spreadsheet.width` or `Spreadsheet.B2` (the object's name, from `sheet_new`), or as `<<My label>>.width` by the label.
+- An expression reads a cell as `Spreadsheet.width` or `Spreadsheet.B2` (the object's name, from `sheet_create`), or as `<<My label>>.width` by the label.
 - Inside a formula, a function's arguments are separated by `;` (`=max(A1; B1)`).
 - Removing or renaming an alias rewrites the expressions that use it.
 

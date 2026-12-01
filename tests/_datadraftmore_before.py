@@ -496,8 +496,8 @@ BEFORE = json.loads(r'''
   "reads": {},
   "group": "draft"
  },
- "draft_2d_view": {
-  "name": "draft_2d_view",
+ "draft_shape_2d_view": {
+  "name": "draft_shape_2d_view",
   "description": "A 2D view of a body projected along direction (Draft's Shape2DView, parametric; default from above, laid on XY): hidden: true adds hidden lines. section: true (cut faces only) needs object to be a BIM section plane (bim_section); for a body use part_section. Reply: object, length, box; warning when empty.",
   "inputSchema": {
    "type": "object",

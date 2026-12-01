@@ -59,7 +59,7 @@ class LiveFindings(unittest.TestCase):
         # An add-on's drawing tools (Workshop's drawing_make) may rank beside it.
         self.assertIn("td_dim", names("drawing dimension")[:3])
         self.assertEqual(names("PartDesign_Pad")[0], "pd_pad")
-        self.assertEqual(names("mesh decimate")[0], "meshobj_decimate")
+        self.assertEqual(names("mesh decimate")[0], "meshobj_decimating")
         self.assertEqual(names("fillet", group="feature")[0], "pd_fillet")
         self.assertEqual(len(names("edges", limit=3)), 3)
         got = self.ok("tool_groups", {"find": "fillet edges"})

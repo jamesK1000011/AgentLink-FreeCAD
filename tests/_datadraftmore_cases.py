@@ -9,7 +9,7 @@
 FILES = ("draft_more",)
 # Each converted tool and its group.
 CONVERTED = {k: "draft" for k in ("draft_plane", "draft_style", "draft_shape", "draft_dimension", "draft_label", "draft_link_array", "draft_clone", "draft_modify",
-                                  "draft_layer", "draft_hatch", "draft_from_sketch", "draft_2d_view", "draft_facebinder")}
+                                  "draft_layer", "draft_hatch", "draft_from_sketch", "draft_shape_2d_view", "draft_facebinder")}
 # Each tool of that file kept as code, and why: none.
 KEPT = {}
 # What some cases must have answered (not two empty runs alike): fields of an answer, or the whole refusal.
@@ -18,8 +18,8 @@ EXPECT = {
     ("draft_from_sketch", "no edges"): ["refused", "invalid_input", "objects: Dot has no edges to turn into Draft objects — a sketch, a wire or a shape with edges."],
     ("draft_facebinder", "a skin, moved off, named"): {"object": "Gasket", "type": "Facebinder", "area": 100.0, "note": "It follows the faces; extrusion makes a skin of that thickness (a gasket, a pad on a face)."},
     ("draft_facebinder", "an edge"): ['refused', 'invalid_input', 'Block.Edge1: a face ("Body.Face6").'],
-    ("draft_2d_view", "empty"): {"object": "Block 2D view", "type": "Shape2DView", "warning": "The view came out empty: nothing of the object shows from that direction, or FreeCAD could not project it (see the report view)."},
-    ("draft_2d_view", "cut faces of a body"): ["refused", "invalid_input", "section: Draft draws cut faces only of a BIM section plane (bim_section makes one; give it as object), and Block is not one. For a cut through a body: part_section, or td_section on a drawing."],
+    ("draft_shape_2d_view", "empty"): {"object": "Block 2D view", "type": "Shape2DView", "warning": "The view came out empty: nothing of the object shows from that direction, or FreeCAD could not project it (see the report view)."},
+    ("draft_shape_2d_view", "cut faces of a body"): ["refused", "invalid_input", "section: Draft draws cut faces only of a BIM section plane (bim_section makes one; give it as object), and Block is not one. For a cut through a body: part_section, or td_section on a drawing."],
     ("draft_clone", "scaled by a factor, moved, named"): {"object": "Twin", "of": "Block", "volume": 1000.0},
     ("draft_clone", "a BIM object, scaled"): ["refused", "invalid_input", "scale: Block is a BIM object, and its clone cannot be scaled — leave scale out, or draft_modify op scale with copy: true."],
     ("draft_layer", "a new one with a width and objects"): {"layer": "Walls", "made": True, "objects": ["Block", "Wire"], "note": "No window here: the layer groups the objects, but its line width and colours show only once the file is open in FreeCAD.", "step": 1},
@@ -177,7 +177,7 @@ def cases(fc, tmp, old, new):
     yield T, "extrusion not a number", prep(block), {**two, "extrusion": "thick"}
     yield T, "nothing made", prep(block, none=("make_facebinder",)), two
 
-    T = "draft_2d_view"
+    T = "draft_shape_2d_view"
     yield T, "from above", prep(block), {"object": "Block"}
     yield T, "from the side, hidden lines, named", prep(block), {"object": "Block", "direction": [1, 0, 0], "hidden": True, "name": "Side"}
     yield T, "Draft's older name for it", prep(block, missing=("Draft.make_shape_2d_view",)), {"object": "Block"}

@@ -150,7 +150,7 @@ class Words(unittest.TestCase):
                          "Histogram of displacement 0 … 88.25 mm, 796 nodes")
         self.assertEqual(activity.outcome("fea_chart", True, {"kind": "line", "field": "vonMises", "unit": "MPa", "nodes": 796, "samples": 9, "max": 432.1}),
                          "Line of von Mises up to 432 MPa, 9 samples from the nearest nodes")
-        self.assertEqual(activity.call_value("fem_linearize", {"membrane": 1.2, "bending": 215.7, "thickness": 1000, "points": 21}),
+        self.assertEqual(activity.call_value("fem_linearized_stresses", {"membrane": 1.2, "bending": 215.7, "thickness": 1000, "points": 21}),
                          "membrane 1.2 MPa, bending 216 MPa through 1000 mm")
         self.assertEqual(activity.call_value("fea_native", {"analysis": "Box native", "solver": "calculix", "objects": ["a", "b", "c", "d", "e"]}),
                          "Box native, CalculiX, 5 objects, not solved")
@@ -258,7 +258,7 @@ class ReadMaps(WithStandIns):
                    NodeStressXX=[-216.0, 216.0])
         gm = _obj("Mesh", "Fem::FemMeshObjectPython", "Mesh")
         self.svc.marks = lambda owner, points=(), lines=(), colour="", labels=(): self.svc.calls.append(("marks", list(points), [t for _p, t in labels])) or len(points)
-        got = echo.fem_read_map(_doc([res, res_mesh, gm]), "fem_linearize", {"result": "CCX_Results", "from": [4000, 500, 0], "to": [4000, 500, 1000]},
+        got = echo.fem_read_map(_doc([res, res_mesh, gm]), "fem_linearized_stresses", {"result": "CCX_Results", "from": [4000, 500, 0], "to": [4000, 500, 1000]},
                                 {"result": "CCX_Results", "field": "NodeStressXX"}, None)
         self.assertEqual(res_mesh.ViewObject.colours, ([1, 2], [-216.0, 216.0]))
         self.assertTrue(res_mesh.ViewObject.Visibility)

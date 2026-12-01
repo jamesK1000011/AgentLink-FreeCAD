@@ -730,8 +730,8 @@ BEFORE = json.loads(r'''
   "reads": {},
   "group": "std_more"
  },
- "pd_reorder": {
-  "name": "pd_reorder",
+ "pd_move_feature_in_tree": {
+  "name": "pd_move_feature_in_tree",
   "description": "Move a feature or sketch in its body's history: after or before another one of the same body. Refused, with nothing moved, when something would then use what comes after it. Put after the tip, it becomes the tip. Reply: order, tip, afterTip (solid features past the tip, left out of the shape), volume.",
   "inputSchema": {
    "type": "object",
@@ -954,7 +954,7 @@ BEFORE = json.loads(r'''
  },
  "sketch_external": {
   "name": "sketch_external",
-  "description": "Bring edges of the body's solid (its tip) into a sketch as outside geometry to constrain to: edges [\"Edge7\" or a query { type: circle|line, radius, axis, near, inside } as shape_query takes — safer: edge numbers change with edits]. Answers ids (negative, -3 down, in order) for sketch_constrain's refs; a constraint to them follows the part. Refused when the tip is built from this sketch. From a datum, binder or other sketch: sketch_project.",
+  "description": "Bring edges of the body's solid (its tip) into a sketch as outside geometry to constrain to: edges [\"Edge7\" or a query { type: circle|line, radius, axis, near, inside } as shape_query takes — safer: edge numbers change with edits]. Answers ids (negative, -3 down, in order) for sketch_constrain's refs; a constraint to them follows the part. Refused when the tip is built from this sketch. From a datum, binder or other sketch: sketch_projection.",
   "inputSchema": {
    "type": "object",
    "properties": {

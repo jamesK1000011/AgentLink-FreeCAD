@@ -9,7 +9,7 @@
 # The family files whose tools were converted.
 FILES = ("draft",)
 # Each converted tool and its group.
-CONVERTED = {k: "draft" for k in ("surface_fill", "surface_loft", "surface_points", "surface_thicken", "draft_text", "draft_outline", "draft_array", "draft_fonts")}
+CONVERTED = {k: "draft" for k in ("surface_fill", "surface_loft", "surface_approx", "surface_thicken", "draft_text", "draft_outline", "draft_array", "draft_fonts")}
 # Each tool of those files kept as code, and why: none.
 KEPT = {}
 # What some cases must have answered (not two empty runs alike): fields of an answer, or the whole refusal.
@@ -20,8 +20,8 @@ EXPECT = {
     ("surface_fill", "open"): ["refused", "invalid_input", "edges: they do not close into one boundary (its ends are 14.14 mm apart): add the missing edge, or snap the ends together."],
     ("surface_loft", "two curves from points"): {"object": "Surface", "curves": 2, "through": "open curves (a sheet)", "solid": False},
     ("surface_loft", "open and closed"): ["refused", "invalid_input", "curves: all open or all closed — curves [1] are closed, the rest open."],
-    ("surface_points", "through a grid"): {"grid": [3, 3], "fitted": "through every point", "farthestPoint": 7.0},
-    ("surface_points", "within a tolerance, thickened thin"): {"fitted": "within 0.5 mm", "solid": True,
+    ("surface_approx", "through a grid"): {"grid": [3, 3], "fitted": "through every point", "farthestPoint": 7.0},
+    ("surface_approx", "within a tolerance, thickened thin"): {"fitted": "within 0.5 mm", "solid": True,
                                                               "thickness": 0.4},
     ("surface_thicken", "a face of a body, both ways"): {"from": "Block.Face6", "solid": True},
     ("draft_fonts", "as it comes"): {"fonts": ["DejaVuSans.ttf", "DejaVuSans-Bold.ttf", "osifont.ttf"], "found": 3, "default": "DejaVuSans.ttf"},
@@ -133,7 +133,7 @@ def cases(fc, tmp, old, new):
     yield T, "thickened to no solid, then made one", prep(offset="shell"), {"curves": [line(0), line(5)], "thickness": 1}
     yield T, "thickened, not valid", prep(thick_invalid=True), {"curves": [line(0), line(5)], "thickness": 1}
 
-    T = "surface_points"
+    T = "surface_approx"
     grid = [[[x, y, 0.1 * x * y] for x in (0, 5, 10)] for y in (0, 5, 10)]
     yield T, "through a grid", none, {"rows": grid}
     yield T, "within a tolerance, thickened thin", none, {"rows": grid, "tolerance": 0.5, "thickness": 0.4, "name": "Skin"}

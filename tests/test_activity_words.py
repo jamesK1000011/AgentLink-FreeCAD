@@ -48,7 +48,7 @@ class EveryTool(unittest.TestCase):
     def test_the_scan_finds_the_core_and_the_families(self):
         names = every_tool()
         self.assertGreater(len(names), 300)
-        for n in ("gui_input", "doc_save", "pd_pad", "td_balloon", "meshobj_decimate", "dialog_answer", "session_state"):
+        for n in ("gui_input", "doc_save", "pd_pad", "td_balloon", "meshobj_decimating", "dialog_answer", "session_state"):
             self.assertIn(n, names)
 
     def check(self, name, did, bare=False):
@@ -134,7 +134,7 @@ class Phrases(unittest.TestCase):
             self.assertEqual(activity.did(name, args, body), want, name)
 
     def test_fallback_is_a_friendly_name_and_main_argument(self):
-        self.assertEqual(activity.did("meshobj_smooth", {"object": "Scan", "iterations": [3]}), "Mesh smooth on Scan")
+        self.assertEqual(activity.did("meshobj_smoothing", {"object": "Scan", "iterations": [3]}), "Mesh smoothing on Scan")
         self.assertEqual(activity.did("sheet_import", {"path": "/data/x.csv"}), "Imported Spreadsheet from x.csv")  # a read: from its file (round 8)
         self.assertEqual(activity.did("zz_frob_list", {}), "Listed Zz frob")
 

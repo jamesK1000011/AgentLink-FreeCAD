@@ -9,8 +9,8 @@ import os
 # The family files whose tools were converted.
 FILES = ("model_more", "part_more")
 # Each converted tool and its group (both files are of the group "model").
-CONVERTED = {k: "model" for k in ("part_wire", "part_split", "part_compound", "part_refine", "part_attach", "part_face", "part_ruled", "part_project", "part_slices", "part_from_mesh",
-                                  "part_section", "part_offset2d", "part_extract", "part_defeature", "part_fix", "part_datum")}
+CONVERTED = {k: "model" for k in ("part_wire", "part_split", "part_compound", "part_refine", "part_edit_attachment", "part_face", "part_ruled", "part_projection_on_surface", "part_cross_sections", "part_from_mesh",
+                                  "part_section", "part_offset2d", "part_extract", "part_defeaturing", "part_fix", "part_datum")}
 # Tools of those files kept as code, and why: none.
 KEPT = {}
 # What some cases must have answered (not two empty runs alike): fields of an answer, or the whole refusal.
@@ -28,18 +28,18 @@ EXPECT = {
     ("part_compound", "three, named"): {"object": "Kit of parts", "type": "Compound", "solids": 3, "of": ["Block", "Pin", "Far"]},
     ("part_refine", "a PartDesign body's tip"): {"body": "Housing", "done": ["Refine turned on for Pad, the body's tip (it stays parametric)"], "sound": True, "step": 1},
     ("part_refine", "a fix that leaves two shells, made solid"): {"done": ["fixed", "closed shell made solid", "coplanar faces merged"]},
-    ("part_attach", "to an edge, offset and turned"): {"body": "Peg", "attachedTo": "Block.Edge3", "mode": "NormalToEdge", "note": "It follows Block from now on."},
-    ("part_attach", "mode unknown"): ["refused", "invalid_input", "mode 'Sideways': not a FreeCAD attachment mode. With one reference — a flat face: FlatFace; an edge: NormalToEdge, FrenetNB, Concentric (a circle or arc); "
+    ("part_edit_attachment", "to an edge, offset and turned"): {"body": "Peg", "attachedTo": "Block.Edge3", "mode": "NormalToEdge", "note": "It follows Block from now on."},
+    ("part_edit_attachment", "mode unknown"): ["refused", "invalid_input", "mode 'Sideways': not a FreeCAD attachment mode. With one reference — a flat face: FlatFace; an edge: NormalToEdge, FrenetNB, Concentric (a circle or arc); "
                                       "a vertex: Translate; a whole object: ObjectXY, ObjectXZ, ObjectYZ. All: Deactivated, Translate, ObjectXY, ObjectXZ, ObjectYZ, FlatFace, NormalToEdge, FrenetNB, Concentric, TwoPointLine, "
                                       "AxisOfCurvature, AxisOfInertia1, ObjectZ, Vertex, CenterOfCurvature, CenterOfMass."],
     ("part_face", "an outline and a hole, named"): {"object": "Plate", "wires": 2, "faces": 1, "area": 100.0},
     ("part_face", "open"): ["refused", "invalid_input", "from: 1 of the 2 wires are open — every wire must be closed (part_wire { closed: true }; a sketch's open ends joined)."],
     ("part_ruled", "an edge of a body and a wire, reversed, named"): {"object": "Sail", "type": "RuledSurface", "note": "A surface, not a solid: surface_thicken gives it thickness."},
-    ("part_project", "one of two missed"): {"object": "Two on face", "onto": "Block.Face6", "how": "along [0.0, 0.0, -1.0]", "missed": "1 wire(s) did not land on the face"},
-    ("part_project", "along the normals, named"): {"object": "Trace", "how": "along the face's normals", "missed": None},
-    ("part_slices", "at distances, one outside"): {"object": "Block slices", "range": [0.0, 10.0], "slices": [{"at": 2.0, "wires": 1, "length": 14.142, "area": 100.0}, {"at": 5.5, "wires": 1, "length": 14.142, "area": 100.0},
+    ("part_projection_on_surface", "one of two missed"): {"object": "Two on face", "onto": "Block.Face6", "how": "along [0.0, 0.0, -1.0]", "missed": "1 wire(s) did not land on the face"},
+    ("part_projection_on_surface", "along the normals, named"): {"object": "Trace", "how": "along the face's normals", "missed": None},
+    ("part_cross_sections", "at distances, one outside"): {"object": "Block slices", "range": [0.0, 10.0], "slices": [{"at": 2.0, "wires": 1, "length": 14.142, "area": 100.0}, {"at": 5.5, "wires": 1, "length": 14.142, "area": 100.0},
                                                                                                            {"at": 40.0, "wires": 0, "length": 0, "area": 0.0}]},
-    ("part_slices", "none met"): ["refused", "failed", "No slice met Block along [0.0, 0.0, 1.0] at those distances: the body runs from 0 to 10 mm along that normal (measured from the origin). at inside that range, or count. Nothing was added."],
+    ("part_cross_sections", "none met"): ["refused", "failed", "No slice met Block along [0.0, 0.0, 1.0] at those distances: the body runs from 0 to 10 mm along that normal (measured from the origin). at inside that range, or count. Nothing was added."],
     ("part_from_mesh", "several shells"): {"object": "Scan solid", "triangles": 12, "sound": True,
                                            "note": "The mesh sewed into 3 separate shells: only the largest (12 of 12 triangles) was made the solid — split the mesh first (meshobj_split) and convert each piece. "
                                                    "Flat triangles merged where they lie in one plane (refine); curved areas stay faceted — for a clean model, fit features instead."},
@@ -52,7 +52,7 @@ EXPECT = {
     ("part_extract", "a solid, named"): {"shape": "Rebuilt", "build": "solid", "solids": 1, "volume_mm3": 500.0, "valid": True},
     ("part_extract", "a solid with a gap"): ["refused", "invalid_state", "The 1 faces leave a gap: a solid needs a closed shell, and tolerance 0.5 mm did not close it — every face of the solid in refs, or a larger tolerance; "
                                              "build: \"shell\" keeps the open shell to look at. Nothing was added."],
-    ("part_defeature", "a hole taken away"): {"body": "Block", "facesBefore": 6, "facesAfter": 4, "volumeBefore_mm3": 1000.0, "volume_mm3": 1010.0},
+    ("part_defeaturing", "a hole taken away"): {"body": "Block", "facesBefore": 6, "facesAfter": 4, "volumeBefore_mm3": 1000.0, "volume_mm3": 1010.0},
     ("part_fix", "reversed in place"): {"body": "Block", "op": "reverse", "volume_mm3": -1000.0, "notes": ["a solid turned inside out has a negative volume — reverse it back if that was not the aim"]},
     ("part_fix", "sewn at a tolerance, named"): {"body": "Sewn", "op": "sew", "closed": True, "notes": ["sewn at 0.2 mm"]},
     ("part_datum", "a line on a circle's axis"): {"datum": "Datum line", "kind": "line", "type": "Part::DatumLine", "made": "datum", "mode": "AxisOfCurvature", "notes": None},
@@ -265,7 +265,7 @@ def cases(fc, tmp, old, new):
     yield T, "no body", none, {}
     yield T, "crash: refine fails", prep(block, fail=("removeSplitter",)), {"body": "Block"}
 
-    T = "part_attach"
+    T = "part_edit_attachment"
     yield T, "to a face", prep(block, peg), {"body": "Peg", "to": "Block.Face6"}
     yield T, "to an edge, offset and turned", prep(block, peg), {"body": "Peg", "to": "Block.Edge3", "offset": [1, 2, 3], "rotate": 45}
     yield T, "to a vertex", prep(path, peg), {"body": "Peg", "to": "Path.Vertex1"}
@@ -306,7 +306,7 @@ def cases(fc, tmp, old, new):
     yield T, "an edge that is not there", prep(block, path), {"a": "Block.Edge99", "b": "Path"}
     yield T, "a surface FreeCAD refuses", prep(sketch, path, invalid_types=("Part::RuledSurface",)), {"a": "Sketch", "b": "Path"}
 
-    T = "part_project"
+    T = "part_projection_on_surface"
     yield T, "along a direction", prep(sketch, block), {"shape": "Sketch", "onto": "Block.Face6", "direction": [0, 0, -1]}
     yield T, "along the normals, named", prep(sketch, block), {"shape": "Sketch", "onto": "Block.Face6", "name": "Trace"}
     yield T, "loose edges", prep(loose, block), {"shape": "Loose", "onto": "Block.Face1"}
@@ -320,7 +320,7 @@ def cases(fc, tmp, old, new):
     yield T, "direction of no length", prep(sketch, block), {"shape": "Sketch", "onto": "Block.Face6", "direction": [0, 0, 0]}
     yield T, "shape not here", prep(block), {"shape": "Sketch", "onto": "Block.Face6"}
 
-    T = "part_slices"
+    T = "part_cross_sections"
     yield T, "five as it comes", prep(block), {}
     yield T, "three along x, named", prep(block), {"body": "Block", "normal": [1, 0, 0], "count": 3, "name": "Ribs"}
     yield T, "at distances, one outside", prep(block), {"body": "Block", "at": [2, 5.5, 40]}
@@ -424,7 +424,7 @@ def cases(fc, tmp, old, new):
     yield T, "refs a number", prep(block), {"refs": 5}
     yield T, "a ref not here", prep(block), {"refs": ["Gone.Face1"]}
 
-    T = "part_defeature"
+    T = "part_defeaturing"
     yield T, "a hole taken away", prep(block), {"body": "Block", "faces": ["Face3", "Block.Face4"]}
     yield T, "the only body, named", prep(block), {"faces": ["Face1"], "name": "Plain"}
     yield T, "faces left out", prep(block), {"body": "Block"}

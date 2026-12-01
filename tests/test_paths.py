@@ -37,7 +37,7 @@ class Paths(unittest.TestCase):
         self.refused("doc_save", {"path": "/etc/hosts"})
         self.refused("export", {"path": "~/Library/LaunchAgents/x.plist"})
         self.refused("view_render", {"path": "~/.hidden/x.png"})
-        self.refused("td_title", {"export": "~/.config/x.json"})
+        self.refused("td_fill_template_fields", {"export": "~/.config/x.json"})
         self.refused("cam_library", {"action": "export", "path": "tools.py"})
 
     def test_session_files(self):
@@ -107,7 +107,7 @@ class AgentLinkState(unittest.TestCase):
                 with self.assertRaises(ToolError, msg=(out, name)):
                     paths.guard(T("sheet_export"), {"path": os.path.join(self.home, name)}, out)
                 with self.assertRaises(ToolError, msg=(out, name)):
-                    paths.guard(T("td_title"), {"export": os.path.join(self.home, name)}, out)
+                    paths.guard(T("td_fill_template_fields"), {"export": os.path.join(self.home, name)}, out)
 
     def test_ports_and_the_output_folder_stay_open(self):
         paths.guard(T("export"), {"path": os.path.join(self.home, "part.step")}, self.home)

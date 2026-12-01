@@ -49,7 +49,7 @@
    "kind": "data"
   },
   "asm_bom": {
-   "description": "The bill of materials: FreeCAD's own BOM object (Assembly::BomObject, a spreadsheet the workbench regenerates on recompute) with Index, Name, Quantity, and Material, Mass (g) and Volume (cm3) filled from the materials recorded (material_set); columns adds more (\"File Name\"; \".Label2\" — a name starting with a dot — reads that property off each part; any other name is a column FreeCAD keeps for values filled in by hand); name. Each call makes a new one. Reply: bom, sheet (the object's name for sheet_read and td_table { sheet }), native, parts [{ name, material, mass, volume }]; a part with no material has no mass. A part can be in a print setup: then mass is the printed estimate (walls and infill) of an installed add-on that owns mass, massAs tells how and solidMass is the solid mass; without that add-on, massAs marks the mass as solid, not as printed. slice gives the slicer's own figure.",
+   "description": "The bill of materials: FreeCAD's own BOM object (Assembly::BomObject, a spreadsheet the workbench regenerates on recompute) with Index, Name, Quantity, and Material, Mass (g) and Volume (cm3) filled from the materials recorded (material_set); columns adds more (\"File Name\"; \".Label2\" — a name starting with a dot — reads that property off each part; any other name is a column FreeCAD keeps for values filled in by hand); name. Each call makes a new one. Reply: bom, sheet (the object's name for sheet_read and td_spreadsheet_view { sheet }), native, parts [{ name, material, mass, volume }]; a part with no material has no mass. A part can be in a print setup: then mass is the printed estimate (walls and infill) of an installed add-on that owns mass, massAs tells how and solidMass is the solid mass; without that add-on, massAs marks the mass as solid, not as printed. slice gives the slicer's own figure.",
    "inputs": [
     "assembly",
     "columns",
@@ -65,7 +65,7 @@
    ],
    "kind": "data"
   },
-  "asm_explode": {
+  "asm_create_view": {
    "description": "Spread an assembly's parts out to see how it goes together: factor (1.6: 60% further from the middle; over 1, at most 10), or along an axis \"x\" | \"y\" | \"z\" | [x,y,z] stacked in the order they sit with gap mm; parts (default every one not grounded). Made as FreeCAD's own Exploded View (Assembly: a move step a part) where this FreeCAD has it (by says which). The parts stay moved and the joints are suppressed until collapse: true puts both back (kept in the file) — do not asm_joint, asm_pose or asm_sweep in between. Reply: exploded { part: [dx, dy, dz] }, view, jointsOff.",
    "inputs": [
     "assembly",
@@ -98,7 +98,7 @@
    ],
    "kind": "data"
   },
-  "asm_ground": {
+  "asm_toggle_grounded": {
    "description": "Hold a part fixed where it stands (grounded: true, the default) or let it move again (false). An assembly needs at least one grounded part: with none every solve answers \"no part is grounded\". Reply: grounded, every part held.",
    "inputs": [
     "assembly",
@@ -156,7 +156,7 @@
    ],
    "kind": "data"
   },
-  "asm_motion": {
+  "asm_create_simulation": {
    "description": "Saved motions of an assembly, kept by Agent Link in the document (not FreeCAD's own Simulation object): action save (name, keys: two or more [{ joint: value, … }, …] in order, degrees or mm from each joint's own zero, as asm_pose) | play (name: steps between keys, 6; clearance; keep: true leaves it at the last frame, else every joint is put back; placements: true adds every part's place per frame; path writes the frames as JSON; limit: frames listed, 40) | list (the default) | delete. Play poses each joint in turn (asm_pose, so only revolute, slider and cylindrical joints) and answers frames, frameList [{ frame, poses, overlaps }], clashFrames and a verdict. Frames × pairs of parts is the cost: keep steps low on big assemblies.",
    "inputs": [
     "action",
@@ -172,7 +172,7 @@
    ],
    "kind": "data"
   },
-  "asm_new": {
+  "asm_create_assembly": {
    "description": "Put bodies together in a new assembly (FreeCAD's Assembly workbench): parts by label — the bodies themselves move into it (not links), and a body is in one assembly only. The first is grounded (held fixed) unless ground names another or is false; with nothing grounded no joint solves. Reply: assembly, parts, grounded. Then asm_joint between them.",
    "inputs": [
     "ground",
@@ -182,7 +182,7 @@
    "kind": "data"
   },
   "asm_new_part": {
-   "description": "A new empty part to build in place (Assembly's New Part): an App::Part holding an empty PartDesign body, put in the assembly through an App::Link; name; at [x, y, z], axis and angle degrees place the link. Reply: part, body (sketch_new { body } and pd_pad build in it), inAssembly (the link's label). asm_check checks it where the link stands; asm_joint and asm_ground take bodies put in with asm_new or asm_add, not this link — to joint a part, build the body first and asm_add it.",
+   "description": "A new empty part to build in place (Assembly's New Part): an App::Part holding an empty PartDesign body, put in the assembly through an App::Link; name; at [x, y, z], axis and angle degrees place the link. Reply: part, body (sketch_new { body } and pd_pad build in it), inAssembly (the link's label). asm_check checks it where the link stands; asm_joint and asm_toggle_grounded take bodies put in with asm_create_assembly or asm_add, not this link — to joint a part, build the body first and asm_add it.",
    "inputs": [
     "angle",
     "assembly",
@@ -214,8 +214,8 @@
    ],
    "kind": "data"
   },
-  "asm_sub": {
-   "description": "Put an assembly into another as a sub-assembly (FreeCAD's Assembly::AssemblyLink): sub (the assembly to put in), assembly (the one it goes into), rigid (true, the default: it moves as one part; false: its own joints still move), name. It is linked, not moved: the sub stays an assembly of its own. Reply: as (its label in the parent), type, rigid, solve. asm_check checks its parts where they stand; asm_bom itemises them. asm_joint and asm_ground do not take a sub-assembly as a part yet: place it with object_set (Placement).",
+  "asm_insert_link": {
+   "description": "Put an assembly into another as a sub-assembly (FreeCAD's Assembly::AssemblyLink): sub (the assembly to put in), assembly (the one it goes into), rigid (true, the default: it moves as one part; false: its own joints still move), name. It is linked, not moved: the sub stays an assembly of its own. Reply: as (its label in the parent), type, rigid, solve. asm_check checks its parts where they stand; asm_bom itemises them. asm_joint and asm_toggle_grounded do not take a sub-assembly as a part yet: place it with object_set (Placement).",
    "inputs": [
     "assembly",
     "name",
@@ -409,7 +409,7 @@
    ],
    "kind": "data"
   },
-  "bim_layers": {
+  "bim_multi_material": {
    "description": "A layered build-up (multi-material): layers [{ material (name), thickness mm, density kg/m³ }] in order across the wall, put on objects (a wall takes the total as its width). Not written by FreeCAD 1.1's IFC export (the object goes out with no material). Answers layers (its label), total_mm, on, skipped.",
    "inputs": [
     "layers",
@@ -548,7 +548,7 @@
    "kind": "data"
   },
   "bim_quantities": {
-   "description": "Take-off of the BIM model by type | material | both: groups { count, volume_m3, mass_kg (null when a density is missing) }, totalMass_kg; detail: true adds rows with areas and perimeter. Densities come from bim_material / bim_layers. Changes nothing.",
+   "description": "Take-off of the BIM model by type | material | both: groups { count, volume_m3, mass_kg (null when a density is missing) }, totalMass_kg; detail: true adds rows with areas and perimeter. Densities come from bim_material / bim_multi_material. Changes nothing.",
    "inputs": [
     "by",
     "detail"
@@ -631,7 +631,7 @@
    "kind": "data"
   },
   "bim_section": {
-   "description": "A section plane through objects (every BIM object not in a level when left out): at ([0, 0, 1200]), normal ([0, 0, 1]: a plan cut). It draws nothing itself: td_bim puts it on a page; export { section: z } writes a plan cut as DXF/SVG.",
+   "description": "A section plane through objects (every BIM object not in a level when left out): at ([0, 0, 1200]), normal ([0, 0, 1]: a plan cut). It draws nothing itself: td_arch_view puts it on a page; export { section: z } writes a plan cut as DXF/SVG.",
    "inputs": [
     "at",
     "name",
@@ -873,7 +873,7 @@
    ],
    "kind": "data"
   },
-  "cam_sim": {
+  "cam_simulator": {
    "description": "Simulate the job's active operations on the stock (Agent Link's own 3-axis height map from above, not FreeCAD's simulator): rapids through stock (crashes), cuts into the part (gouges) or under the stock, and what is left over the part. Answers verdict fix | clear, findings, ops, part { gouge, left }, picture (a PNG from above: blue gouged, green right, red left over). resolution mm per cell (a sixth of the smallest tool, about 250000 cells at most by default; finer costs time by its square). Undercuts cannot be seen. Before cam_post.",
    "inputs": [
     "inline",
@@ -1113,7 +1113,7 @@
    ],
    "kind": "data"
   },
-  "draft_2d_view": {
+  "draft_shape_2d_view": {
    "description": "A 2D view of a body projected along direction (Draft's Shape2DView, parametric; default from above, laid on XY): hidden: true adds hidden lines. section: true (cut faces only) needs object to be a BIM section plane (bim_section); for a body use part_section. Reply: object, length, box; warning when empty.",
    "inputs": [
     "direction",
@@ -1488,7 +1488,7 @@
    "kind": "data"
   },
   "fea_parts": {
-   "description": "A strength study of several parts together (instead of fea_setup): bodies [labels, one solid each], materials { label: id } (else each body's own), join tie (bonded where they touch: glued, welded, press-fit) | contact (they push but do not pull; friction 0.2 lets them slide) | none, tolerance mm for touching (0.05), mesh mm. Makes a hidden compound, the study's body; answers touching (pairs and area) and warns of overlaps. Then fea_hold / fea_load on the parts' faces and fea_solve: each part's peak stress and safety.",
+   "description": "A strength study of several parts together (instead of fea_analysis): bodies [labels, one solid each], materials { label: id } (else each body's own), join tie (bonded where they touch: glued, welded, press-fit) | contact (they push but do not pull; friction 0.2 lets them slide) | none, tolerance mm for touching (0.05), mesh mm. Makes a hidden compound, the study's body; answers touching (pairs and area) and warns of overlaps. Then fea_hold / fea_load on the parts' faces and fea_solve: each part's peak stress and safety.",
    "inputs": [
     "bodies",
     "friction",
@@ -1509,7 +1509,7 @@
    ],
    "kind": "data"
   },
-  "fea_refine": {
+  "fea_mesh_region": {
    "description": "A finer mesh near faces (a fillet, a hole's edge, where the peak sits): faces (a query as fea_hold takes), size mm (under the study's mesh); clear: true drops every region. Kept in the study; the next solve uses it (by Agent Link's own deck).",
    "inputs": [
     "clear",
@@ -1523,8 +1523,8 @@
    "inputs": [],
    "kind": "data"
   },
-  "fea_setup": {
-   "description": "Start (or change) a strength study of one body: body; solid: n studies one solid of a multi-solid body alone (a hidden helper, read again from the body at each solve; its faces are numbered on their own); material (the body's by default; it needs a Young's modulus), mesh (largest element edge, mm; by default a third of the least size; one that makes over about 400,000 elements is refused). The same body's holds and loads are kept (said as kept; unmatched lists those that fit no face now); reset: true drops them (said as dropped). Answers study, material and next. A rigid hold makes stress no real mount does; a coarse mesh under-reads peaks; library figures are typical. The study is Agent Link's, kept with the document: fea_setup, fea_hold and fea_load add no FEM objects to the tree (fea_native builds it as FreeCAD's own analysis, fea_solve where its FEM route runs).",
+  "fea_analysis": {
+   "description": "Start (or change) a strength study of one body: body; solid: n studies one solid of a multi-solid body alone (a hidden helper, read again from the body at each solve; its faces are numbered on their own); material (the body's by default; it needs a Young's modulus), mesh (largest element edge, mm; by default a third of the least size; one that makes over about 400,000 elements is refused). The same body's holds and loads are kept (said as kept; unmatched lists those that fit no face now); reset: true drops them (said as dropped). Answers study, material and next. A rigid hold makes stress no real mount does; a coarse mesh under-reads peaks; library figures are typical. The study is Agent Link's, kept with the document: fea_analysis, fea_hold and fea_load add no FEM objects to the tree (fea_native builds it as FreeCAD's own analysis, fea_solve where its FEM route runs).",
    "inputs": [
     "body",
     "material",
@@ -1608,7 +1608,7 @@
    ],
    "kind": "data"
   },
-  "fem_linearize": {
+  "fem_linearized_stresses": {
    "description": "Stress linearization through a wall from a FEM result (a CalculiX result object, CCX_Results after fea_solve, or a post pipeline): from and to [x,y,z] mm on the wall's two faces, points (41), field (von Mises by default; NodeStressXX …) → membrane, bending, membrane + bending, peak (MPa). A line that leaves the part is refused.",
    "inputs": [
     "field",
@@ -1941,7 +1941,7 @@
    ],
    "kind": "data"
   },
-  "meshobj_decimate": {
+  "meshobj_decimating": {
    "description": "Fewer triangles: reduction (share to remove, 0.5) or facets (how many to keep); tolerance (0.1) caps the error one collapse may add, so it can stop short of the count (the reply's note says so: raise tolerance). Reply: reduced \"n → m triangles\", the mesh's reading, before.",
    "inputs": [
     "copy",
@@ -2008,7 +2008,7 @@
    ],
    "kind": "data"
   },
-  "meshobj_primitive": {
+  "meshobj_build_regular_solid": {
    "description": "A mesh primitive (the Mesh workbench's regular solids): kind box (size [x,y,z], a corner at at) | sphere (radius, centred) | cylinder | cone (radius at the base, radius2 at the top, height; base centre at at, up +z) | torus (radius, radius2 the tube; centred, axis z); segments round (48). Reply: mesh, facets, solid, volume, box.",
    "inputs": [
     "at",
@@ -2081,7 +2081,7 @@
    ],
    "kind": "data"
   },
-  "meshobj_smooth": {
+  "meshobj_smoothing": {
    "description": "Smooth a mesh: method taubin (default; shrinks far less than laplace, but a coarse mesh still loses volume; lambda 0.6307, mu 0.0424) | laplace (lambda; shrinks), iterations (3). Reply: volumeChange mm³ on a closed mesh, warning past 2%.",
    "inputs": [
     "copy",
@@ -2311,7 +2311,7 @@
    ],
    "kind": "data"
   },
-  "part_attach": {
+  "part_edit_attachment": {
    "description": "Attach a primitive, wire or datum (not a plain modelling result) so it follows its support: to \"Body.Face6\", an edge, a vertex or a whole object; mode, a FreeCAD MapMode, by default FlatFace (flat face) | NormalToEdge (edge) | Translate (vertex) | ObjectXY (object); also Concentric, FrenetNB … (modes needing two references are not reachable). offset [x, y, z] and rotate degrees in the support's frame. Trap: a later boolean on the support renumbers its faces.",
    "inputs": [
     "body",
@@ -2378,7 +2378,7 @@
    ],
    "kind": "data"
   },
-  "part_defeature": {
+  "part_defeaturing": {
    "description": "Take features off a solid by their faces (Part defeaturing): faces [\"Face12\", …] numbered from 1 — every face of a hole, boss or fillet together; the faces around grow over the gap. Renumbers faces; refused when OCC cannot close it. For simplifying imported bodies before FEA or CAM.",
    "inputs": [
     "body",
@@ -2442,7 +2442,7 @@
    "kind": "data"
   },
   "part_from_mesh": {
-   "description": "A mesh made a solid, every triangle a face: mesh (an object) or file (STL, OBJ …); tolerance sews it, refine (default) merges flat triangles. For a closed, modest mesh: over maxFacets (60000) refused (meshobj_decimate first); thousands of faces already make it and every later boolean slow, the window frozen meanwhile. Of several pieces only the largest becomes the solid (note says so). refine about doubles the time; an estimate over a minute: the first call answers with the time and runs nothing, the same call again runs it.",
+   "description": "A mesh made a solid, every triangle a face: mesh (an object) or file (STL, OBJ …); tolerance sews it, refine (default) merges flat triangles. For a closed, modest mesh: over maxFacets (60000) refused (meshobj_decimating first); thousands of faces already make it and every later boolean slow, the window frozen meanwhile. Of several pieces only the largest becomes the solid (note says so). refine about doubles the time; an estimate over a minute: the first call answers with the time and runs nothing, the same call again runs it.",
    "inputs": [
     "file",
     "maxFacets",
@@ -2532,7 +2532,7 @@
    ],
    "kind": "data"
   },
-  "part_project": {
+  "part_projection_on_surface": {
    "description": "Project a wire's, sketch's or body's edges onto one face: shape (a name), onto \"Body.Face6\", direction [x, y, z] from the shape towards the face (left out: along the face's normals). Lettering wrapped onto a curved face, an outline traced onto a surface. Reply: edges, length, missed (wires that did not land).",
    "inputs": [
     "direction",
@@ -2590,7 +2590,7 @@
    ],
    "kind": "data"
   },
-  "part_slices": {
+  "part_cross_sections": {
    "description": "Cross-sections of a body: normal [x, y, z] (default z), count (1–500, evenly through it) or at [distances along the normal from the origin]; each slice's wires, length and material area (inner loops are holes), kept as one compound; range is the body's reach along the normal. Layer outlines, laser-cut stacks.",
    "inputs": [
     "at",
@@ -2976,7 +2976,7 @@
    ],
    "kind": "data"
   },
-  "pd_reorder": {
+  "pd_move_feature_in_tree": {
    "description": "Move a feature or sketch in its body's history: after or before another one of the same body. Refused, with nothing moved, when something would then use what comes after it. Put after the tip, it becomes the tip. Reply: order, tip, afterTip (solid features past the tip, left out of the shape), volume.",
    "inputs": [
     "after",
@@ -3211,8 +3211,8 @@
    ],
    "kind": "data"
   },
-  "robot_new": {
-   "description": "A six-axis robot (Robot::RobotObject): model kr16 | kr125 | kr210 | kr500 (KUKA kinematics and picture, where this FreeCAD ships the files) | puma (only a name for the built-in default below: no Puma's kinematics), or kinematics: a CSV of your own (a header line, then six lines of a, alpha, d, theta, rotDir, maxAngle, minAngle, velocity; mm and degrees). Without a file the robot is FreeCAD's built-in default, a KUKA IR 500 — the reply's model says which was used. tool { at, ypr }: the tool's point from the flange (a gripper's tip), which tcp in robot_move and robot_run then means. at, ypr are stored as its Base, but FreeCAD's kinematics do not use it: positions are always in the robot's own frame, origin at its foot. Reply: robot, axes [6 degrees], tcp { at, ypr }, model.",
+  "robot_create": {
+   "description": "A six-axis robot (Robot::RobotObject): model kr16 | kr125 | kr210 | kr500 (KUKA kinematics and picture, where this FreeCAD ships the files) | puma (only a name for the built-in default below: no Puma's kinematics), or kinematics: a CSV of your own (a header line, then six lines of a, alpha, d, theta, rotDir, maxAngle, minAngle, velocity; mm and degrees). Without a file the robot is FreeCAD's built-in default, a KUKA IR 500 — the reply's model says which was used. tool { at, ypr }: the tool's point from the flange (a gripper's tip), which tcp in robot_move and robot_simulate then means. at, ypr are stored as its Base, but FreeCAD's kinematics do not use it: positions are always in the robot's own frame, origin at its foot. Reply: robot, axes [6 degrees], tcp { at, ypr }, model.",
    "inputs": [
     "at",
     "kinematics",
@@ -3224,7 +3224,7 @@
    "kind": "data"
   },
   "robot_path": {
-   "description": "A trajectory object: waypoints [{ at, ypr, type LIN | PTP | CIRC | WAIT (LIN by default), speed mm/s (1000), cont, name }], two or more, in the robot's frame — or edges [\"Body.Edge3\", …] (or an object for all its edges; one object only) to follow, deviation mm (0.5) from curved ones, useRotation for the edges' own orientation. Reply: trajectory, waypoints, length mm, seconds. robot_run checks a robot can follow it.",
+   "description": "A trajectory object: waypoints [{ at, ypr, type LIN | PTP | CIRC | WAIT (LIN by default), speed mm/s (1000), cont, name }], two or more, in the robot's frame — or edges [\"Body.Edge3\", …] (or an object for all its edges; one object only) to follow, deviation mm (0.5) from curved ones, useRotation for the edges' own orientation. Reply: trajectory, waypoints, length mm, seconds. robot_simulate checks a robot can follow it.",
    "inputs": [
     "deviation",
     "edges",
@@ -3234,8 +3234,8 @@
    ],
    "kind": "data"
   },
-  "robot_run": {
-   "description": "Check a trajectory on a robot without moving it for good: samples (100; 2 … 5000) points along it by time, each solved by inverse kinematics from the one before, the tool point (robot_new tool) on the path. Reply: verdict (reaches all | misses n of N), misses [{ t, at, off_mm }] (the first 20), worst_mm, each axis's range of angles used, seconds. A miss is a point out of reach or past an axis limit, or one the solver could not follow to. The robot's axes are put back as they were.",
+  "robot_simulate": {
+   "description": "Check a trajectory on a robot without moving it for good: samples (100; 2 … 5000) points along it by time, each solved by inverse kinematics from the one before, the tool point (robot_create tool) on the path. Reply: verdict (reaches all | misses n of N), misses [{ t, at, off_mm }] (the first 20), worst_mm, each axis's range of angles used, seconds. A miss is a point out of reach or past an axis limit, or one the solver could not follow to. The robot's axes are put back as they were.",
    "inputs": [
     "robot",
     "samples",
@@ -3244,7 +3244,7 @@
    "kind": "data"
   },
   "robot_tool": {
-   "description": "Draw a tool shape on a robot's flange (Robot's Add tool shape): robot, tool (an object with a shape), at / axis + angle where on the shape the flange sits (ToolBase). Shown in the window only; it does not change the kinematics or the tool point (robot_new tool does).",
+   "description": "Draw a tool shape on a robot's flange (Robot's Add tool shape): robot, tool (an object with a shape), at / axis + angle where on the shape the flange sits (ToolBase). Shown in the window only; it does not change the kinematics or the tool point (robot_create tool does).",
    "inputs": [
     "angle",
     "at",
@@ -3270,7 +3270,7 @@
    ],
    "kind": "data"
   },
-  "scad_code": {
+  "scad_add_element": {
    "description": "Run OpenSCAD code into the document: code (e.g. \"difference() { cube(20, center=true); sphere(13); }\") goes through the OpenSCAD program to CSG and comes in as scad_import does. Needs OpenSCAD installed (scad_status); a syntax error is refused with OpenSCAD's message. name: the label of the result when there is one top object. Reply: top, objects, made.",
    "inputs": [
     "code",
@@ -3303,7 +3303,7 @@
    "kind": "data"
   },
   "scad_status": {
-   "description": "Whether the OpenSCAD program is on this computer (openscad: its path or null; version), and whether FreeCAD's CSG parser (ply) loads. Without OpenSCAD: .csg import (not a file's own hull, minkowski or text), CSG export and scad_op's hull work; .scad files, scad_code and minkowski do not. Changes nothing.",
+   "description": "Whether the OpenSCAD program is on this computer (openscad: its path or null; version), and whether FreeCAD's CSG parser (ply) loads. Without OpenSCAD: .csg import (not a file's own hull, minkowski or text), CSG export and scad_op's hull work; .scad files, scad_add_element and minkowski do not. Changes nothing.",
    "inputs": [],
    "kind": "data"
   },
@@ -3443,7 +3443,7 @@
    "inputs": [],
    "kind": "data"
   },
-  "sheet_new": {
+  "sheet_create": {
    "description": "Make an empty spreadsheet: name (its label). The reply's name is what expressions use: <name>.A1, <name>.<alias>, or <<label>>.<alias>.",
    "inputs": [
     "name"
@@ -3619,7 +3619,7 @@
    "kind": "data"
   },
   "sketch_external": {
-   "description": "Bring edges of the body's solid (its tip) into a sketch as outside geometry to constrain to: edges [\"Edge7\" or a query { type: circle|line, radius, axis, near, inside } as shape_query takes — safer: edge numbers change with edits]. Answers ids (negative, -3 down, in order) for sketch_constrain's refs; a constraint to them follows the part. Refused when the tip is built from this sketch. From a datum, binder or other sketch: sketch_project.",
+   "description": "Bring edges of the body's solid (its tip) into a sketch as outside geometry to constrain to: edges [\"Edge7\" or a query { type: circle|line, radius, axis, near, inside } as shape_query takes — safer: edge numbers change with edits]. Answers ids (negative, -3 down, in order) for sketch_constrain's refs; a constraint to them follows the part. Refused when the tip is built from this sketch. From a datum, binder or other sketch: sketch_projection.",
    "inputs": [
     "edges",
     "sketch"
@@ -3680,7 +3680,7 @@
    ],
    "kind": "data"
   },
-  "sketch_project": {
+  "sketch_projection": {
    "description": "Bring edges of a binder, datum or another sketch of the same body into this sketch as external geometry: from, edges [\"Edge3\" | { near, kind }] (default all), defining: true makes them part of the profile (FreeCAD 1.1 on). Answers ids (-3 down, in order) for sketch_constrain. The body's own solid: sketch_external.",
    "inputs": [
     "defining",
@@ -3760,7 +3760,7 @@
    ],
    "kind": "data"
   },
-  "surface_boundary": {
+  "surface_geom_fill": {
    "description": "A surface bounded by 2–4 curves meeting end to end, given going round (Surface GeomFillSurface, parametric): edges, fill stretched (default, flattest) | coons | curved (rounder). Lines and arcs are taken as B-splines. When coons or curved is refused for curves that do not match, a Surface Filling through the same edges is made instead (reply: note). Reply: object, fill, sides, area.",
    "inputs": [
     "edges",
@@ -3811,7 +3811,7 @@
    ],
    "kind": "data"
   },
-  "surface_points": {
+  "surface_approx": {
    "description": "A plain smooth surface through a grid of points, row by row (rows: [[[x,y,z] …] …], two or more rows of one length): through every point, or with tolerance mm within that of them for a smoother one. thickness and side make it a solid. Reply: grid, fitted, farthestPoint mm (how far the worst point is off it), area.",
    "inputs": [
     "name",
@@ -3882,7 +3882,7 @@
    ],
    "kind": "data"
   },
-  "td_bim": {
+  "td_arch_view": {
    "description": "A BIM section plane drawn on a page (a building plan or section): section (from bim_section), scale (0.02 = 1:50), at, render Wireframe | Solid, fill (cut faces hatched), spaces, hidden. Warns when it drew nothing.",
    "inputs": [
     "at",
@@ -3897,7 +3897,7 @@
    ],
    "kind": "data"
   },
-  "td_centermarks": {
+  "td_circle_center_lines": {
    "description": "Centre marks (thin chain crosses) on the holes and round edges of views (all part views when left out): extend mm past each circle (2); on: false takes them off. Whole circles and arcs past a half turn only. Drawn by td_export; in the window the same chain lines are drawn as FreeCAD's own cosmetic centre lines on those circles only, and FreeCAD's own crosses of the view (its ArcCenterMarks, which mark every arc's centre, a slot's ends too) are switched off.",
    "inputs": [
     "extend",
@@ -3976,7 +3976,7 @@
    ],
    "kind": "data"
   },
-  "td_dim_repair": {
+  "td_dimension_repair": {
    "description": "Point a dimension at new references (after the model changed and its numbers moved): refs as td_dim takes them, view to move it to another; the old ones are put back if TechDraw cannot measure the new.",
    "inputs": [
     "dimension",
@@ -4162,7 +4162,7 @@
    ],
    "kind": "data"
   },
-  "td_table": {
+  "td_spreadsheet_view": {
    "description": "A spreadsheet's cells as a table on the page (a parts list from asm_bom, a revision table): sheet, range (default its used cells), size, at. It follows the sheet; an empty sheet is refused. size: the text's height on the paper, mm (3.5): the table's scale is set for it (reply: scale).",
    "inputs": [
     "at",
@@ -4173,7 +4173,7 @@
    ],
    "kind": "data"
   },
-  "td_title": {
+  "td_fill_template_fields": {
    "description": "The title block: fields { name: value } by the template's own field names, which differ by template (no fields: lists them; an unknown name is refused with the list); preset \"mine\" fills from a saved one, with save: true saves the page's as it (not its title, sheet number, scale or date, unless given in fields), delete: true removes it; import / export a presets file (JSON). Ask the person for names and numbers.",
    "inputs": [
     "delete",

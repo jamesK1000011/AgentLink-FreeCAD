@@ -286,7 +286,7 @@ def ccx_hint(log):
         out += " The part may be free to move: hold more faces (fea_hold)."
     if "nonpositive jacobian" in low:
         out += (" Nonpositive jacobian: an element of the mesh is folded over, usually a coarse second-order tetrahedron on a small"
-                " round or a thin wall — fea_setup { mesh: a smaller size, about half } (holds and loads are kept), or fea_refine at the small feature, then fea_solve again.")
+                " round or a thin wall — fea_analysis { mesh: a smaller size, about half } (holds and loads are kept), or fea_mesh_region at the small feature, then fea_solve again.")
     if "no material was assigned" in low:
         out += " An element has no material: the mesh holds elements outside the part's solid — body_check the body (one closed solid), then fea_solve again."
     if "too many cutbacks" in low or "increment size smaller" in low:
@@ -309,7 +309,7 @@ def self_weight(g, gravity):
         g.Gravity_x, g.Gravity_y, g.Gravity_z = gv.x, gv.y, gv.z
 
 
-def gmsh_run(tool, timeout, name="Gmsh", slow="a coarser mesh (fea_setup { mesh }) or a longer timeout (fea_solve { timeout })"):
+def gmsh_run(tool, timeout, name="Gmsh", slow="a coarser mesh (fea_analysis { mesh }) or a longer timeout (fea_solve { timeout })"):
     """One of FreeCAD's meshers (GmshTools, NetgenTools) run to the end,
     bounded: its error lines, or "". FreeCAD 1.1 runs a mesher as a
     QProcess (prepare, compute, then the mesh is read into the mesh object
@@ -348,7 +348,7 @@ def gmsh_run(tool, timeout, name="Gmsh", slow="a coarser mesh (fea_setup { mesh 
 # Runs finding 5 (21 Nov): a solid study of a thin-walled tube at the
 # default mesh hung FreeCAD for about 22 minutes. A solve is refused before
 # meshing when Gmsh's second-order tetrahedra would pass this many.
-MESH_LIMIT = 400000  # as fea_setup refuses
+MESH_LIMIT = 400000  # as fea_analysis refuses
 TET_FILL = 8.5  # tetrahedra a mm³ at size h: 6·√2 / h³ for regular ones
 TET_SKIN = 4.6  # tetrahedra a mm² of surface at size h: two a face triangle (√3/4·h²)
 
@@ -375,7 +375,7 @@ def mesh_estimate(volume, area, size, limit=MESH_LIMIT):
 def mesh_refusal(label, size, est):
     """The words when the mesh would pass the limit (mesh_estimate)."""
     words = (f"Not meshed: {label} at {size:g} mm makes about {est['elements']:,} tetrahedra, over the limit of {est['limit']:,} "
-             f"(a solve of that size runs many minutes and FreeCAD waits). A mesh of {est['fits']:g} mm fits (fea_setup {{ mesh: {est['fits']:g} }}). ")
+             f"(a solve of that size runs many minutes and FreeCAD waits). A mesh of {est['fits']:g} mm fits (fea_analysis {{ mesh: {est['fits']:g} }}). ")
     rule = f"The rule is 2 elements through the wall: the wall is about {est['wall']:g} mm, so the size is {est['rule']:g} mm or less"
     if est["ruleFits"]:
         return words + rule + "."
@@ -388,7 +388,7 @@ def left_of(t0, timeout, what):
     together, runs finding 5); refused when less than 2 s are left."""
     left = float(timeout) - (time.monotonic() - t0)
     if left < 2.0:
-        raise ToolError("failed", f"The solve used its timeout ({float(timeout):g} s) before {what}: a coarser mesh (fea_setup {{ mesh }}) or a longer timeout (fea_solve {{ timeout }}).")
+        raise ToolError("failed", f"The solve used its timeout ({float(timeout):g} s) before {what}: a coarser mesh (fea_analysis {{ mesh }}) or a longer timeout (fea_solve {{ timeout }}).")
     return left
 
 
@@ -402,7 +402,7 @@ def ccx_bounded(fea, ccx, timeout):
     try:
         r = _job_run([ccx, "-i", os.path.splitext(os.path.basename(inp))[0]], cwd=os.path.dirname(inp), capture_output=True, text=True, timeout=max(1.0, float(timeout)), env=env)
     except subprocess.TimeoutExpired:
-        raise ToolError("failed", f"CalculiX took over {float(timeout):g} s (the rest of fea_solve's timeout): a coarser mesh (fea_setup {{ mesh }}) or a longer timeout.")
+        raise ToolError("failed", f"CalculiX took over {float(timeout):g} s (the rest of fea_solve's timeout): a coarser mesh (fea_analysis {{ mesh }}) or a longer timeout.")
     fea.ccx_stdout, fea.ccx_stderr = r.stdout or "", r.stderr or ""
     return r.returncode
 
@@ -442,7 +442,7 @@ def unheld_words(label, count, free):
     else:
         said, verb = ", ".join(where[:-1]) + " and " + where[-1], "touch"
     return (f"{label} is {count} separate solids and {said} {verb} no held face: a part held by nothing has no static answer, and solids that only touch are not joined in the study. "
-            "Hold each solid too (fea_hold its faces), study one alone (fea_setup { solid: n }), or fuse them for a check of the whole.")
+            "Hold each solid too (fea_hold its faces), study one alone (fea_analysis { solid: n }), or fuse them for a check of the whole.")
 
 
 def _pick_report(shape, q, what):
@@ -535,7 +535,7 @@ def _same_in(item, items):
 
 
 def _setup_said(old, keep, reset):
-    """What fea_setup did with the study before: its holds and loads kept
+    """What fea_analysis did with the study before: its holds and loads kept
     (the same body, no reset) or dropped (another body, or reset: true),
     said either way so a second setup never doubles them silently."""
     holds, loads = len(old.get("holds") or []), len(old.get("loads") or [])
@@ -573,7 +573,7 @@ def _unheld_solids(st, shape):
 
 # The study's tools that set up or read and never run CalculiX: every other
 # fea_ tool's answer carries its lines.
-NOT_SOLVERS = ("fea_setup", "fea_hold", "fea_load", "fea_clear", "fea_results", "fea_probe", "fea_chart", "fea_export", "fea_refine")
+NOT_SOLVERS = ("fea_analysis", "fea_hold", "fea_load", "fea_clear", "fea_results", "fea_probe", "fea_chart", "fea_export", "fea_mesh_region")
 
 
 def _health(session, tool, changed):
@@ -768,7 +768,7 @@ def tools(session):
         brep = os.path.join(wd, "part.brep")
         shape.exportBrep(brep)
         mesh = float(st["mesh"])
-        # Finer near the faces fea_refine named: a distance field from them,
+        # Finer near the faces fea_mesh_region named: a distance field from them,
         # the size growing back to the study's over three element lengths.
         fields = []
         for k, rg in enumerate(st.get("refine") or []):
@@ -803,7 +803,7 @@ def tools(session):
         try:
             r = _job_run([gmsh, "-", "part.geo"], cwd=wd, capture_output=True, text=True, timeout=timeout)
         except subprocess.TimeoutExpired:
-            raise ToolError("failed", f"Gmsh took over {timeout:g} s: a coarser mesh (fea_setup {{ mesh }}) or a longer timeout.")
+            raise ToolError("failed", f"Gmsh took over {timeout:g} s: a coarser mesh (fea_analysis {{ mesh }}) or a longer timeout.")
         unv = os.path.join(wd, "part.unv")
         if r.returncode != 0 or not os.path.isfile(unv):
             text = (r.stdout or "") + "\n" + (r.stderr or "")
@@ -1037,7 +1037,7 @@ def tools(session):
         if not femmesh.VolumeCount:
             said = " | ".join([ln.strip() for ln in err.splitlines() if ln.strip()][-3:])[:600]
             log = ccx_io.keep_log(paths.made(s, os.path.join(s.out_dir, "fea_" + "".join(ch if ch.isalnum() else "_" for ch in o.Label)), "run"), "gmsh.log", err) if err else None
-            raise ToolError("failed", f"Gmsh did not mesh {o.Label}. {ccx_io.gmsh_words(ccx_io.gmsh_report(err), log, said or 'no volume elements')}. body_check it (one closed solid), or another mesh size (fea_setup {{ mesh }}).")
+            raise ToolError("failed", f"Gmsh did not mesh {o.Label}. {ccx_io.gmsh_words(ccx_io.gmsh_report(err), log, said or 'no volume elements')}. body_check it (one closed solid), or another mesh size (fea_analysis {{ mesh }}).")
         wd = paths.made(s, os.path.join(s.out_dir, "fea_" + "".join(ch if ch.isalnum() else "_" for ch in o.Label)), "run")
         os.makedirs(wd, exist_ok=True)
         fea = ccxtools.FemToolsCcx(an, solver)
@@ -1118,7 +1118,7 @@ def tools(session):
                                                      **({"alpha": _thermal(st, nodes)["alpha"]} if _thermal(st, nodes) else {})}))
             empty = [st["parts"][k]["body"] for k, g in enumerate(groups) if not g]
             if empty:
-                raise ToolError("failed", f"No elements landed in {', '.join(empty)}: a finer mesh (fea_setup is not used here — fea_parts {{ mesh }}).")
+                raise ToolError("failed", f"No elements landed in {', '.join(empty)}: a finer mesh (fea_analysis is not used here — fea_parts {{ mesh }}).")
             join = [(f"J{n + 1}", sl, ma) for n, (i, j, sl, ma) in enumerate(pairs)]
             Emin = min(float(pc["E"]) for pc in part_cards)
             text = ccx_io.parts_deck(text, defs, ties=join if st.get("join") == "tie" else (), contacts=join if st.get("join") == "contact" else (),

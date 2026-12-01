@@ -9,8 +9,8 @@ import json
 
 BEFORE = json.loads(r'''
 {
- "sheet_new": {
-  "name": "sheet_new",
+ "sheet_create": {
+  "name": "sheet_create",
   "description": "Make an empty spreadsheet: name (its label). The reply's name is what expressions use: <name>.A1, <name>.<alias>, or <<label>>.<alias>.",
   "inputSchema": {
    "type": "object",
@@ -815,7 +815,7 @@ BEFORE = json.loads(r'''
  },
  "robot_tool": {
   "name": "robot_tool",
-  "description": "Draw a tool shape on a robot's flange (Robot's Add tool shape): robot, tool (an object with a shape), at / axis + angle where on the shape the flange sits (ToolBase). Shown in the window only; it does not change the kinematics or the tool point (robot_new tool does).",
+  "description": "Draw a tool shape on a robot's flange (Robot's Add tool shape): robot, tool (an object with a shape), at / axis + angle where on the shape the flange sits (ToolBase). Shown in the window only; it does not change the kinematics or the tool point (robot_create tool does).",
   "inputSchema": {
    "type": "object",
    "properties": {

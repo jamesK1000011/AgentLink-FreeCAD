@@ -11,7 +11,7 @@ WHOLE = ("cam",)  # the files with no tool left in code, but for KEPT; of the ot
 
 # tool -> its group
 CONVERTED = {k: "cam" for k in (
-    "cam_job", "cam_op", "cam_list", "cam_tool", "cam_tool_add", "cam_library", "cam_dressup", "cam_setup", "cam_edit", "cam_remove", "cam_sim", "cam_post")}
+    "cam_job", "cam_op", "cam_list", "cam_tool", "cam_tool_add", "cam_library", "cam_dressup", "cam_setup", "cam_edit", "cam_remove", "cam_simulator", "cam_post")}
 CONVERTED["points_structure"] = "std_more"
 
 # tool -> why it is still code
@@ -38,7 +38,7 @@ EXPECT = {
     ("cam_edit", "an optional stop after an op"): {"op": "Optional stop", "gcode": ["(check the part)", "M1"], "ops": ["Profile", "Optional stop", "Pocket"]},
     ("cam_edit", "off"): {"op": "Pocket", "active": False, "ops": ["Profile", "Pocket (off)"]},
     ("cam_remove", "a stack, by the op under it"): {"removed": ["TagsDressup", "Profile"], "ops": ["Pocket"]},
-    ("cam_sim", "plain"): {"job": "Job", "verdict": "fix", "removedMm3": 1497.2},
+    ("cam_simulator", "plain"): {"job": "Job", "verdict": "fix", "removedMm3": 1497.2},
     ("cam_post", "through the job"): {"post": "grbl", "via": "job", "units": "mm (G21)", "lines": 6, "fixtures": ["G54"], "ops": ["Profile", "Pocket"]},
     ("cam_post", "by the script"): {"via": "script", "fixtures": []},
     ("points_structure", "rows of four"): {"points": "Scan structured", "width": 4, "height": 3},
@@ -384,7 +384,7 @@ def cases(fc, tmp):
         ("two jobs, none named", P(two_jobs), {"kind": "profile"}),
         ("no job", P(blk), {"kind": "profile"}))
 
-    add("cam_sim",
+    add("cam_simulator",
         ("plain", P(j2), {"inline": False}),
         ("with the picture, coarse", P(j2), {"resolution": 4}),
         ("to a path", P(j2), {"inline": False, "path": os.path.join(tmp, "sim.png"), "resolution": 3}),  # as given: a relative one is not put in the output folder

@@ -10,7 +10,7 @@ FILES = ("model", "std_more", "surface")
 CONVERTED = {k: "model" for k in ("part_primitive", "part_boolean", "part_transform", "part_fillet", "part_chamfer", "part_offset", "part_thickness",
                                   "part_extrude", "part_revolve", "part_loft", "part_sweep")}
 CONVERTED.update({k: "std_more" for k in ("part_container", "compound_explode", "compound_filter", "part_join", "part_import_curves", "surface_polynomial")})
-CONVERTED.update({k: "surface" for k in ("surface_sections", "surface_boundary", "surface_extend", "surface_sew", "surface_cut", "surface_blend")})
+CONVERTED.update({k: "surface" for k in ("surface_sections", "surface_geom_fill", "surface_extend", "surface_sew", "surface_cut", "surface_blend")})
 # Each Part, Draft or Surface tool of those files kept as code, and why: none in model.py, none of std_more.py's
 # (its other tools are other families': not in this test).
 KEPT = {}
@@ -52,9 +52,9 @@ EXPECT = {
     ("part_import_curves", "a file in the session's folder"): {"curves": "net", "edges": 5},
     ("surface_polynomial", "a mesh"): {"surface": "Scan polynomial", "points": 25, "rms": 0.0122, "max": 0.0242},
     ("surface_sections", "a wire whole, named"): {"object": "Skin", "type": "Sections", "sections": 2, "step": 1},
-    ("surface_boundary", "four going round, one backwards"): {"object": "Boundary surface", "type": "GeomFillSurface", "fill": "stretched", "sides": 4},
-    ("surface_boundary", "coons refused as disjoint: a filling"): {"object": "Patch", "type": "Filling", "note": "Made as Surface Filling (smooth through the edges): FreeCAD's coons fill refused these curves."},
-    ("surface_boundary", "coons refused and the filling too"): ["refused", "failed", "GeomFillSurface failed: Curves are disjoint. — nothing was kept. The curves must meet at their ends within FreeCAD's tolerance; "
+    ("surface_geom_fill", "four going round, one backwards"): {"object": "Boundary surface", "type": "GeomFillSurface", "fill": "stretched", "sides": 4},
+    ("surface_geom_fill", "coons refused as disjoint: a filling"): {"object": "Patch", "type": "Filling", "note": "Made as Surface Filling (smooth through the edges): FreeCAD's coons fill refused these curves."},
+    ("surface_geom_fill", "coons refused and the filling too"): ["refused", "failed", "GeomFillSurface failed: Curves are disjoint. — nothing was kept. The curves must meet at their ends within FreeCAD's tolerance; "
                                                                 "fill stretched is the most forgiving, and surface_fill takes any closed boundary. — and a filling through the edges failed too; fill: stretched joins them."],
     ("surface_extend", "by u and v, named"): {"object": "Run on", "u": 0.5, "v": -0.1},
     ("surface_sew", "faces of a body, closed, a solid, named"): {"object": "Skin", "faces": 8, "closed": True, "solid": {"body": "Skin solid", "volume": 500.0}},
@@ -445,7 +445,7 @@ def cases(fc, tmp, old, new):
     yield T, "not a name", none, {"sections": [3]}
     yield T, "the feature fails", prep(two_rails, invalid_types=("Surface::Sections",), status="Not enough sections"), {"sections": ["Pair"]}
 
-    T = "surface_boundary"
+    T = "surface_geom_fill"
     four = ["Rails.Edge1", "Rails.Edge2", "Rails.Edge3", "Rails.Edge4"]
     yield T, "four going round, one backwards", prep(rails), {"edges": four}
     yield T, "two at a corner, coons, named", prep(rails), {"edges": ["Rails.Edge2", "Rails.Edge1"], "fill": "coons", "name": "Corner"}

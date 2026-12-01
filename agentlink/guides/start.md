@@ -31,17 +31,17 @@
 | A parametric part they can change later | `pd_body_new`, `sketch_new`, `sketch_add`, `pd_pad` … , `param_set` | `model`, `sketch`, `feature`, `param` |
 | A table of values, sizes in variants (S/M/L), a CSV in or out | `sheet_set`, `sheet_read`, `sheet_table`, `sheet_import` | `sheet` |
 | Lettering, a logo from SVG/DXF, copies of a part | `draft_text`, `draft_outline`, `draft_array` | `draft` |
-| A curved panel, a shape through points, a surface made solid | `surface_loft`, `surface_points`, `surface_fill`, `surface_thicken` | `draft` |
-| Will it break, shake or get too hot | `fea_setup` … `fea_solve`, `fea_modes`, `fea_heat` | `strength` |
+| A curved panel, a shape through points, a surface made solid | `surface_loft`, `surface_approx`, `surface_fill`, `surface_thicken` | `draft` |
+| Will it break, shake or get too hot | `fea_analysis` … `fea_solve`, `fea_modes`, `fea_heat` | `strength` |
 | What it weighs, its centre of mass, the gap between two parts | `measure_mass`, `clearance` | `measure` |
 | A TechDraw page built piece by piece: sections, details, tolerances, GD&T, title block | `td_page`, `td_view`, `td_section`, `td_dim`, `td_gdt`, `td_export` | `techdraw` |
 | A point cloud: read, cropped, a plane / sphere / cylinder / surface fitted through it | `points_import`, `points_crop`, `points_fit`, `points_export` | `points` |
 | How far a made part or a scan is from the design, in tolerance or not | `insp_run`, `insp_read`, `view_render { map: "inspection" }`, `insp_export` | `inspection` |
-| OpenSCAD: a .scad or .csg in, code run, CSG out, a hull | `scad_import`, `scad_code`, `scad_export`, `scad_op` | `start` |
-| A robot arm: reach along a path, KUKA KRL out | `robot_new`, `robot_path`, `robot_trajectory`, `robot_run`, `robot_export` | `start` |
+| OpenSCAD: a .scad or .csg in, code run, CSG out, a hull | `scad_import`, `scad_add_element`, `scad_export`, `scad_op` | `start` |
+| A robot arm: reach along a path, KUKA KRL out | `robot_create`, `robot_path`, `robot_trajectory`, `robot_simulate`, `robot_export` | `start` |
 | A building: walls, windows, doors, slabs, roof, stairs, rooms, levels, quantities, IFC | `bim_wall`, `bim_opening`, `bim_structure`, `bim_roof`, `bim_level`, `bim_schedule`, `bim_export` | `bim` |
-| Parts put together, a lid on its box | `asm_new`, `asm_joint`, `asm_check` | `assembly` |
-| Toolpaths and G-code for a mill | `cam_job`, `cam_op`, `cam_sim`, `cam_post` | `cam` |
+| Parts put together, a lid on its box | `asm_create_assembly`, `asm_joint`, `asm_check` | `assembly` |
+| Toolpaths and G-code for a mill | `cam_job`, `cam_op`, `cam_simulator`, `cam_post` | `cam` |
 
 ## Add-ons
 - Add-ons installed beside Agent Link (printing, scans, drawings, electronics …) bring their own tool groups and guides: `tool_groups` and `guide_read` with no topic list them.
