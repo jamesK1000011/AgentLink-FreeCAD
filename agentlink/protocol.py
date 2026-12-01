@@ -2332,8 +2332,13 @@ class Server:
             # is kept in state-now.json for a client's compaction hook.
             try:
                 if os.environ.get("AGENTLINK_STAMP", "1") != "0" and getattr(s, "doc", None) is not None and hasattr(s, "stamp"):
-                    out["stamp"] = s.stamp()
-                    if tool is not None and getattr(tool, "changes", False):
+                    out["stamp"] = st = s.stamp()
+                    # After a change: the step or undo count moved since the
+                    # last write (s1201a, live: batch is no changing tool by
+                    # itself, so its changes never wrote the file).
+                    key = (st.get("doc"), st.get("step"), st.get("undo"))
+                    if key != s.__dict__.get("_state_written"):
+                        s.__dict__["_state_written"] = key
                         write_state_now(s)
             except Exception:  # noqa: BLE001 - a stamp is never a fault
                 pass
