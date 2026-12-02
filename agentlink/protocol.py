@@ -2471,6 +2471,10 @@ class Server:
 STEP_RUNNERS = frozenset(("run", "batch", "fast", "pick"))
 STEP_OBJECT_KEYS = ("feature", "sketch", "body", "object", "part", "document", "label", "name")
 STEP_LIST_SHOWN = 5  # names in a line's list fact (objects, failing); then how many more
+# Calls that only read: no step line (owner, 2 Dec: steps are the changes to the document;
+# a long session's tool searches filled session_state with hundreds of lines).
+STEP_READS = frozenset(("session_state", "tool_find", "tool_groups", "guide_read", "get", "job_status", "usage_report",
+                        "report_read", "record_read", "crash_collect", "app_extensions"))
 STEPS_CHARS = 30_000  # characters of step lines in one answer (half of MAX_REPLY); the newest that fit are given
 
 
@@ -2525,7 +2529,7 @@ def note_step(server, params, result):
     is no tool is a refused line."""
     name = params.get("name")
     name = plain_name(server, name) if isinstance(name, str) else name
-    if not isinstance(name, str) or name in STEP_RUNNERS:
+    if not isinstance(name, str) or name in STEP_RUNNERS or name in STEP_READS:
         return
     # A call that a tool of its own makes (not a runner's) is no line: the
     # client's call is. A call of the person (the panel) is no line.
@@ -2547,7 +2551,19 @@ def note_step(server, params, result):
     err = body.get("error") if isinstance(body, dict) and (result or {}).get("isError") else None
     if (result or {}).get("isError") and not isinstance(err, dict):
         err = {"code": "failed"}
-    log.append(step_line(len(log) + 1, name, body, err))
+    line = step_line(len(log) + 1, name, body, err)
+    doc = _doc_name(server)
+    if doc:
+        line["doc"] = doc
+    log.append(line)
+
+
+def _doc_name(server):
+    """The name of the document the session is in now, or None."""
+    try:
+        return getattr(getattr(server.session, "doc", None), "Name", None)
+    except Exception:  # noqa: BLE001
+        return None
 
 
 def note_refused(server, name, code, where=""):
@@ -2557,7 +2573,8 @@ def note_refused(server, name, code, where=""):
         log = getattr(server, "_step_log", None)
         if log is None:
             log = server._step_log = []
-        log.append({"call": len(log) + 1, "tool": name, "refused": code, **({"where": where} if where else {})})
+        doc = _doc_name(server)
+        log.append({"call": len(log) + 1, "tool": name, "refused": code, **({"where": where} if where else {}), **({"doc": doc} if doc else {})})
     except Exception:  # noqa: BLE001 - a record only
         pass
 
@@ -2606,7 +2623,13 @@ def steps_part(server, limit=STEPS_CHARS):
     """{ steps: [records], stepsLeftOut?: n } for session_state: the newest
     records that fit limit characters, and how many older records are left
     out (the batch records in batches/ hold the calls of each batch)."""
-    log = list(getattr(server, "_step_log", None) or [])
+    full = list(getattr(server, "_step_log", None) or [])
+    # The document the session is in now: its own lines only (owner, 2 Dec); a line made
+    # before lines carried their document stays. The other documents' lines are counted.
+    doc = _doc_name(server)
+    log = [ln for ln in full if not isinstance(ln, dict) or not ln.get("doc") or ln.get("doc") == doc]
+    other = len(full) - len(log)
+    log = [{k: v for k, v in ln.items() if k != "doc"} if isinstance(ln, dict) else ln for ln in log]
     kept, used = [], 0
     for ln in reversed(log):
         size = len(compact(ln)) + 1
@@ -2618,6 +2641,8 @@ def steps_part(server, limit=STEPS_CHARS):
     out = {"steps": kept}
     if len(kept) < len(log):
         out["stepsLeftOut"] = len(log) - len(kept)
+    if other:
+        out["stepsOtherDocuments"] = other
     return out
 
 

@@ -28,6 +28,7 @@
       "step",
       "steps",
       "stepsLeftOut",
+      "stepsOtherDocuments",
       "outDir",
       "where",
       "next",
@@ -69,7 +70,7 @@
     "In steps, N counts the session's calls and S is the document's history step.",
     "A refused call's step line has refused and its code.",
     "run, batch, fast and pick are not step lines; each call that they run is.",
-    "The step list starts again at initialize and stays when a document is closed.",
+    "The step list starts again at initialize. steps gives the lines of the document the session is in now; stepsOtherDocuments counts the lines of other documents.",
     "object_set { Visibility: true } shows a hidden body; view_render { objects } draws it anyway.",
     "With agentDocumentOwner person, the document is the person's: do not change, save or close it unless they ask.",
     "The launcher is the copy fetched from GitHub, if it can load",
@@ -90,10 +91,13 @@
      "means": "the step count"
     },
     "steps": {
-     "means": "one record per call the hub ran or refused in this session, reads too, in order: { call, tool, object, volumeChange, historyStep } or { call, tool, refused }"
+     "means": "one record per call the hub ran or refused in the document the session is in now, in order; calls that only read (tool_find, guide_read, session_state, get and the like) have no record: { call, tool, object, volumeChange, historyStep } or { call, tool, refused }"
     },
     "stepsLeftOut": {
      "means": "how many older step lines do not fit"
+    },
+    "stepsOtherDocuments": {
+     "means": "how many step lines belong to other documents (not given)"
     },
     "next": {
      "means": "in the window, one line under 400 characters, most urgent first"
