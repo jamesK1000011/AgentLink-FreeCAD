@@ -1821,6 +1821,6 @@ def tools(session):
                "frame": frame, "state_of": state_of, "fresh": fresh, "join_points": join_points, "join_move_words": join_move_words, "dof_of": dof_of, "con_result": con_result, "add_result": add_result, "face_extent": face_extent, "body_has_solid": body_has_solid, "describe_geo": describe_geo, "describe_con": describe_con, "geo_kind": _geo_kind, "ext_count": ext_count,
                "con_words": con_words, "clashing": clashing, "build": build, "remap": _remap, "ref": _ref, "make_constraint": make_constraint, "con_index": con_index,
                "gid": gid, "face_frame": face_frame, "up_frame": up_frame, "world_in": world_in, "frame_points": frame_points, "face_edges": face_edges, "axes": axes, "on_words": on_words, "face_said": face_said, "geo_of_edge": geo_of_edge, "offset_out": offset_out, "edge_refs": edge_refs, "edges_form": pc.edges_form, "fillet": fillet, "fillet_made": fillet_made, "bounds": bounds,
-               "font_file": _font, "text_outlines": text_outlines, "item_error": item_error, "body_extent": body_extent, "by_default": by_default,
+               "font_file": _font, "text_outlines": text_outlines, "item_error": item_error, "body_extent": body_extent, "name_taken": picks.name_taken, "by_default": by_default,
                "attachment": attachment, "con_list": con_list, "world_pl": world_pl, "holder_pl": holder_pl, "placement_json": picks.placement_json, "placement_fact": geo.placement_fact}
     return runners.tools(GROUP, s, helpers)

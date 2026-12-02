@@ -352,6 +352,16 @@ def pattern_facts(b, f, tol=0.01):
         vols = sorted({round(v, 2) for v in each})
         copies = {"count": len(places), "occurrences": len(places) + 1, "volumeEach": vols, "material": "removed" if subtractive else "added"}
         out = {"copies": copies, "copiesChanging": changed, "pairsSharingVolume": pairs}
+        if subtractive:
+            # s1201a QA fix 3: copies that removed less than their own solid
+            # (a hole copy over the plate's edge) were said only as volumeEach.
+            own = float(tool.Volume)
+            part = [v for v in each if tol < v < own - max(tol, 1e-6 * own)]
+            if part and own > tol:
+                r = lambda v: f"{round(v, 2) + 0.0:g}"  # noqa: E731
+                lo, hi = min(part), max(part)
+                out["copiesPartial"] = (f"{len(part)} of {len(places)} copies removed less than their own {r(own)} mm³: "
+                                        f"{r(lo)}" + (f" to {r(hi)}" if hi - lo > tol else "") + " mm³ each.")
         if 0 < changed < len(places):
             # s1130a QA 5.6: "copiesChanging 2" of 4 was said only as a key.
             idle = [shapes[i + 1] for i, v in enumerate(each) if v <= tol]
@@ -868,7 +878,7 @@ def tools(session):
                # FreeCAD's own
                "V": V, "placement": FreeCAD.Placement, "rotation": FreeCAD.Rotation, "setprop": setattr, "xyz": pc.geo.vec, "vec3": pc.vec3, "num_json": picks.num_json,
                # faces, edges, planes and axes by where they are (pd_common)
-               "find_faces": lambda *x: pc.find_faces(*x), "find_edges": lambda *x: pc.find_edges(*x), "edges_form": pc.edges_form, "ref_shape": pc.ref_shape, "ref_names": pc.ref_names,
+               "find_faces": lambda *x: pc.find_faces(*x), "draft_faces": pc.draft_faces, "find_edges": lambda *x: pc.find_edges(*x), "edges_form": pc.edges_form, "ref_shape": pc.ref_shape, "ref_names": pc.ref_names,
                "edge_words": pc.edge_words, "plane_ref": lambda *x: pc.plane_ref(*x), "axis_ref": lambda *x: pc.axis_ref(*x), "support_prop": pc.support_prop,
                "broken": pc.newly_broken,
                # the family's

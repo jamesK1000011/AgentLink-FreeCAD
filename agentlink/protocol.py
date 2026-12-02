@@ -274,6 +274,16 @@ def _as_json(v):
     return v
 
 
+def _takes_array(p):
+    """Whether an input's schema takes a list (type array, or array in anyOf/oneOf)."""
+    if not isinstance(p, dict):
+        return False
+    t = p.get("type")
+    if t == "array" or (isinstance(t, list) and "array" in t):
+        return True
+    return any(_takes_array(x) for x in (p.get("anyOf") or []) + (p.get("oneOf") or []))
+
+
 def batch_calls(args):
     """The (tool, inputs) of a batch's calls, read as batch reads them
     (calls, or a call as a string of JSON); None when they
@@ -1030,6 +1040,21 @@ def check_input(schema, args, tool=None):
         if alt is not None:
             args[alt] = args.pop(k)
             read_as.append({"given": k, "as": alt})  # said each time (27 Nov: an input name read as another)
+    # s1201a QA fix 5: a list written as text ('["Pad 2"]', "[40, 40]") where
+    # the input takes a list is read as that list, on every tool, and said.
+    for k in [k for k in args if k in props and isinstance(args[k], str)]:
+        if not _takes_array(props.get(k)):
+            continue
+        t = args[k].strip()
+        if not (t.startswith("[") and t.endswith("]")):
+            continue
+        try:
+            v = json.loads(t)
+        except ValueError:
+            continue
+        if isinstance(v, list):
+            args[k] = v
+            read_as.append({"given": k, "as": "list written as text"})
     # what is the hub-level selection key (agentlink/selectwhat.py), not a tool's input.
     unknown = [k for k in args if k not in props and k not in ("what", "whatDefault", "expect", "expectPath", "expectOp", "expectValue")]
     if unknown and schema.get("additionalProperties") is False and tool in FORGIVING_READS:

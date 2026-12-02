@@ -449,11 +449,70 @@ def used_change(sk, mark, only_changed=False):
         return None
 
 
+def draft_faces(feat, pull, most=12):
+    """s1201a QA fix 10: after a Draft, each flat face of its shape that is
+    not square to the pull direction, with its angle to the pull (deg, 0.01),
+    as [{ face, normal, angleToPull }], largest first; and how many of those
+    stand at 90 deg (not drafted). pull: "x", "y" or "z" (else nothing:
+    another pull is not read here). {} when not read."""
+    from .. import orient
+
+    try:
+        k = "xyz".index(str(pull).lower().lstrip("+-")[:1])
+    except ValueError:
+        return {}
+    try:
+        sh = feat.Shape
+        rows = []
+        for i, f in enumerate(sh.Faces):
+            if type(f.Surface).__name__ != "Plane":
+                continue
+            u0, u1, v0, v1 = f.ParameterRange
+            n = f.normalAt((u0 + u1) / 2, (v0 + v1) / 2)
+            c = abs([n.x, n.y, n.z][k])
+            if c > 1 - 1e-9:
+                continue  # square to the pull: a top or a bottom
+            ang = math.degrees(math.acos(min(1.0, c)))
+            rows.append({"face": f"{feat.Label}.Face{i + 1}", "normal": orient.axis_word((n.x, n.y, n.z)), "angleToPull": round(ang, 2), "_a": f.Area})
+        rows.sort(key=lambda r: -r["_a"])
+        for r in rows:
+            r.pop("_a")
+        return {"sideFaces": rows[:most], "sideFacesAt90": sum(1 for r in rows if abs(r["angleToPull"] - 90) < 0.01)}
+    except Exception:  # noqa: BLE001 - a reading only
+        return {}
+
+
+def outside_body_words(body, most=4):
+    """s1201a QA fix 4: the solids of the body's document that are in no
+    PartDesign Body (a Part box made just before), as a sentence; "" when there
+    are none or they are not read."""
+    try:
+        doc = body.Document
+        rows = []
+        for o in doc.Objects:
+            if o is body or o.TypeId in ("PartDesign::Body", "App::Part", "App::DocumentObjectGroup") or not hasattr(o, "Shape"):
+                continue
+            p = o.getParentGeoFeatureGroup() if hasattr(o, "getParentGeoFeatureGroup") else None
+            if p is not None and p.TypeId == "PartDesign::Body":
+                continue
+            sh = o.Shape
+            if sh.isNull() or not sh.Solids or o.InList:
+                continue
+            bb = sh.BoundBox
+            rows.append(f"{o.Label} ({o.TypeId}, {bb.XLength:g} x {bb.YLength:g} x {bb.ZLength:g} mm)")
+        if not rows:
+            return ""
+        more = f" and {len(rows) - most} more" if len(rows) > most else ""
+        return f" Solids in this document outside a PartDesign Body: {', '.join(rows[:most])}{more}."
+    except Exception:  # noqa: BLE001 - a reading only
+        return ""
+
+
 def tip_shape(body, need=True):
     tip = body.Tip
     if tip is None or tip.Shape.isNull() or not tip.Shape.Solids:
         if need:
-            raise ToolError("invalid_state", f"{body.Label} has no solid yet: " + (f"its Tip is {tip.Label} ({tip.TypeId}), which has no solid." if tip is not None else "it has no Tip (no feature)."))
+            raise ToolError("invalid_state", f"{body.Label} has no solid yet: " + (f"its Tip is {tip.Label} ({tip.TypeId}), which has no solid." if tip is not None else "it has no Tip (no feature).") + outside_body_words(body))
         return None, None
     return tip, tip.Shape
 
@@ -3065,11 +3124,20 @@ def sketch_lies(feat, body):
         except Exception:  # noqa: BLE001 - a reading only
             pass
         words = no_meet_words(feat, pl, n, along, tool_along, out.get("spanOverlap"))
-        if words:
-            out["noChange"] = words
         off = outside_words(sk, bb, n)
         if off:
             out["outline"] = {"sketch": sk.Label, **off}
+            # s1201a QA fix 2: the outline beside the body in the sketch's plane
+            # was given only as numbers (a hole outline at x 42.5..47.5 on a
+            # body at x -30..30, after the spans along the normal met).
+            side = "; ".join(f"its outline is at {ax} {rl.n2(r['outline'][0]):g} to {rl.n2(r['outline'][1]):g}, "
+                             f"the body at {ax} {rl.n2(r['body'][0]):g} to {rl.n2(r['body'][1]):g}" for ax, r in off.items())
+            if words:
+                words = words[:-len(" They do not meet.")] + f" Also, {side}. They do not meet." if words.endswith(" They do not meet.") else words + f" Also, {side}."
+            else:
+                words = f"{feat.Label} changed nothing: {side}. They do not meet."
+        if words:
+            out["noChange"] = words
         return out
     except Exception:  # noqa: BLE001 - a reading only
         return {}

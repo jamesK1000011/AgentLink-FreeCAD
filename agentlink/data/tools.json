@@ -9479,14 +9479,10 @@
      "It is heavy with many faces (meshes made into solids)",
      "It always starts, and the window is frozen during the run",
      "If it runs past about 60 s, the answer is a job id, and job_status gives the result",
-     "A boolean gives a plain shape with no history",
-     "Its faces get new names",
      "object_delete of the result shows the inputs again",
      "hidden: the inputs hidden so that the result is seen alone",
      "view_render does not draw the hidden inputs",
      "object_set { Visibility: true } shows one hidden input",
-     "fuzzy: OCC made an invalid result first",
-     "The tool then tried again with that fuzzy value (mm), and that result is valid",
      "You must name body when more than one body shows"
     ],
     "returns": {
@@ -9525,6 +9521,9 @@
      },
      "fuzzy": {
       "means": "the fuzzy value in mm of the second try, when OCC made an invalid result first"
+     },
+     "partialCut": {
+      "means": "a cut that removed less than its tools' volume, or a common that kept less. It gives both volumes and both boxes"
      }
     },
     "refusalNotes": [
@@ -9580,7 +9579,7 @@
     {"when": "=not changed(bs, res)", "then": [{"let": {"dist": "=min(bs.distToShape(x)[0] for x in shapes)"}}, {"let": {"why": "='they do not touch' if dist > 1e-6 else ('the tools lie inside it' if op == 'fuse' else 'they only touch it')"}}, {"refuse": {"fmt": "{op} changed nothing in {base.Label}: {why} (least distance {dist:.3f} mm)."}, "code": "failed"}]},
     {"let": {"members": "=input_members([base] + tl)"}}, {"let": {"o, hid": "=baked(base, res, a.name, consumed=tl, keep=bool(a.keep))"}}
    ],
-   "answer": {"via": "report", "with": ["=o", "=tool", "$fields"], "fields": {"op": "=op", "volumeChange": "=round(o.Shape.Volume - bs.Volume, 2)", "kept": {"when": "=a.keep", "value": "=[t.Label for t in tl]"}, "removed": {"when": "=not a.keep and removed_of(members)", "value": "=removed_of(members)"}, "inputsLeft": {"when": "=inputs_left(members, o)", "value": "=inputs_left(members, o)"}, "hidden": {"when": "=hid", "value": "=hid"}, "fuzzy": {"when": "=fuzzy", "value": "=fuzzy"}, "solids": {"when": "=len(o.Shape.Solids) > 1", "value": "=len(o.Shape.Solids)"}}}
+   "answer": {"via": "report", "with": ["=o", "=tool", "$fields"], "fields": {"op": "=op", "volumeChange": "=round(o.Shape.Volume - bs.Volume, 2)", "kept": {"when": "=a.keep", "value": "=[t.Label for t in tl]"}, "removed": {"when": "=not a.keep and removed_of(members)", "value": "=removed_of(members)"}, "inputsLeft": {"when": "=inputs_left(members, o)", "value": "=inputs_left(members, o)"}, "hidden": {"when": "=hid", "value": "=hid"}, "fuzzy": {"when": "=fuzzy", "value": "=fuzzy"}, "solids": {"when": "=len(o.Shape.Solids) > 1", "value": "=len(o.Shape.Solids)"}}, "then": [{"do": "=out.update(cut_words(op, base, tl, bs, shapes, res))"}]}
   },
   "part_transform": {
    "group": "model",
@@ -15225,6 +15224,9 @@
      "rebuiltBefore": {
       "means": "when the volume this call started from is not the last answer's: { volumeWas, volumeBefore } (the body was rebuilt in between)",
       "unit": "mm³"
+     },
+     "sideFaces": {
+      "means": "after the draft: each flat face not square to the pull, with its normal and angle to it (deg). sideFacesAt90 counts those at 90"
      }
     },
     "refusalNotes": [
@@ -15315,25 +15317,7 @@
      "when": "=a.reversed"
     }
    ],
-   "answer": {
-    "via": "settle",
-    "with": [
-     "=b",
-     "=f",
-     "pd_draft",
-     "=before"
-    ],
-    "then": [
-     {
-      "put": {
-       "on": "=subs"
-      }
-     },
-     {
-      "do": "=not_given(out, a, {'angle': 1.5, 'neutral': 'XY', 'pull': 'z', 'reversed': False})"
-     }
-    ]
-   }
+   "answer": {"via": "settle", "with": ["=b", "=f", "pd_draft", "=before"], "then": [{"put": {"on": "=subs"}}, {"do": "=not_given(out, a, {'angle': 1.5, 'neutral': 'XY', 'pull': 'z', 'reversed': False})"}, {"do": "=out.update(draft_faces(f, a.get('pull', 'z')))"}]}
   },
   "pd_thickness": {
    "group": "feature",
@@ -15870,9 +15854,7 @@
      }
     ],
     "effects": [
-     "This tool sets one direction",
      "FreeCAD 1.1's LinearPattern also has Direction2 and Occurrences2",
-     "This tool does not set Direction2 and Occurrences2",
      "In normalSpan, 0 is the sketch plane, and + is the way the normal points",
      "With direction2 (FreeCAD 1.1), the copies make a grid: every place along direction times every place along direction2",
      "Built-in check: copiesChanging equals copies.count (each copy changes the body). If it fails, it is in expected, and it stops a batch"
@@ -15974,6 +15956,9 @@
      },
      "copiesIdle": {
       "means": "when some copies changed nothing: how many of how many, where they are, and the body before"
+     },
+     "copiesPartial": {
+      "means": "when some copies removed less than their own solid: how many, their own volume and what they removed"
      },
      "repeated": {
       "means": "{ transformMode } for Transform body, or { features: [names] } for the features repeated"
@@ -16395,6 +16380,9 @@
      },
      "copiesIdle": {
       "means": "when some copies changed nothing: how many of how many, where they are, and the body before"
+     },
+     "copiesPartial": {
+      "means": "when some copies removed less than their own solid: how many, their own volume and what they removed"
      },
      "repeated": {
       "means": "{ transformMode } for Transform body, or { features: [names] } for the features repeated"
@@ -17926,6 +17914,9 @@
      },
      "allowCompound": {
       "means": "FreeCAD's property (true: the body takes several solids)"
+     },
+     "nameTaken": {
+      "means": "when the name given was taken: the object with that name (type, shown, box) and the new body's label"
      }
     },
     "hints": [
@@ -17951,32 +17942,7 @@
     {"add": "PartDesign::Body", "name": "Body", "as": "b"},
     {"set": {"b.Label": "=label"}}
    ],
-   "answer": {
-    "via": "finish",
-    "with": [
-     "=tool",
-     "$fields"
-    ],
-    "late": true,
-    "fields": {
-     "body": "=b.Label",
-     "planes": [
-      "XY",
-      "XZ",
-      "YZ"
-     ],
-     "axes": [
-      "x",
-      "y",
-      "z"
-     ],
-     "placement": "=placement_json(b.Placement)",
-     "allowCompound": {
-      "when": "=get(b, 'AllowCompound') is not None",
-      "value": "=get(b, 'AllowCompound')"
-     }
-    }
-   }
+   "answer": {"via": "finish", "with": ["=tool", "$fields"], "late": true, "fields": {"body": "=b.Label", "planes": ["XY", "XZ", "YZ"], "axes": ["x", "y", "z"], "placement": "=placement_json(b.Placement)", "allowCompound": {"when": "=get(b, 'AllowCompound') is not None", "value": "=get(b, 'AllowCompound')"}, "nameTaken": {"when": "=a.name and b.Label != a.name", "value": "=name_taken(a.name, b).get('nameTaken')"}}}
   },
   "sketch_new": {
    "group": "sketch",
@@ -42273,47 +42239,47 @@
       "default": 0
      },
      "ymin": {
-      "means": "wedge: FreeCAD's Xmin … Z2max. The front face xmin…xmax by zmin…zmax is at ymin; the rear face x2min…x2max by z2min…z2max is at ymax",
+      "means": "wedge: FreeCAD's Ymin (see xmin)",
       "unit": "mm",
       "default": 0
      },
      "zmin": {
-      "means": "wedge: FreeCAD's Xmin … Z2max. The front face xmin…xmax by zmin…zmax is at ymin; the rear face x2min…x2max by z2min…z2max is at ymax",
+      "means": "wedge: FreeCAD's Zmin (see xmin)",
       "unit": "mm",
       "default": 0
      },
      "x2min": {
-      "means": "wedge: FreeCAD's Xmin … Z2max. The front face xmin…xmax by zmin…zmax is at ymin; the rear face x2min…x2max by z2min…z2max is at ymax",
+      "means": "wedge: FreeCAD's X2min (see xmin)",
       "unit": "mm",
       "default": 2
      },
      "z2min": {
-      "means": "wedge: FreeCAD's Xmin … Z2max. The front face xmin…xmax by zmin…zmax is at ymin; the rear face x2min…x2max by z2min…z2max is at ymax",
+      "means": "wedge: FreeCAD's Z2min (see xmin)",
       "unit": "mm",
       "default": 2
      },
      "xmax": {
-      "means": "wedge: FreeCAD's Xmin … Z2max. The front face xmin…xmax by zmin…zmax is at ymin; the rear face x2min…x2max by z2min…z2max is at ymax",
+      "means": "wedge: FreeCAD's Xmax (see xmin)",
       "unit": "mm",
       "default": 10
      },
      "ymax": {
-      "means": "wedge: FreeCAD's Xmin … Z2max. The front face xmin…xmax by zmin…zmax is at ymin; the rear face x2min…x2max by z2min…z2max is at ymax",
+      "means": "wedge: FreeCAD's Ymax (see xmin)",
       "unit": "mm",
       "default": 10
      },
      "zmax": {
-      "means": "wedge: FreeCAD's Xmin … Z2max. The front face xmin…xmax by zmin…zmax is at ymin; the rear face x2min…x2max by z2min…z2max is at ymax",
+      "means": "wedge: FreeCAD's Zmax (see xmin)",
       "unit": "mm",
       "default": 10
      },
      "x2max": {
-      "means": "wedge: FreeCAD's Xmin … Z2max. The front face xmin…xmax by zmin…zmax is at ymin; the rear face x2min…x2max by z2min…z2max is at ymax",
+      "means": "wedge: FreeCAD's X2max (see xmin)",
       "unit": "mm",
       "default": 8
      },
      "z2max": {
-      "means": "wedge: FreeCAD's Xmin … Z2max. The front face xmin…xmax by zmin…zmax is at ymin; the rear face x2min…x2max by z2min…z2max is at ymax",
+      "means": "wedge: FreeCAD's Z2max (see xmin)",
       "unit": "mm",
       "default": 8
      },
@@ -45837,7 +45803,7 @@
     {"refuse": "documents: a list of open documents by name, label or .FCStd path (the current one when left out).", "when": "=not is_list(refs) or not all([is_str(r) and r for r in refs])"},
     {"let": {"listed": "=listed_docs()", "picked": "=[]"}},
     {"let": {"docs": "=list(listed.values())"}},
-    {"each": "r", "in": "=refs", "steps": [{"let": {"d, hits": "=doc_hits(r, listed)"}}, {"refuse": {"fmt": "{r!r}: {len(hits)} open documents have that name or label, or had that label before its save — give the name in brackets: {doc_names(hits)}."}, "when": "=len(hits) > 1"}, {"let": {"d": "=d if d is not None else hits[0] if hits else own_doc(r)"}}, {"refuse": {"fmt": "{r!r}: no open document by that name, label or path — open, as label (name): {doc_names(docs)}. doc_switch with no arguments lists them with their files."}, "code": "not_found", "when": "=d is None"}, {"push": {"picked": "=d"}, "when": "=not any([d.Name == x.Name for x in picked])"}]},
+    {"each": "r", "in": "=refs", "steps": [{"let": {"d, hits": "=doc_hits(r, listed)"}}, {"refuse": {"fmt": "{r!r}: {len(hits)} open documents have that name or label, or had that label before its save — their internal names: {', '.join([h.Name for h in hits])} — give one, or the \"Label (Name)\" form: {doc_names(hits)}."}, "when": "=len(hits) > 1"}, {"let": {"d": "=d if d is not None else hits[0] if hits else own_doc(r)"}}, {"refuse": {"fmt": "{r!r}: no open document by that name, label or path — open, as label (name): {doc_names(docs)}. doc_switch with no arguments lists them with their files."}, "code": "not_found", "when": "=d is None"}, {"push": {"picked": "=d"}, "when": "=not any([d.Name == x.Name for x in picked])"}]},
     {"let": {"lost": "=[d.Label + ' (' + d.Name + ')' for d in picked if unsaved(d)]", "lostRec": "=[{'name': d.Name, 'label': d.Label} for d in picked if unsaved(d)]"}},
     {"when": "=lost and not a.get('discard')", "then": [{"let": {"marks": "=touched_marks(picked, lost)"}}, {"let": {"which": "=' (objects marked changed — ' + marks + ')' if marks else ''"}}, {"let": {"never": "=[d.Label + ' (' + d.Name + ')' for d in picked if unsaved(d) and not d.FileName]", "since": "=[d.Label + ' (' + d.Name + ')' for d in picked if unsaved(d) and d.FileName]", "kept": "=[x.Label + ' (' + x.Name + ') at ' + x.FileName for x in docs if x.FileName and not unsaved(x)]"}}, {"let": {"said": "='; '.join(([('Never saved: ' + ', '.join(never))] if never else []) + ([('Changed since saved: ' + ', '.join(since) + which)] if since else []))"}}, {"let": {"tail": "=(' Open and saved with no change since: ' + '; '.join(kept) + '.') if kept else ''"}}, {"refuse": {"fmt": "{said} — nothing was closed. doc_close {{ documents, discard: true }} closes without saving, and the changes are lost.{tail}"}, "code": "invalid_state"}]},
     {"let": {"closed": "=[]", "was": "=current_name()"}},

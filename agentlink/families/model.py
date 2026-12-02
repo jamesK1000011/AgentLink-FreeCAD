@@ -17,6 +17,33 @@ from ..protocol import ToolError
 from . import measure as ms
 from . import picks
 
+
+def _bw(bb):
+    r = lambda v: f"{round(v, 2) + 0.0:g}"  # noqa: E731
+    return f"x {r(bb.XMin)}..{r(bb.XMax)}, y {r(bb.YMin)}..{r(bb.YMax)}, z {r(bb.ZMin)}..{r(bb.ZMax)}"
+
+
+def cut_words(op, base, tools, bs, shapes, res, tol=0.01):
+    """s1201a QA fix 3: part_boolean's partialCut, as pd_primitive's: a cut that
+    removed less than its tools' own volume (a tool half outside the base), or a
+    common that kept less than the tools' volume; measured volumes and boxes
+    only. {} when the tools went in whole, or when not read."""
+    try:
+        if op not in ("cut", "common") or not shapes:
+            return {}
+        tool = shapes[0] if len(shapes) == 1 else shapes[0].fuse(shapes[1:])
+        tv = float(tool.Volume)
+        got = float(bs.Volume - res.Volume) if op == "cut" else float(res.Volume)
+        if tv <= tol or got >= tv - max(tol, 1e-6 * tv):
+            return {}
+        r = lambda v: f"{round(v, 2) + 0.0:g}"  # noqa: E731
+        names = ", ".join(t.Label for t in tools)
+        verb = "removed" if op == "cut" else "kept"
+        return {"partialCut": f"{op} {verb} {r(max(got, 0.0))} of the tools' own {r(tv)} mm³: {names} at {_bw(tool.BoundBox)}; "
+                              f"{base.Label} at {_bw(bs.BoundBox)}."}
+    except Exception:  # noqa: BLE001 - a reading only
+        return {}
+
 GROUP = "model"
 
 
@@ -984,5 +1011,5 @@ def tools(session):
                "spec_points": lambda spec, what="profile": spec_points(s, spec, what), "as_face": as_face, "profile_normal": profile_normal,
                "outline_file": lambda f, key: pointfiles.outlines(paths.in_file(s, "part_loft", f, "profiles_file"), key, "profiles_file"),
                "points_along": _pts, "align_profiles": align_profiles, "loft_clock": Clock, "loft_route": loft_route, "strays": strays,
-               "spans_said": spans_said, "spans_rec": spans_rec, "name_taken": picks.name_taken, "made_faces": _made_all}
+               "spans_said": spans_said, "spans_rec": spans_rec, "name_taken": picks.name_taken, "made_faces": _made_all, "cut_words": cut_words}
     return runners.tools(GROUP, s, helpers)

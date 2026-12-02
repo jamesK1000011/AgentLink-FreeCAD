@@ -45,7 +45,7 @@ def tools(session):
                      "A step is the tool's name in tool, and its inputs beside it. "
                      "Example: run { \"calls\": [ { \"tool\": \"pd_pad\", \"sketch\": \"Sketch\", \"length\": 6 } ] }. "
                      "The answer is the answer of a direct call of that tool, with the same checks, approvals and undo step. "
-                     "run runs the first step only. A step after it is not run and not checked. The answer has a notice that says so. "
+                     "calls holds one step (maxItems 1). If more steps come, only the first runs, and the answer has a notice that says so. "
                      "each: { x: [15, 45] } on the step runs it once for each value, as a batch does. The answer is then the batch's. \"$x\" in the inputs is the value. "
                      "run does not run approve_file, approve_code, batch or fast: call them by their own names. "
                      "The answer ends with now: the names in each body as they are, by label. Example: \"now\": { \"Body\": [\"Sketch→Pad\"] }. "

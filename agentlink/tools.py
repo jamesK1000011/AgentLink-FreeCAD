@@ -693,7 +693,13 @@ class Session:
         have = {o.Name for o in bs}
         empty = [f"{o.Label} (PartDesign Body, no solid yet)" for o in self.doc.Objects
                  if o.TypeId == "PartDesign::Body" and o.Name not in have and not (getattr(o, "Tip", None) is not None and o.Tip.Name in have)]
-        raise ToolError("not_found", f"body {ref!r}: not here — the bodies: {', '.join([o.Label for o in bs] + empty)}.{meshes}")
+        shape_part = ""
+        if isinstance(ref, str) and ".Shape" in ref:
+            # s1201a QA fix 11: "ShortBlock.Shape.Face5" read as a body name.
+            head = ref.split(".Shape")[0]
+            shape_part = (f" Shape is not an object or a face: faces are named Object.FaceN"
+                          + (f" ({head}.Face1, {head}.Face2 …)" if head else "") + ".")
+        raise ToolError("not_found", f"body {ref!r}: not here — the bodies: {', '.join([o.Label for o in bs] + empty)}.{meshes}{shape_part}")
 
     def unique(self, label, own=None):
         """label, or "label 2" … when another object has it as its label or

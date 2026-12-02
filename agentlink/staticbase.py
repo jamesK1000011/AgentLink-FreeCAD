@@ -119,7 +119,7 @@ _STEP_ITEM = {"type": "object",
 # stay). The server still takes rollback and check.
 LISTED_SCHEMAS = {
     "run": {"type": "object",
-            "properties": {"calls": {"type": "array", "minItems": 1, "description": "One call: [step]. Only the first step runs.", "items": copy.deepcopy(_STEP_ITEM)}},
+            "properties": {"calls": {"type": "array", "minItems": 1, "maxItems": 1, "description": "One step: [step]. For more steps, use batch.", "items": copy.deepcopy(_STEP_ITEM)}},
             "required": ["calls"]},
     "batch": {"type": "object",
               "properties": {"calls": {"type": "array", "minItems": 1, "description": "The calls, run one at a time, in order.", "items": _STEP_ITEM},},

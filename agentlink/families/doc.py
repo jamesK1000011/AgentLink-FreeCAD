@@ -5,6 +5,7 @@
 # the FreeCAD window.
 
 import difflib
+import re
 import math
 import os
 
@@ -787,6 +788,12 @@ def tools(session):
         name or label in any case, then by file). A Name is unique; labels
         are not."""
         docs = list(listed.values())
+        # s1201a QA fix 8: the "Label (Name)" form that doc_names prints.
+        m = re.match(r"^(.*) \(([^()]+)\)$", r.strip()) if isinstance(r, str) else None
+        if m:
+            hit = next((x for x in docs if x.Name == m.group(2) and x.Label == m.group(1)), None)
+            if hit is not None:
+                return hit, []
         rp = os.path.abspath(where(r)) if r.lower().endswith(".fcstd") else None
         d = listed.get(r) or next((x for x in docs if x.Name == r), None)
         # s1129c QA fix 6: r is the label a document had before doc_save gave it

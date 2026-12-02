@@ -607,7 +607,12 @@ def bake(session, base, shape, name=None, consumed=(), keep=False):
         if name is None and base is not None:
             gone = [base] + [o for o in gone if o is not base]
             base.Label = base.Label + " (input)"  # frees the label
-        out = doc.addObject("Part::Feature", "Body")
+        # Its internal name after its label (s1201a QA fix 15: a Part result
+        # named "Body" read as a PartDesign Body); FreeCAD makes it unique.
+        iname = re.sub(r"[^A-Za-z0-9_]", "_", str(label)) or "Shape"
+        if iname[0].isdigit():
+            iname = "_" + iname
+        out = doc.addObject("Part::Feature", iname)
         out.Shape = shape
         out.Label = label if name is None else session.unique(label)
     hid = []

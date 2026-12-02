@@ -576,6 +576,7 @@ tests/test_protocol.py
 tests/test_qa1128c_fixes.py
 tests/test_qa_fixes_1126cd.py
 tests/test_qa_s1130a_open_1201.py
+tests/test_qa_s1201a_1201.py
 tests/test_qa_sketch_1124.py
 tests/test_qa_sketch_1126.py
 tests/test_qa_workflow_1126.py
