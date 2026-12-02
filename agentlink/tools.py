@@ -3686,6 +3686,17 @@ def build_server(session, name="freecad-agentlink", version="1.0.0", lean=None):
         return run
 
     def tool_find(a):
+        # Words (or queries) with listing, groups or returns: the words are
+        # searched, and the other field is named as not used (eval, 2 Dec:
+        # 70 of 423 first searches lost their words to one of these fields).
+        searched = a.get("words") not in (None, "", []) or a.get("queries") not in (None, "", [])
+        unused = [k for k in ("listing", "groups", "returns") if searched and a.get(k)]
+        if unused:
+            a = {k: v for k, v in a.items() if k not in unused}
+            got = tool_find(a)
+            note = [{"given": k, "as": "not used: with words, tool_find searches the words; " + k + " is a call of its own"} for k in unused]
+            got["readAs"] = (got.get("readAs") or []) + note
+            return got
         if a.get("listing"):
             # What the client is shown now: count, tokens, names; to: the whole listing as tools/list sends it.
             from . import staticbase

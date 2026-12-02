@@ -718,15 +718,45 @@ def sort_find(server, a):
                 if n != q.strip():
                     read_as.append({"given": q.strip(), "as": n})
             else:
-                searches.append(q.strip())
-                if src == "card":
-                    read_as.append({"given": q.strip(), "as": "search", "input": "card"})
+                q2 = name_words(server, q.strip())
+                searches.append(q2)
+                if src == "card" or q2 != q.strip():
+                    rec = {"given": q.strip(), "as": "search"}
+                    if src == "card":
+                        rec["input"] = "card"
+                    if q2 != q.strip():
+                        rec["searched"] = q2
+                    read_as.append(rec)
     if len(searches) > FIND_MAX_SEARCHES:
         raise ToolError("invalid_input", f"{len(searches)} searches, and the most is {FIND_MAX_SEARCHES} in one call (tool names do not count). "
                                          f"Split them into two calls. {FIND_FORMS}")
     if len(names) > FIND_MAX_CARDS:
         raise ToolError("invalid_input", f"{len(names)} tool names, and the most is {FIND_MAX_CARDS} cards in one call. Split them into two calls. {FIND_FORMS}")
     return names, searches, read_as
+
+
+def name_prefixes(server, least=5):
+    """The first word of a tool name that at least `least` tool names start
+    with (pd, td, asm, sketch …): a fact of the tool names."""
+    from collections import Counter
+
+    c = Counter(t.split("_", 1)[0] for t in (getattr(server, "tools", None) or {}) if "_" in t)
+    return {w for w, n in c.items() if n >= least}
+
+
+def name_words(server, q):
+    """A search written as a tool name that is not here (pd_wall,
+    bim_level_new): its words, without a first word that many tool names
+    share. Such a word matched every tool of that family and pushed the
+    tool that the other words name down the list (eval, 2 Dec: pd_wall gave
+    pd_thickness, not bim_wall). Anything else comes back as it was."""
+    w = q.strip()
+    if not w or any(c.isspace() for c in w) or "_" not in w.replace("-", "_"):
+        return q
+    parts = [p for p in w.lower().replace("-", "_").split("_") if p]
+    if len(parts) >= 2 and parts[0] in name_prefixes(server):
+        parts = parts[1:]
+    return " ".join(parts)
 
 
 def does_hits(server, n, k=3):
