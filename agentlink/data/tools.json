@@ -9482,7 +9482,7 @@
      "object_delete of the result shows the inputs again",
      "hidden: the inputs hidden so that the result is seen alone",
      "view_render does not draw the hidden inputs",
-     "object_set { Visibility: true } shows one hidden input",
+     "object_set { object, values: { Visibility: true } } shows one hidden input",
      "You must name body when more than one body shows"
     ],
     "returns": {
@@ -13298,7 +13298,7 @@
      "On a failure, it refuses with FreeCAD's error; nothing is kept"
     ],
     "hints": [
-     "For two angles: feature_edit { Type: \"TwoAngles\", Angle2 }"
+     "For two angles: feature_edit { feature, values: { Type: \"TwoAngles\", Angle2 } }"
     ]
    },
    "inputSchema": {
@@ -43192,7 +43192,7 @@
     },
     "hints": [
      "Use it to sketch on or to project from",
-     "sketch_external { sketch, from: the binder } or sketch_new on one of its faces uses it"
+     "sketch_external { sketch, edges: the binder's edges } or sketch_new on one of its faces uses it"
     ]
    },
    "inputSchema": {

@@ -71,7 +71,7 @@
     "A refused call's step line has refused and its code.",
     "run, batch, fast and pick are not step lines; each call that they run is.",
     "The step list starts again at initialize. steps gives the lines of the document the session is in now; stepsOtherDocuments counts the lines of other documents.",
-    "object_set { Visibility: true } shows a hidden body; view_render { objects } draws it anyway.",
+    "object_set { object, values: { Visibility: true } } shows a hidden body; view_render { objects } draws it anyway.",
     "With agentDocumentOwner person, the document is the person's: do not change, save or close it unless they ask.",
     "The launcher is the copy fetched from GitHub, if it can load",
     "The log's last lines of the launcher are added",
@@ -341,7 +341,7 @@
     "The answer is the answer of a direct call of that tool.",
     "A step after the first is not run and not checked; a notice says so.",
     "each: [15, 45] on the step runs it once for each value; \"$each\" is the value",
-    "\"$x\" in the inputs is the value; \"$x.area\" is the part of the value at that path",
+    "\"$each\" in the inputs is the value; \"$each.area\" is the part of the value at that path",
     "The answer is then the batch's: one step, its result one table of the passes.",
     "The call has the same checks, approvals and undo step as a direct call."
    ],

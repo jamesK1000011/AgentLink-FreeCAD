@@ -151,7 +151,7 @@ def listing(server, tools):
     return out
 
 
-GUIDE_HINT = ' guide_read { topic: "batch" } has the rules (chaining with $from, writeTo, lines, start/next).'
+GUIDE_HINT = ' guide_read { topic: "batch" } has the rules (chaining with \"$2.path\", writeTo, lines, start/next).'
 
 
 NOTHING_RAN = "Nothing was run."

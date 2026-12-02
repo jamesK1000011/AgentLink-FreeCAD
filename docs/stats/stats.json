@@ -958,8 +958,8 @@
     "style": "full",
     "default": false,
     "tools": 6,
-    "chars": 21383,
-    "tokens": 6109,
+    "chars": 21403,
+    "tokens": 6115,
     "estimatedCards": 6
    },
    {
@@ -976,16 +976,16 @@
     "style": "full",
     "default": false,
     "tools": 25,
-    "chars": 43804,
-    "tokens": 12515,
+    "chars": 43824,
+    "tokens": 12521,
     "estimatedCards": 19
    }
   ],
   "allHubListed": {
    "tools": 430,
-   "chars": 540480,
+   "chars": 540550,
    "estimatedCards": 29,
-   "tokens": 154423
+   "tokens": 154443
   },
   "base": [
    "session_state",
