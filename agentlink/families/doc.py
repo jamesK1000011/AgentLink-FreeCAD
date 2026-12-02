@@ -877,6 +877,9 @@ def tools(session):
         if made is None:
             made = s.agent_docs = set()
         made.add(d.Name)
+        from .. import ownership
+
+        ownership.note_made(s, d)
         return d
 
     def recent_files():
@@ -912,7 +915,9 @@ def tools(session):
         other open document has it (24 Nov QA: an agent made its part again in
         a new document and doc_save told it to ask the person for its own
         file)."""
-        if d.Name not in (getattr(s, "agent_docs", None) or ()):
+        from .. import ownership
+
+        if not ownership.made_by_agent(s, d):
             return False
         if os.path.abspath(p) not in s.__dict__.get("agent_files", ()):
             return False
@@ -922,7 +927,9 @@ def tools(session):
     def note_agent_file(d, p):
         """After a save: p is recorded as an agent's file when d is an
         agent's document."""
-        if d.Name in (getattr(s, "agent_docs", None) or ()):
+        from .. import ownership
+
+        if ownership.made_by_agent(s, d):
             s.__dict__.setdefault("agent_files", set()).add(os.path.abspath(p))
 
     def free_name(p, overwrite):

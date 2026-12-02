@@ -203,7 +203,9 @@ def theirs_first(session, server):
     one an agent made), or None."""
     try:
         doc = getattr(session, "doc", None)
-        if doc is None or "doc_new" not in server.tools or doc.Name in (getattr(session, "agent_docs", None) or ()):
+        from . import ownership
+
+        if doc is None or "doc_new" not in server.tools or ownership.made_by_agent(session, doc):
             return None
         # Agent Link's empty start document is not the person's (26 Nov QA:
         # this said so while session_state's note said the opposite).

@@ -26,9 +26,56 @@ KEY_PARAMS = ("Length", "Depth", "Radius", "Size", "Occurrences", "Angle", "Offs
 
 # ---- notes -------------------------------------------------------------------------------
 
+TEXT_CAP = 2000  # characters of a note's text in an answer (red team 2 Dec, H4)
+
+
+def _key():
+    """This Mac's key for the person's notes (made once, kept in Agent Link's home folder)."""
+    import secrets
+
+    from .. import keep
+
+    p = keep.path("notes.key")
+    try:
+        with open(p, encoding="ascii") as f:
+            k = f.read().strip()
+        if len(k) >= 32:
+            return k.encode()
+    except OSError:
+        pass
+    k = secrets.token_hex(32)
+    try:
+        os.makedirs(os.path.dirname(p), exist_ok=True)
+        fd = os.open(p, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+        with os.fdopen(fd, "w", encoding="ascii") as f:
+            f.write(k)
+    except OSError:
+        pass
+    return k.encode()
+
+
+def _sign(n):
+    import hashlib
+    import hmac
+
+    return hmac.new(_key(), f"{n.get('id')}|{n.get('text')}|{n.get('made')}".encode("utf-8"), hashlib.sha256).hexdigest()
+
+
+def _theirs(n):
+    """True for a note the person wrote on this Mac (the panel signs it): a note that only says by: person,
+    as a file from elsewhere can, is by: file (red team 2 Dec, H4)."""
+    import hmac
+
+    sig = n.get("sig")
+    return isinstance(sig, str) and hmac.compare_digest(sig, _sign(n))
+
+
 def notes_of(doc):
-    """The document's notes: { next (the next id), notes [each a dict] }."""
-    return store.read(doc, "notes", {"next": 1, "notes": []})
+    """The document's notes: { next (the next id), notes [each a dict] }. A note marked by: person without this
+    Mac's mark of the person reads by: file."""
+    data = store.read(doc, "notes", {"next": 1, "notes": []})
+    return {**data, "notes": [dict(n, by="file") if isinstance(n, dict) and n.get("by") == "person" and not _theirs(n) else n
+                              for n in data.get("notes") or []]}
 
 
 def save_notes(doc, data):
@@ -38,7 +85,10 @@ def save_notes(doc, data):
 
 def note_view(n):
     """A note as the tools answer it: id, by, text, at, done, and body, face, answer, made, lost where it has them."""
-    out = {"id": n["id"], "by": n["by"], "text": n["text"], "at": n["at"], "done": bool(n.get("done"))}
+    text = str(n["text"])
+    out = {"id": n["id"], "by": n["by"], "text": text[:TEXT_CAP], "at": n["at"], "done": bool(n.get("done"))}
+    if len(text) > TEXT_CAP:
+        out["textLeftOut"] = len(text) - TEXT_CAP
     for k in ("body", "face", "answer", "made", "lost"):
         if n.get(k):
             out[k] = n[k]
@@ -65,6 +115,8 @@ def add_note(doc, at, text, by, body=None, face=None, face_on=None):
                     n["anchor"] = anchor(shape, face, n["at"])
             except Exception:  # noqa: BLE001 - no anchor: the note keeps its face name
                 pass
+    if by == "person":
+        n["sig"] = _sign(n)
     data["notes"].append(n)
     data["next"] += 1
     save_notes(doc, data)

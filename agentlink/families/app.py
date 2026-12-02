@@ -1005,7 +1005,11 @@ def tools(session):
         # "reopen" (keep) for the documents not saved, reopened from their
         # copies beside their files once FreeCAD is back.
         cps, reopener = hooks.service("checkpoints"), hooks.service("reopen")
-        mine = set(getattr(s, "agent_docs", ()) or ())
+        from .. import ownership
+
+        # The documents an agent made (red team 2 Dec, H2): only these are saved over their files;
+        # a person's document the agent changed is copied and reopens beside its file.
+        mine = {d.Name for d in FreeCAD.listDocuments().values() if ownership.made_by_agent(s, d)}
         # Agent Link's own files (a copy reopened from a temporary folder, an
         # agent's never-saved document kept at the last restart) are saved
         # in place and reopened by path: they come back once, never as a

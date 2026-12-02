@@ -2235,6 +2235,13 @@ class Server:
                 said = partialdoc.refusal(getattr(s, "doc", None), tool.name)
                 if said:
                     raise ToolError("invalid_state", said)
+            # The person's documents (red team 2 Dec, H1/H2): a call that would lose their changes
+            # asks the person first (agentlink/ownership.py); its pending answer stands for the call.
+            pend = None
+            if s is not None and tool.name in ("doc_close", "doc_revert", "doc_save_all", "doc_save"):
+                from . import ownership
+
+                pend = ownership.gate(tool, args, s)
             gate = self.gate
             if gate is not None:
                 gate.as_job = as_job
@@ -2244,7 +2251,9 @@ class Server:
                 finally:
                     gate.as_job = False
             try:
-                if as_job:
+                if pend is not None:
+                    out = pend
+                elif as_job:
                     out = self.run(tool, lambda: self._as_job(tool, args))
                 elif tool.changes and s is not None and tool.name != "batch":
                     # The shared health check (agentlink/health.py) round

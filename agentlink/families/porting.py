@@ -104,6 +104,8 @@ def tools(session):
     def export(name, path):
         doc, sha = cookbook.export_doc(name, names())
         p = paths.local(s, path)
+        # A write, checked as one (red team 2 Dec, M3).
+        paths.check("cookbook_export", "path", p, s.out_dir, True)
         if not str(p).endswith(".json"):
             raise ToolError("invalid_input", "path: a .json file.")
         for root in cookbook.protected():

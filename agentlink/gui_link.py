@@ -1173,8 +1173,16 @@ class Link:
                 restarting = restart_mark.read() is not None
                 # Agent Link started this FreeCAD: the supervisor's relaunch or
                 # app_restart (launch mark), or a restart still reopening.
+                def _made_names(sess):
+                    """The documents an agent made (agentlink/ownership.py): only these are saved at a restart's dialog."""
+                    if sess is None:
+                        return []
+                    from . import ownership
+
+                    return sorted(dd.Name for dd in FreeCAD.listDocuments().values() if ownership.made_by_agent(sess, dd))
+
                 act = keep.dialog_answer_for(d, ours=keep.launched_by_us() or restarting, restarting=restarting,
-                                             save_rule=getattr(s, "restart_save", "agent") if s else "agent", agent_docs=sorted(getattr(s, "agent_docs", ()) or ()) if s else [])
+                                             save_rule=getattr(s, "restart_save", "agent") if s else "agent", agent_docs=_made_names(s))
                 if act[0] == "press":
                     self._press_and_verify(d, key, act[1])
             else:

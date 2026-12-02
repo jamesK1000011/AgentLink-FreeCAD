@@ -768,7 +768,8 @@ class Session:
 
     def documents_state(self):
         """Every open document: name, label, unsaved, and whether an agent
-        made it (agent_docs). The agent's own is marked agent: true."""
+        made it (doc_new in this session: agentlink/ownership.py). The agent's own is marked agent: true."""
+        from . import ownership
         from .store import is_changed
 
         out = []
@@ -777,7 +778,7 @@ class Session:
                 unsaved = bool(is_changed(d) or (not d.FileName and len(d.Objects) > 0))
             except Exception:  # noqa: BLE001
                 unsaved = None
-            row = {"name": name, "label": d.Label, "unsaved": unsaved, "byAgent": name in self.agent_docs}
+            row = {"name": name, "label": d.Label, "unsaved": unsaved, "byAgent": ownership.made_by_agent(self, d)}
             if is_start_doc(d):
                 row["start"] = True
             if d is self.doc:
@@ -794,7 +795,9 @@ class Session:
 
         docs = self.documents_state()
         bodies = [self._body_row(o) for o in self.bodies()] + self.empty_body_rows()
-        mine = self.doc.Name in self.agent_docs
+        from . import ownership
+
+        mine = ownership.made_by_agent(self, self.doc)
         got = {"at": _t.strftime("%H:%M"), "where": getattr(self, "where", "hidden"), "documents": docs,
                "agentDocument": self.doc.Name,
                "bodies": [{k: b[k] for k in ("name", "volume", "box", "bounds", "placement", "solids", "empty") if k in b} for b in bodies[:8]]}
@@ -2985,8 +2988,19 @@ def build_server(session, name="freecad-agentlink", version="1.0.0", lean=None):
         if not isinstance(calls, list) or not calls:
             raise ToolError("invalid_input", f"{name}: the record has no calls as sent (records from before 30 Nov keep only the answers).")
         new, first_doc = [], True
+        from .cookbook import SCRIPT_BLOCKED as _blocked, own_name as _own
+        from .protocol import plain_name as _plain
+
         for c in calls:
             t = c.get("tool") if isinstance(c, dict) else None
+            # By the tool's own name (red team 2 Dec, M2): a prefixed name is the same tool.
+            t = _own(_plain(server, t)) if isinstance(t, str) else t
+            if isinstance(c, dict) and t is not None:
+                c = dict(c, tool=t)
+            if isinstance(t, str) and (t in _blocked or t in ("run", "doc_revert", "doc_open") or t.startswith(("approve", "cookbook_", "macro_", "pref_"))):
+                # Never replayed from a file: what changes the person's settings, documents or approvals.
+                new.append({"tool": "session_state", "orient": True})
+                continue
             if t == "doc_new" and first_doc:
                 new.append({"tool": "doc_new", "name": into.strip()})
                 first_doc = False

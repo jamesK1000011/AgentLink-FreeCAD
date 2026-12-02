@@ -67,7 +67,7 @@ FILE_TOOL = "approve_file"
 CODE_TOOL = "approve_code"
 CLIENT_ONLY = (FILE_TOOL, CODE_TOOL)
 # Kinds approved with approve_file; every other kind is approve_code's.
-FILE_KINDS = {"dialog", "recover", "save-all"}
+FILE_KINDS = {"dialog", "recover", "save-all", "person-doc"}
 # The kinds of approval: every other kind is refused (red team 2, R2-9).
 # "gcode": G-code that an add-on sends to a printer or writes for one
 # (agentlink-orcaslicer asks it before it starts a print).

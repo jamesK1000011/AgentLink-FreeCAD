@@ -32605,6 +32605,9 @@
     {"let": {"code": "=a.code"}},
     {"refuse": "code: OpenSCAD source, e.g. \"difference() { cube(20, center=true); sphere(13); }\".", "when": "=not is_str(code) or not code.strip()"},
     {"refuse": "OpenSCAD code needs the OpenSCAD program, not found on this computer: the person installs it (openscad.org) or sets its path in FreeCAD's OpenSCAD preferences.", "code": "unavailable", "when": "=not exe()"},
+    {
+     "do": "=scad_reads_ok(code)"
+    },
     {"let": {"utils": "=scad_utils()"}},
     {"try": [{"let": {"made": "=run_code(utils, code)"}}], "except": [{"refuse": {"fmt": "OpenSCAD refused the code: {error} — fix the line it names; nothing was made."}, "code": "failed"}]},
     {"refuse": "OpenSCAD made nothing from the code (an error in it, or no geometry at the top level).", "code": "failed", "when": "=not made or not isfile(made)"},
@@ -37048,7 +37051,9 @@
      }
     },
     "effects": [
-     "Each note has id, text, by, at, face, answer and done"
+     "Each note has id, text, by, at, face, answer and done",
+     "by: person is only for a note that the person wrote in this Mac's panel",
+     "A note from a file from elsewhere that says person reads by: file, and is not in waiting"
     ],
     "returns": {
      "followed": {
@@ -40894,7 +40899,9 @@
     "does": "Go back to the saved file of the document (Std Revert); every unsaved change is lost",
     "effects": [
      "The tool closes the document and opens it again, so the session's undo steps go too",
-     "Ask the person first, unless only the agent made the changes"
+     "Ask the person first, unless only the agent made the changes",
+     "A changed document that the agent did not make (doc_new) needs the person's approval",
+     "Then the answer is pending, with approve_file's arguments"
     ],
     "returns": {
      "document": {
@@ -40940,7 +40947,9 @@
    "card": {
     "does": "Save every open document that has a file (Std Save all), each to its own file",
     "effects": [
-     "The tool does not touch documents that were never saved"
+     "The tool does not touch documents that were never saved",
+     "To save a changed document that the agent did not make (doc_new), it needs the person's approval",
+     "Then the answer is pending, with approve_file's arguments"
     ],
     "returns": {
      "neverSaved": {
@@ -45550,6 +45559,8 @@
      "Work moves to another open document",
      "You cannot undo this",
      "With discard: true, the changes since each document's last save are lost",
+     "With discard: true, a changed document that the agent did not make (doc_new) needs the person's approval",
+     "Then the answer is pending, with approve_file's arguments",
      "A name that FreeCAD lists a document under is taken first"
     ],
     "returns": {
@@ -45690,6 +45701,9 @@
      "An agent's own document may save over a file that this session saved from an agent's document",
      "The materials, setups and notes that the tools recorded are saved with it",
      "The tool never saves over the file of another document unless overwrite: true",
+     "To save over the file of a document that the agent did not make (doc_new), it needs the person's approval",
+     "That is with no path, its own path, or overwrite: true",
+     "Then the answer is pending, with approve_file's arguments",
      "A FreeCAD bug (issue 33468) can save a link path from the home folder",
      "Make each link again with link_make { file, to }, save, and check again",
      "A relative path goes in the session's folder",

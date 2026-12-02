@@ -907,8 +907,7 @@
     "find_note",
     "framing",
     "join",
-    "note_view",
-    "notes"
+    "note_view"
    ],
    "changers": [
     "save_notes"

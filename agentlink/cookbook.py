@@ -223,6 +223,22 @@ def _check_schema(schema, where):
     return out
 
 
+CLIENT_PREFIXES = ("agentlink_freecad_", "agentlink-freecad_", "freecad_agent_link_", "agentlink_")
+
+
+def own_name(t):
+    """A tool's own name from a prefixed one (red team 2 Dec, M2): mcp__<server>__x and agentlink_x are x, as a batch
+    reads them, so a blocked tool is blocked under its prefixed name too."""
+    if not isinstance(t, str):
+        return t
+    if "__" in t:
+        t = t.rsplit("__", 1)[1]
+    for p in CLIENT_PREFIXES:
+        if t.startswith(p):
+            return t[len(p):]
+    return t
+
+
 def _check_calls(calls, where):
     if not isinstance(calls, list) or not calls:
         return [f"{where}: a list of calls"]
@@ -233,7 +249,7 @@ def _check_calls(calls, where):
         if not isinstance(c, dict) or not isinstance(c.get("tool"), str) or not isinstance(c.get("arguments", {}), dict) or set(c) - {"tool", "arguments"}:
             out.append(f"{where}[{i}]: {{tool, arguments}}")
             continue
-        t = c["tool"]
+        t = own_name(c["tool"])
         if t in SCRIPT_BLOCKED or t.startswith(("cookbook_", "macro_")) or "approve" in t:
             out.append(f"{where}[{i}]: {t} is never called from a cookbook script (the OK, the runners and the settings stay the person's)")
     return out

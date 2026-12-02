@@ -269,6 +269,28 @@ def make_folder(p):
     os.makedirs(os.path.dirname(p), exist_ok=True)
 
 
+# What OpenSCAD code reads from disk (red team 2 Dec, M7): import(), surface() and include/use <…>.
+_READS = re.compile(r"\b(import|surface)\s*\(([^)]*)\)|\b(include|use)\s*<([^>]*)>", re.S)
+_LITERAL = re.compile(r'^\s*(?:file\s*=\s*)?"([^"]*)"')
+
+
+def files_read(code, out_dir=None):
+    """Each file the code reads passes the same read check as a tool's path; a path that is not plain text is refused.
+    So OpenSCAD reads nothing that a FreeCAD tool here may not read."""
+    from ..protocol import ToolError
+
+    for m in _READS.finditer(code or ""):
+        what = m.group(1) or m.group(3)
+        if m.group(1):
+            lit = _LITERAL.match(m.group(2) or "")
+            if not lit:
+                raise ToolError("invalid_input", f"code: {what}() with a file that is not a plain \"path\": OpenSCAD's file reads are checked here, so give the path as text.")
+            p = lit.group(1)
+        else:
+            p = (m.group(4) or "").strip()
+        paths.check("scad_add_element", "code", os.path.expanduser(p), out_dir, False)
+
+
 def tools(session):
     s = session
     doc = lambda: s.doc  # noqa: E731
@@ -352,7 +374,7 @@ def tools(session):
 
     # What the tools' entries (agentlink/data/tools.json) call by name.
     helpers = {"doc": doc, "exe": lambda: exe(), "csg_needs": csg_needs, "hull_here": hull_here, "made_since": made_since, "read_in": read_in, "tidy_view": tidy_view,
-               "scad_utils": scad_utils, "run_code": run_code, "via_openscad": via_openscad, "export_csg": export_csg, "version_of": version_of, "has_ply": has_ply,
+               "scad_utils": scad_utils, "run_code": run_code, "scad_reads_ok": lambda code: files_read(code, getattr(s, "out_dir", None)) or True, "via_openscad": via_openscad, "export_csg": export_csg, "version_of": version_of, "has_ply": has_ply,
                "has_shape": has_shape, "said": said, "read_text": read_text, "drop_file": drop_file, "make_folder": make_folder,
                "local": lambda p: paths.local(s, p, expand=False), "find": lambda ref, what: picks.find(doc(), ref, what), "shaped": lambda ref, what: picks.shaped(doc(), ref, what),
                "ref_list": picks.ref_list, "body": lambda: s.body(None), "unique": lambda label, *own: s.unique(label, *own), "snapshot": s.snapshot, "step": lambda: len(s.steps),

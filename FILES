@@ -199,6 +199,7 @@ agentlink/orient.py
 agentlink/othernames.py
 agentlink/outputs.py
 agentlink/overlay.py
+agentlink/ownership.py
 agentlink/panel.py
 agentlink/panel_tabs.py
 agentlink/partialdoc.py
@@ -494,6 +495,7 @@ tests/test_options.py
 tests/test_outputs.py
 tests/test_overlay.py
 tests/test_owner_services.py
+tests/test_ownership.py
 tests/test_panel_polish.py
 tests/test_panel_tabs.py
 tests/test_param.py
@@ -522,6 +524,7 @@ tests/test_runners.py
 tests/test_settle_copies.py
 tests/test_sheet.py
 tests/test_sheets.py
+tests/test_side_doors.py
 tests/test_sketch.py
 tests/test_sketch_gaps.py
 tests/test_smart_calls.py
