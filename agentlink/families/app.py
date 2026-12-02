@@ -87,7 +87,9 @@ def _freecad_bundle(target):
 # add-on's switch for how far an agent goes). Set by the person in
 # Preferences or the panel; an agent that could set them could raise its
 # own rights or have its code run.
-_GUARDED = {("Mod/AgentLink", "ExtensionRepos"), ("Macro", "MacroPath"), ("Mod/AgentLink", "WindowApprove")}
+_GUARDED = {("Mod/AgentLink", "ExtensionRepos"), ("Macro", "MacroPath"), ("Mod/AgentLink", "WindowApprove"),
+            # Red team 2 Dec (H3): which clients must ask the person in the window before approve_code counts.
+            ("Mod/AgentLink", "ApproveInWindowFor")}
 # Names of programs, converters, editors and code: a name that holds one of
 # these anywhere (case ignored). Red team 4, R4-7: the Draft ODA converter
 # (TeighaFileConverter), external editors, Python paths.

@@ -107,6 +107,7 @@ class Settings(unittest.TestCase):
                            ("BaseApp/Preferences/Mod/Spreadsheet", "ExternalEditor"), ("BaseApp/Preferences/Mod/OpenSCAD", "openscadexecutable"),
                            ("BaseApp/Preferences/Mod/X", "PythonPath"), ("BaseApp/Preferences/Mod/X", "CatalogUrl"), ("BaseApp/Preferences/Mod/X", "UserRepos"),
                            ("BaseApp/Preferences/Macro", "RecentMacros"), ("BaseApp/Preferences/Mod/AgentLink", "WindowApprove"),
+                           ("BaseApp/Preferences/Mod/AgentLink", "ApproveInWindowFor"),
                            ("BaseApp/Preferences/Mod/AgentLink", "ExtensionRepos"), ("BaseApp/Preferences/Mod/Fem/Ccx", "ccxBinaryPath")):
             self.assertTrue(g(path, name), name)
 
