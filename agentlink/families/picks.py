@@ -334,6 +334,9 @@ def one_of(pool, ref, which, missing, none=None, nocase=False):
                 # s1129b QA fix 2: one object's label, another's Name: both are said.
                 raise ToolError("invalid_input", f"{ref!r}: it is the label of {by_label[0].Name} and the internal name of {o.Name} "
                                                  f"(labelled {o.Label!r}) — give {by_label[0].Name!r} or {o.Label!r}.")
+            from .. import namesread
+
+            namesread.note(ref, o)  # said only when this batch asked for this name (QA s1201b fix 8)
             return o
     from .. import namesread
 
@@ -375,6 +378,9 @@ def named(doc, ref, prefer=(BODY,)):
     except Exception:
         o = None
     if o is not None:
+        from .. import namesread
+
+        namesread.note(ref, o)  # said only when this batch asked for this name (QA s1201b fix 8)
         return o
     objs = list(getattr(doc, "Objects", None) or [])
     low = ref.lower()
@@ -427,6 +433,9 @@ def find(doc, ref, what="object"):
             # Name is Box, beside Box001 labelled Box): both are said.
             raise ToolError("invalid_input", f"{what} {ref!r}: it is the label of {other[0].Name} and the internal name of {o.Name} "
                                              f"(labelled {o.Label!r}) — give {other[0].Name!r} or {o.Label!r}.")
+        from .. import namesread
+
+        namesread.note(ref, o)  # said only when this batch asked for this name (QA s1201b fix 8)
         return o
     from .. import namesread
 

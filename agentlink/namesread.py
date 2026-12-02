@@ -8,7 +8,7 @@ had before object_rename is, and the answer lists them under namesRead:
 an object is said once in a session (a body labelled Plate is not said
 again on every call); a new object for the same text is said again."""
 
-_state = {"read": [], "on": False, "said": None}
+_state = {"read": [], "on": False, "said": None, "asked": {}}
 _said = {}  # session key -> {(given, object Name)}
 BY = ("label", "label, other case", "label before a rename")
 
@@ -18,6 +18,7 @@ def start(session_key=None):
     session are not said again (None: every pair is said)."""
     _state["read"] = []
     _state["on"] = True
+    _state["asked"] = {}
     if session_key is None:
         _state["said"] = None
     else:
@@ -39,6 +40,14 @@ def note(given, o, by=None):
     except Exception:  # noqa: BLE001 - no needs module: record as usual
         pass
     name, label = str(getattr(o, "Name", "")), str(getattr(o, "Label", ""))
+    ask = _state["asked"].get(given)
+    if ask is not None and label != ask["made"]:
+        # QA s1201b fix 8: an earlier call of this batch asked for this name
+        # and got another (nameTaken); this call read the object made before.
+        rec = {"given": given, "object": name, "label": label, "madeBefore": True, "askedBy": ask["call"], "made": ask["made"]}
+        if rec not in _state["read"]:
+            _state["read"].append(rec)
+        return
     if given == name:
         return
     if by is None:
@@ -53,6 +62,13 @@ def note(given, o, by=None):
     rec = {"given": given, "object": name, "label": label, "by": by}
     if rec not in _state["read"]:
         _state["read"].append(rec)
+
+
+def asked(given, made, call):
+    """Call call of this batch asked for the name given and FreeCAD made made
+    (another label: the name was taken)."""
+    if _state["on"] and isinstance(given, str) and given != made:
+        _state["asked"][given] = {"call": call, "made": made}
 
 
 def taken():

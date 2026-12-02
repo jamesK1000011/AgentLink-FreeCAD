@@ -472,6 +472,9 @@
     "results": {
      "means": "each call's answer, in order"
     },
+    "flags": {
+     "means": "with two calls or more: { call, tool, key, text } for each of these keys in the calls' own answers, word for word: nameTaken, noChange, sketchChange, partialCut, copiesPartial, copiesIdle, checkGeometry, checkErrors (fault true), expected that did not hold, and doc_save's visibleSolids (count, each one's volume)"
+    },
     "done": {
      "means": "the calls that ran, counted from 0"
     },

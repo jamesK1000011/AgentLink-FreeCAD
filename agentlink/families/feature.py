@@ -290,6 +290,22 @@ def own_solid_words(feat, out, tol=0.01):
         return {}
 
 
+def original_removed(f, tools):
+    """The volume the pattern's originals removed from the body before each
+    of them (own solid against its BaseFeature), summed; None when not read."""
+    try:
+        total = 0.0
+        for o, t in zip([o for o in f.Originals if not o.AddSubShape.isNull()], tools):
+            b = getattr(o, "BaseFeature", None)
+            sh = b.Shape if b is not None else None
+            if sh is None or sh.isNull():
+                return None
+            total += float(t.common(sh).Volume)
+        return total
+    except Exception:  # noqa: BLE001 - a reading only
+        return None
+
+
 PRIMITIVE_KINDS = ("Box", "Cylinder", "Sphere", "Cone", "Ellipsoid", "Torus", "Prism", "Wedge")
 
 
@@ -355,12 +371,14 @@ def pattern_facts(b, f, tol=0.01):
         if subtractive:
             # s1201a QA fix 3: copies that removed less than their own solid
             # (a hole copy over the plate's edge) were said only as volumeEach.
-            own = float(tool.Volume)
-            part = [v for v in each if tol < v < own - max(tol, 1e-6 * own)]
+            # QA s1201b fix 9: against what the originals themselves removed
+            # (a through-all hole's own solid is far longer than the plate).
+            own = original_removed(f, tools)
+            part = [v for v in each if tol < v < own - max(tol, 1e-6 * own)] if own is not None else []
             if part and own > tol:
                 r = lambda v: f"{round(v, 2) + 0.0:g}"  # noqa: E731
                 lo, hi = min(part), max(part)
-                out["copiesPartial"] = (f"{len(part)} of {len(places)} copies removed less than their own {r(own)} mm³: "
+                out["copiesPartial"] = (f"{len(part)} of {len(places)} copies removed less than the original's {r(own)} mm³: "
                                         f"{r(lo)}" + (f" to {r(hi)}" if hi - lo > tol else "") + " mm³ each.")
         if 0 < changed < len(places):
             # s1130a QA 5.6: "copiesChanging 2" of 4 was said only as a key.

@@ -57,8 +57,8 @@ class NoChange(unittest.TestCase):
         cls.out = json.loads(r.stdout.strip().splitlines()[-1])
 
     def test_world_axis_words(self):
-        self.assertEqual(self.out["z"], "Hole changed nothing: its own solid is at z -208.28 to 0, the body is at z 0 to 15. They do not meet.")
-        self.assertEqual(self.out["down"], "Hole changed nothing: its own solid is at z 5 to 15, the body is at z 0 to 5. They do not meet.")
+        self.assertEqual(self.out["z"], "Hole changed nothing: it went -Z from the sketch at z 0; its own solid is at z -208.28 to 0, the body is at z 0 to 15, on the +Z side of the sketch. They do not meet.")
+        self.assertEqual(self.out["down"], "Hole changed nothing: it went +Z from the sketch at z 5; its own solid is at z 5 to 15, the body is at z 0 to 5, on the -Z side of the sketch. They do not meet.")
 
     def test_tilted_normal_stays_in_sketch_terms(self):
         self.assertIn("along the sketch's normal (mostly +Z", self.out["tilted"])

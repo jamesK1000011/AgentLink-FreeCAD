@@ -877,10 +877,23 @@ class Session:
         for o in self.bodies():
             try:
                 st = self.stats_of(o)
-                rows.append({"name": o.Label, **{k: st[k] for k in ("volume", "box", "solids") if k in st}})
+                row = {"name": o.Label, **{k: st[k] for k in ("volume", "box", "solids") if k in st}}
+                group = [x.Label for x in (getattr(o, "Group", None) or [])]
+                if group:
+                    # QA s1201b fix 6: the objects in the body, by label (12 at most).
+                    row["objects"] = group[:12] + ([f"+{len(group) - 12} more"] if len(group) > 12 else [])
+                rows.append(row)
             except Exception:  # noqa: BLE001 - one body not read
                 rows.append({"name": o.Label, "notRead": True})
         out = {"document": getattr(self.doc, "Name", None), "label": getattr(self.doc, "Label", None), "bodies": rows}
+        try:
+            # QA s1201b fix 6: the documents the agent made that are open.
+            mine = [{k: r[k] for k in ("name", "label", "unsaved") if k in r} | ({"current": True} if r.get("agent") else {})
+                    for r in self.documents_state() if r.get("byAgent")]
+            if mine:
+                out["agentDocuments"] = mine
+        except Exception:  # noqa: BLE001 - a reading only
+            pass
         try:
             lines = self._steps_state().get("steps") or []
             good = [x for x in lines if "refused" not in str(x)]
@@ -3180,6 +3193,10 @@ def build_server(session, name="freecad-agentlink", version="1.0.0", lean=None):
                 out.clear()  # in place: the caller keeps this dict
                 out["stays"] = line
                 out.update(rest)
+            # QA s1201b fix 1: the calls' own flagged facts, word for word, at the top.
+            from . import flags as _flags
+
+            _flags.place(out, first)
             return out
 
         def stopped(out):
@@ -3552,6 +3569,15 @@ def build_server(session, name="freecad-agentlink", version="1.0.0", lean=None):
                     if isinstance(look, dict) and look.get("tool") == c.get("tool"):
                         row["echoLook"] = look  # a look's own words (its trace above is the last change's)
                         s.echo_look = None
+                if ok and isinstance(body, dict) and body.get("nameTaken"):
+                    # QA s1201b fix 8: a later call of this batch that names this
+                    # name reads the older object; the answer then says so.
+                    from . import namesread as _nr
+
+                    _args = c.get("arguments") or {}
+                    _made = body.get("feature") or body.get("label") or body.get("object") or body.get("body")
+                    if isinstance(_args.get("name"), str) and isinstance(_made, str):
+                        _nr.asked(_args["name"], _made, first + len(results))
                 results.append(row)
                 if mine.get("record") is not None:
                     with _around.part("record"):

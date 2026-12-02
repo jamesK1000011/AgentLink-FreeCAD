@@ -477,9 +477,40 @@ def draft_faces(feat, pull, most=12):
         rows.sort(key=lambda r: -r["_a"])
         for r in rows:
             r.pop("_a")
-        return {"sideFaces": rows[:most], "sideFacesAt90": sum(1 for r in rows if abs(r["angleToPull"] - 90) < 0.01)}
+        out = {"sideFaces": rows[:most], "sideFacesAt90": sum(1 for r in rows if abs(r["angleToPull"] - 90) < 0.01)}
+        ends = pull_ends(sh, k)
+        if ends:
+            out["pullEnds"] = ends
+        return out
     except Exception:  # noqa: BLE001 - a reading only
         return {}
+
+
+def pull_ends(sh, k):
+    """QA s1201b fix 12: the shape's width on the other two axes at each end
+    along axis k (just inside each end), from a slice of the shape there:
+    [{ at: "z 0", x: 40, y: 40 }, { at: "z 20", x: 43.5, y: 43.5 }]. Lean-in
+    and lean-out then read as facts. [] when not read."""
+    try:
+        ax = "xyz"[k]
+        bb = sh.BoundBox
+        lo, hi = [(bb.XMin, bb.XMax), (bb.YMin, bb.YMax), (bb.ZMin, bb.ZMax)][k]
+        eps = max(1e-4, 1e-4 * (hi - lo))
+        d = FreeCAD.Vector(*[1.0 if i == k else 0.0 for i in range(3)])
+        others = [i for i in range(3) if i != k]
+        out = []
+        for at, cut in ((lo, lo + eps), (hi, hi - eps)):
+            wires = sh.slice(d, cut)
+            if not wires:
+                return []
+            box = wires[0].BoundBox
+            for w in wires[1:]:
+                box.add(w.BoundBox)
+            size = [box.XLength, box.YLength, box.ZLength]
+            out.append({"at": f"{ax} {round(at, 2) + 0.0:g}", **{"xyz"[i]: round(size[i], 2) + 0.0 for i in others}})
+        return out
+    except Exception:  # noqa: BLE001 - a reading only
+        return []
 
 
 def outside_body_words(body, most=4):
@@ -1961,7 +1992,9 @@ def settle(session, body, feat, tool, before=None, must_change=None, hint="", se
         # s1129c QA fix 2: also a volume change of the wrong sign for the
         # feature's kind (5 pipe answers had a negative volume and no words).
         wrong_sign = (delta < -0.01 and "Additive" in tid) or (delta > 0.01 and "Subtractive" in tid)
-        if (abs(delta) <= 0.01 or wrong_sign) and ("Loft" in tid or "Pipe" in tid):
+        # QA s1201b fix 7: a pipe's profile against its path on every pipe (a
+        # 3 mm offset of the profile from the path start built, and was not said).
+        if ((abs(delta) <= 0.01 or wrong_sign) and "Loft" in tid) or "Pipe" in tid:
             # s1129a QA fix 1: a pipe that built with volume 0 (its profile in the
             # path's plane) said nothing on why; the inputs' planes, measured.
             geom = section_facts(feat)
@@ -3082,11 +3115,20 @@ def no_meet_words(feat, pl, n, along, tool_along, overlap):
                 lo, hi = sorted((base[i] + nv[i] * a, base[i] + nv[i] * b))
                 return f"{ax} {rl.n2(lo):g} to {rl.n2(hi):g}"
 
-            return (f"{feat.Label} changed nothing: its own solid is at {world(t0, t1)}, "
-                    f"the body is at {world(b0, b1)}. They do not meet.")
+            # QA s1201b fix 2: the way the solid went from the sketch, and the
+            # side the body is on, in the direction input's words (+Z, -Z).
+            def way(a, b):
+                m = nv[i] * (float(a) + float(b)) / 2.0
+                return ("+" if m > 0 else "-") + ax.upper()
+
+            went = f"it went {way(t0, t1)} from the sketch at {ax} {rl.n2(base[i]):g}; "
+            return (f"{feat.Label} changed nothing: {went}its own solid is at {world(t0, t1)}, "
+                    f"the body is at {world(b0, b1)}, on the {way(b0, b1)} side of the sketch. They do not meet.")
         word = orient.axis_word(nv)
-        return (f"{feat.Label} changed nothing: along the sketch's normal ({word}, 0 at the sketch), its own solid is at "
-                f"{rl.n2(t0):g} to {rl.n2(t1):g} and the body at {rl.n2(b0):g} to {rl.n2(b1):g}. They do not meet.")
+        sign = lambda a, b: "+" if (float(a) + float(b)) > 0 else "-"
+        return (f"{feat.Label} changed nothing: along the sketch's normal ({word}, 0 at the sketch), its own solid went the "
+                f"{sign(t0, t1)} way, at {rl.n2(t0):g} to {rl.n2(t1):g}, and the body is on the {sign(b0, b1)} side, "
+                f"at {rl.n2(b0):g} to {rl.n2(b1):g}. They do not meet.")
     except Exception:  # noqa: BLE001 - a reading only
         return None
 
@@ -3136,11 +3178,47 @@ def sketch_lies(feat, body):
                 words = words[:-len(" They do not meet.")] + f" Also, {side}. They do not meet." if words.endswith(" They do not meet.") else words + f" Also, {side}."
             else:
                 words = f"{feat.Label} changed nothing: {side}. They do not meet."
+        if not words:
+            words = in_void_words(feat, body)
         if words:
             out["noChange"] = words
         return out
     except Exception:  # noqa: BLE001 - a reading only
         return {}
+
+
+def in_void_words(feat, body, tol=0.01):
+    """QA s1201b fix 2b: a feature whose own solid meets the body's span but
+    changed nothing: a cut whose solid lies only where the body before it has
+    no material (a hole inside a hole), or an added solid that lies only
+    inside material. Measured (the common of its own solid and the body
+    before); with the earlier cuts whose own solid meets it. None otherwise."""
+    try:
+        from .feature import _box_words, own_solid
+
+        tid = str(getattr(feat, "TypeId", "")).split("::")[-1]
+        sub = tid.startswith(("Pocket", "Groove", "Hole", "Subtractive"))
+        base = getattr(feat, "BaseFeature", None)
+        old = base.Shape if base is not None else None
+        if old is None or old.isNull() or not old.Solids:
+            return None
+        mine = own_solid(feat)
+        if mine is None or mine.isNull() or float(mine.Volume) <= tol:
+            return None
+        common = float(old.common(mine).Volume)
+        placed = in_body_frame(body, mine) or mine
+        box = _box_words(placed.BoundBox)
+        if sub and common <= tol:
+            said = f"{feat.Label} changed nothing: its own solid ({box}) lies only where the body before it has no material."
+            by = no_material(feat, body, placed, (in_body_frame(body, old) or old).BoundBox, tol).get("removedBy")
+            if by:
+                said += f" That material was cut by {', '.join(by)}."
+            return said
+        if not sub and float(mine.Volume) - common <= tol:
+            return f"{feat.Label} changed nothing: its own solid ({box}) lies only inside the material of the body before it."
+        return None
+    except Exception:  # noqa: BLE001 - a reading only
+        return None
 
 
 def uses(o, f):

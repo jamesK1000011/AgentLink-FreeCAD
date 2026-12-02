@@ -71,7 +71,7 @@ class Cards(unittest.TestCase):
     def test_pocket_leads_with_where_the_cut_goes(self):
         c = self.e["pd_pocket"]["card"]
         d = _cw(self.e["pd_pocket"])
-        fact = "The pocket starts on its sketch's plane and goes into the body, against the sketch's normal"
+        fact = "The pocket starts on its sketch's plane and goes against the sketch's normal (a sketch on XY: toward -Z)"  # QA s1201b fix 3
         self.assertEqual(c["does"], "Pocket a closed sketch out of the body.")
         self.assertEqual(c["effects"][0], fact)  # the first effect, before any input's note
         self.assertEqual(d.count(fact), 1)  # said once; a card lists the kinds in order, so "first" is the first effect
@@ -85,7 +85,7 @@ class Cards(unittest.TestCase):
         self.assertTrue(d.startswith(fact), d)
         for later in ("thread:", "counterbore", "depth:", "diameter:"):
             self.assertLess(d.index(fact), d.index(later), later)
-        self.assertEqual(c["inputNotes"]["reversed"]["means"], "true drills the other way")
+        self.assertEqual(c["inputNotes"]["reversed"]["means"], "true drills the other way: along the sketch's normal")
 
     def test_the_answer_puts_the_edge_lines(self):
         for n in ("pd_fillet", "pd_chamfer"):

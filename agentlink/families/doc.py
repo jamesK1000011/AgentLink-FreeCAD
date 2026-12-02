@@ -245,12 +245,10 @@ def hidden(o, p):
 
 
 def doc_names(docs):
-    """Open documents for a refusal: "Label", or "Label (Name)" where the
-    internal name differs from the label or a label repeats, so two
-    documents with one label can be told apart."""
-    docs = list(docs)
-    labels = [d.Label for d in docs]
-    return ", ".join(d.Label if d.Name == d.Label and labels.count(d.Label) == 1 else f"{d.Label} ({d.Name})" for d in docs) or "none"
+    """Open documents for a refusal, each as "Label (Name)", also when the
+    two are the same (QA s1201b fix 10: a bare "ShortRow" was printed as the
+    form to give, and it was the ambiguous name itself)."""
+    return ", ".join(f"{d.Label} ({d.Name})" for d in docs) or "none"
 
 
 VISIBLE_ROWS = 8

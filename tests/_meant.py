@@ -474,6 +474,11 @@ def schema(name, old):
         if name not in AFTER_FLAT:
             return old
     m = SCHEMAS.get(name) or {}
+    if name == "pd_hole" and not m and name not in RENAMES:
+        # QA s1201b fix 3 (2 Dec): direction, a world axis, sets FreeCAD's Reversed.
+        new = copy.deepcopy(old)
+        new["properties"]["direction"] = {"type": "string", "enum": ["+X", "-X", "+Y", "-Y", "+Z", "-Z"]}
+        return new
     if not m and name not in RENAMES:
         return old
     new = copy.deepcopy(old)
@@ -511,8 +516,8 @@ def schema(name, old):
         new = words(new)
     if name in FACE_1129:
         new["properties"]["face"] = {"type": "string"}
-    if name in ("pd_pad", "pd_pocket"):
-        # 30 Nov (owner): direction, a world axis, sets FreeCAD's Reversed.
+    if name in ("pd_pad", "pd_pocket", "pd_hole"):
+        # 30 Nov (owner): direction, a world axis, sets FreeCAD's Reversed (pd_hole: QA s1201b fix 3, 2 Dec).
         new["properties"]["direction"] = {"type": "string", "enum": ["+X", "-X", "+Y", "-Y", "+Z", "-Z"]}
     if name == "pd_linear_pattern":
         # 30 Nov: FreeCAD 1.1's second direction, a grid.

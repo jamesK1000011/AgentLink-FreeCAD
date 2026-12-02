@@ -8879,47 +8879,47 @@
       "default": 0
      },
      "ymin": {
-      "means": "wedge: FreeCAD's Xmin … Z2max. The front face xmin…xmax by zmin…zmax is at ymin; the rear face x2min…x2max by z2min…z2max is at ymax",
+      "means": "wedge: FreeCAD's Ymin (see xmin)",
       "unit": "mm",
       "default": 0
      },
      "zmin": {
-      "means": "wedge: FreeCAD's Xmin … Z2max. The front face xmin…xmax by zmin…zmax is at ymin; the rear face x2min…x2max by z2min…z2max is at ymax",
+      "means": "wedge: FreeCAD's Zmin (see xmin)",
       "unit": "mm",
       "default": 0
      },
      "x2min": {
-      "means": "wedge: FreeCAD's Xmin … Z2max. The front face xmin…xmax by zmin…zmax is at ymin; the rear face x2min…x2max by z2min…z2max is at ymax",
+      "means": "wedge: FreeCAD's X2min (see xmin)",
       "unit": "mm",
       "default": 2
      },
      "z2min": {
-      "means": "wedge: FreeCAD's Xmin … Z2max. The front face xmin…xmax by zmin…zmax is at ymin; the rear face x2min…x2max by z2min…z2max is at ymax",
+      "means": "wedge: FreeCAD's Z2min (see xmin)",
       "unit": "mm",
       "default": 2
      },
      "xmax": {
-      "means": "wedge: FreeCAD's Xmin … Z2max. The front face xmin…xmax by zmin…zmax is at ymin; the rear face x2min…x2max by z2min…z2max is at ymax",
+      "means": "wedge: FreeCAD's Xmax (see xmin)",
       "unit": "mm",
       "default": 10
      },
      "ymax": {
-      "means": "wedge: FreeCAD's Xmin … Z2max. The front face xmin…xmax by zmin…zmax is at ymin; the rear face x2min…x2max by z2min…z2max is at ymax",
+      "means": "wedge: FreeCAD's Ymax (see xmin)",
       "unit": "mm",
       "default": 10
      },
      "zmax": {
-      "means": "wedge: FreeCAD's Xmin … Z2max. The front face xmin…xmax by zmin…zmax is at ymin; the rear face x2min…x2max by z2min…z2max is at ymax",
+      "means": "wedge: FreeCAD's Zmax (see xmin)",
       "unit": "mm",
       "default": 10
      },
      "x2max": {
-      "means": "wedge: FreeCAD's Xmin … Z2max. The front face xmin…xmax by zmin…zmax is at ymin; the rear face x2min…x2max by z2min…z2max is at ymax",
+      "means": "wedge: FreeCAD's X2max (see xmin)",
       "unit": "mm",
       "default": 8
      },
      "z2max": {
-      "means": "wedge: FreeCAD's Xmin … Z2max. The front face xmin…xmax by zmin…zmax is at ymin; the rear face x2min…x2max by z2min…z2max is at ymax",
+      "means": "wedge: FreeCAD's Z2max (see xmin)",
       "unit": "mm",
       "default": 8
      },
@@ -12678,7 +12678,7 @@
       "default": "one"
      },
      "reversed": {
-      "means": "true goes the other way, along the normal",
+      "means": "true goes the other way: along the sketch's normal",
       "default": false
      },
      "face": {
@@ -12696,7 +12696,7 @@
       "default": 0
      },
      "direction": {
-      "means": "the world axis the pocket goes along, in place of reversed: the hub sets FreeCAD's Reversed to match. The sketch's normal must lie along that axis",
+      "means": "the world axis the cut goes toward (+Z cuts toward +Z). It replaces reversed: the hub sets FreeCAD's Reversed to match. The sketch's normal must lie along that axis",
       "values": [
        "+X",
        "-X",
@@ -12737,11 +12737,11 @@
      }
     ],
     "effects": [
-     "The pocket starts on its sketch's plane and goes into the body, against the sketch's normal",
+     "The pocket starts on its sketch's plane and goes against the sketch's normal (a sketch on XY: toward -Z)",
+     "It goes that way whether or not the body is there",
      "A cut that splits the body leaves 2 solids",
      "Its AllowCompound allows this, and health says so",
      "In normalSpan, 0 is the sketch plane, and + is the way the normal points",
-     "With reversed true, the extrusion goes against direction.along",
      "Built-in checks: volumeChange is at most -0.01 mm³, and stored.Length is the length sent. One that fails is in expected, and it stops a batch",
      "direction (+X … -Z, world axes) sets FreeCAD's Reversed so the pocket goes that way. The answer's direction gives the way it went"
     ],
@@ -14170,8 +14170,19 @@
       "means": "angle of the countersink"
      },
      "reversed": {
-      "means": "true drills the other way",
+      "means": "true drills the other way: along the sketch's normal",
       "default": false
+     },
+     "direction": {
+      "means": "the world axis the hole goes toward (+Z drills toward +Z). It replaces reversed: the hub sets FreeCAD's Reversed to match. The sketch's normal must lie along that axis",
+      "values": [
+       "+X",
+       "-X",
+       "+Y",
+       "-Y",
+       "+Z",
+       "-Z"
+      ]
      }
     },
     "links": [
@@ -14225,6 +14236,8 @@
      }
     ],
     "effects": [
+     "The hole starts on its sketch's plane and goes against the sketch's normal (a sketch on XY: toward -Z)",
+     "It goes that way whether or not the body is there",
      "A hole goes at the centre of every circle of the sketch, not construction geometry",
      "FreeCAD 1.1 also drills at the sketch's points",
      "In normalSpan, 0 is the sketch plane, and + is the way the normal points",
@@ -14429,6 +14442,17 @@
      },
      "reversed": {
       "type": "boolean"
+     },
+     "direction": {
+      "type": "string",
+      "enum": [
+       "+X",
+       "-X",
+       "+Y",
+       "-Y",
+       "+Z",
+       "-Z"
+      ]
      }
     },
     "required": [],
@@ -14439,258 +14463,31 @@
    "date": "2026-11-16",
    "runner": "steps",
    "steps": [
-    {
-     "let": {
-      "b": "=body(a.body)",
-      "sk": "=sketch_of(a.sketch, b)"
-     }
-    },
-    {
-     "refuse": {
-      "fmt": "{sk.Label} is not in {b.Label}: a feature takes a sketch of its own body."
-     },
-     "when": "=not b.hasObject(sk)"
-    },
-    {
-     "do": "=tip_shape(b)"
-    },
-    {
-     "let": {
-      "before": "=volume(b)",
-      "thread": "=a.thread",
-      "d": "=a.diameter"
-     }
-    },
-    {
-     "refuse": "diameter: mm, over 0 — or thread: \"M5\" for a standard size.",
-     "when": "=not thread and (not is_num(d) or d <= 0)"
-    },
-    {
-     "let": {
-      "depth": "=a.depth"
-     }
-    },
-    {
-     "refuse": "depth: mm, over 0, or \"through\".",
-     "when": "=depth is not None and depth != 'through' and (not is_num(depth) or depth <= 0)"
-    },
-    {
-     "let": {
-      "point": "=a.drillPoint"
-     }
-    },
-    {
-     "refuse": "drillPoint: flat or angled (118°).",
-     "when": "=point is not None and point not in ('flat', 'angled')"
-    },
-    {
-     "let": {
-      "fit": "=a.fit",
-      "fit_names": "={'close': ('Fine', 'Close'), 'normal': ('Medium', 'Normal'), 'loose': ('Coarse', 'Loose', 'Wide')}"
-     }
-    },
-    {
-     "refuse": "fit: close, normal or loose (FreeCAD's ThreadFit Fine, Medium or Coarse; with thread and threaded: false).",
-     "when": "=fit is not None and fit not in fit_names"
-    },
-    {
-     "let": {
-      "f": "=new(b, 'PartDesign::Hole', 'Hole')"
-     }
-    },
-    {
-     "set": {
-      "f.Profile": "=sk"
-     }
-    },
-    {
-     "let": {
-      "spots, points": "=hole_spots(sk, f)"
-     }
-    },
-    {
-     "refuse": {
-      "fmt": "{sk.Label} has no circles{' or points' if points else ''} that are not construction geometry: FreeCAD's Hole drills at each circle's centre{' and at each point' if points else ''}."
-     },
-     "when": "=not spots"
-    },
-    {
-     "when": "=thread",
-     "then": [
-      {
-       "set": {
-        "f.ThreadType": "ISOMetricProfile"
-       }
-      },
-      {
-       "let": {
-        "sizes": "=list(f.getEnumerationsOfProperty('ThreadSize'))",
-        "pick": "=thread_pick(sizes, thread, True)"
-       }
-      },
-      {
-       "when": "=pick is None",
-       "then": [
-        {
-         "set": {
-          "f.ThreadType": "ISOMetricFineProfile"
-         }
-        },
-        {
-         "let": {
-          "fine": "=list(f.getEnumerationsOfProperty('ThreadSize'))",
-          "pick": "=thread_pick(fine, thread, False)"
-         }
-        },
-        {
-         "when": "=pick is None",
-         "then": [
-          {
-           "let": {
-            "key": "=thread_key(thread)",
-            "same": "=[z for z in fine if key and (thread_key(z) or (None,))[0] == key[0]]"
-           }
-          },
-          {
-           "refuse": {
-            "fmt": "thread {thread!r}: not an ISO metric size FreeCAD has — coarse by diameter (\"M5\"): {', '.join(sizes[6:16])} …; fine pitches for M{key[0]:g}: {', '.join(same)}. This tool sets ISO metric threads only; FreeCAD's other ThreadType values (UNC, UNF, BSP …) are not set by it."
-           },
-           "when": "=same"
-          },
-          {
-           "refuse": {
-            "fmt": "thread {thread!r}: not an ISO metric size FreeCAD has — coarse by diameter (\"M5\"): {', '.join(sizes[6:16])} …; fine with its pitch: {', '.join(fine[10:14])} … This tool sets ISO metric threads only; FreeCAD's other ThreadType values (UNC, UNF, BSP …) are not set by it."
-           }
-          }
-         ]
-        }
-       ]
-      },
-      {
-       "set": {
-        "f.ThreadSize": "=pick",
-        "f.Threaded": "=bool(a.get('threaded', False))"
-       }
-      },
-      {
-       "when": "=not f.Threaded and fit and has_prop(f, 'ThreadFit')",
-       "then": [
-        {
-         "let": {
-          "fits": "=list(f.getEnumerationsOfProperty('ThreadFit'))",
-          "got": "=first([x for x in fit_names[fit] if x in fits])"
-         }
-        },
-        {
-         "set": {
-          "f.ThreadFit": "=got"
-         },
-         "when": "=got"
-        }
-       ]
-      }
-     ],
-     "else": [
-      {
-       "set": {
-        "f.Diameter": "=float(d)"
-       }
-      }
-     ]
-    },
-    {
-     "set": {
-      "f.ModelThread": "=bool(a.modelThread)"
-     },
-     "when": "=a.modelThread is not None and has_prop(f, 'ModelThread')"
-    },
-    {
-     "set": {
-      "f.DepthType": "ThroughAll"
-     },
-     "when": "=depth == 'through'"
-    },
-    {
-     "set": {
-      "f.DepthType": "Dimension",
-      "f.Depth": "=float(depth)"
-     },
-     "when": "=depth is not None and depth != 'through'"
-    },
-    {
-     "set": {
-      "f.DrillPoint": "='Angled' if point == 'angled' else 'Flat'"
-     },
-     "when": "=point is not None"
-    },
-    {
-     "let": {
-      "cut": "=a.cut"
-     }
-    },
-    {
-     "when": "=cut",
-     "then": [
-      {
-       "let": {
-        "opts": "=list(f.getEnumerationsOfProperty('HoleCutType'))",
-        "want": "=first([o for o in opts if o.lower() == str(cut).lower() and o != 'None'])",
-        "cuts": "=', '.join([o if ' ' in o else o.lower() for o in opts if o != 'None'])",
-        "end": "='.' if thread else ' (a thread size adds the screw standards FreeCAD has).'"
-       }
-      },
-      {
-       "refuse": {
-        "fmt": "cut {cut!r}: one of {cuts}{end}"
-       },
-       "when": "=want is None"
-      },
-      {
-       "set": {
-        "f.HoleCutType": "=want"
-       }
-      },
-      {
-       "when": "=any(k in a for k in ('cutDiameter', 'cutDepth', 'countersinkAngle')) or not thread",
-       "then": [
-        {
-         "set": {
-          "f.HoleCutCustomValues": true
-         },
-         "when": "=has_prop(f, 'HoleCutCustomValues')"
-        },
-        {
-         "set": {
-          "f.HoleCutDiameter": "=float(a.cutDiameter)"
-         },
-         "when": "='cutDiameter' in a"
-        },
-        {
-         "refuse": "cutDiameter: mm — needed for a counterbore or countersink on a plain diameter (a thread size gives its own).",
-         "when": "='cutDiameter' not in a and not thread"
-        },
-        {
-         "set": {
-          "f.HoleCutDepth": "=float(a.cutDepth)"
-         },
-         "when": "='cutDepth' in a"
-        },
-        {
-         "set": {
-          "f.HoleCutCountersinkAngle": "=float(a.countersinkAngle)"
-         },
-         "when": "='countersinkAngle' in a"
-        }
-       ]
-      }
-     ]
-    },
-    {
-     "set": {
-      "f.Reversed": true
-     },
-     "when": "=a.reversed"
-    }
+    {"let": {"b": "=body(a.body)", "sk": "=sketch_of(a.sketch, b)"}},
+    {"refuse": {"fmt": "{sk.Label} is not in {b.Label}: a feature takes a sketch of its own body."}, "when": "=not b.hasObject(sk)"},
+    {"do": "=tip_shape(b)"},
+    {"let": {"before": "=volume(b)", "thread": "=a.thread", "d": "=a.diameter"}},
+    {"refuse": "diameter: mm, over 0 — or thread: \"M5\" for a standard size.", "when": "=not thread and (not is_num(d) or d <= 0)"},
+    {"let": {"depth": "=a.depth"}},
+    {"refuse": "depth: mm, over 0, or \"through\".", "when": "=depth is not None and depth != 'through' and (not is_num(depth) or depth <= 0)"},
+    {"let": {"point": "=a.drillPoint"}},
+    {"refuse": "drillPoint: flat or angled (118°).", "when": "=point is not None and point not in ('flat', 'angled')"},
+    {"let": {"fit": "=a.fit", "fit_names": "={'close': ('Fine', 'Close'), 'normal': ('Medium', 'Normal'), 'loose': ('Coarse', 'Loose', 'Wide')}"}},
+    {"refuse": "fit: close, normal or loose (FreeCAD's ThreadFit Fine, Medium or Coarse; with thread and threaded: false).", "when": "=fit is not None and fit not in fit_names"},
+    {"let": {"f": "=new(b, 'PartDesign::Hole', 'Hole')"}},
+    {"set": {"f.Profile": "=sk"}},
+    {"let": {"spots, points": "=hole_spots(sk, f)"}},
+    {"refuse": {"fmt": "{sk.Label} has no circles{' or points' if points else ''} that are not construction geometry: FreeCAD's Hole drills at each circle's centre{' and at each point' if points else ''}."}, "when": "=not spots"},
+    {"when": "=thread", "then": [{"set": {"f.ThreadType": "ISOMetricProfile"}}, {"let": {"sizes": "=list(f.getEnumerationsOfProperty('ThreadSize'))", "pick": "=thread_pick(sizes, thread, True)"}}, {"when": "=pick is None", "then": [{"set": {"f.ThreadType": "ISOMetricFineProfile"}}, {"let": {"fine": "=list(f.getEnumerationsOfProperty('ThreadSize'))", "pick": "=thread_pick(fine, thread, False)"}}, {"when": "=pick is None", "then": [{"let": {"key": "=thread_key(thread)", "same": "=[z for z in fine if key and (thread_key(z) or (None,))[0] == key[0]]"}}, {"refuse": {"fmt": "thread {thread!r}: not an ISO metric size FreeCAD has — coarse by diameter (\"M5\"): {', '.join(sizes[6:16])} …; fine pitches for M{key[0]:g}: {', '.join(same)}. This tool sets ISO metric threads only; FreeCAD's other ThreadType values (UNC, UNF, BSP …) are not set by it."}, "when": "=same"}, {"refuse": {"fmt": "thread {thread!r}: not an ISO metric size FreeCAD has — coarse by diameter (\"M5\"): {', '.join(sizes[6:16])} …; fine with its pitch: {', '.join(fine[10:14])} … This tool sets ISO metric threads only; FreeCAD's other ThreadType values (UNC, UNF, BSP …) are not set by it."}}]}]}, {"set": {"f.ThreadSize": "=pick", "f.Threaded": "=bool(a.get('threaded', False))"}}, {"when": "=not f.Threaded and fit and has_prop(f, 'ThreadFit')", "then": [{"let": {"fits": "=list(f.getEnumerationsOfProperty('ThreadFit'))", "got": "=first([x for x in fit_names[fit] if x in fits])"}}, {"set": {"f.ThreadFit": "=got"}, "when": "=got"}]}], "else": [{"set": {"f.Diameter": "=float(d)"}}]},
+    {"set": {"f.ModelThread": "=bool(a.modelThread)"}, "when": "=a.modelThread is not None and has_prop(f, 'ModelThread')"},
+    {"set": {"f.DepthType": "ThroughAll"}, "when": "=depth == 'through'"},
+    {"set": {"f.DepthType": "Dimension", "f.Depth": "=float(depth)"}, "when": "=depth is not None and depth != 'through'"},
+    {"set": {"f.DrillPoint": "='Angled' if point == 'angled' else 'Flat'"}, "when": "=point is not None"},
+    {"let": {"cut": "=a.cut"}},
+    {"when": "=cut", "then": [{"let": {"opts": "=list(f.getEnumerationsOfProperty('HoleCutType'))", "want": "=first([o for o in opts if o.lower() == str(cut).lower() and o != 'None'])", "cuts": "=', '.join([o if ' ' in o else o.lower() for o in opts if o != 'None'])", "end": "='.' if thread else ' (a thread size adds the screw standards FreeCAD has).'"}}, {"refuse": {"fmt": "cut {cut!r}: one of {cuts}{end}"}, "when": "=want is None"}, {"set": {"f.HoleCutType": "=want"}}, {"when": "=any(k in a for k in ('cutDiameter', 'cutDepth', 'countersinkAngle')) or not thread", "then": [{"set": {"f.HoleCutCustomValues": true}, "when": "=has_prop(f, 'HoleCutCustomValues')"}, {"set": {"f.HoleCutDiameter": "=float(a.cutDiameter)"}, "when": "='cutDiameter' in a"}, {"refuse": "cutDiameter: mm — needed for a counterbore or countersink on a plain diameter (a thread size gives its own).", "when": "='cutDiameter' not in a and not thread"}, {"set": {"f.HoleCutDepth": "=float(a.cutDepth)"}, "when": "='cutDepth' in a"}, {"set": {"f.HoleCutCountersinkAngle": "=float(a.countersinkAngle)"}, "when": "='countersinkAngle' in a"}]}]},
+    {"refuse": "direction or reversed: one of them (direction sets FreeCAD's Reversed).", "when": "='direction' in a and 'reversed' in a"},
+    {"let": {"dir_rev": "=direction_reversed(sk, a.direction, 'pocket') if 'direction' in a else False"}},
+    {"set": {"f.Reversed": true}, "when": "=a.reversed or dir_rev"}
    ],
    "answer": {
     "via": "settle",
@@ -15227,6 +15024,10 @@
      },
      "sideFaces": {
       "means": "after the draft: each flat face not square to the pull, with its normal and angle to it (deg). sideFacesAt90 counts those at 90"
+     },
+     "pullEnds": {
+      "means": "the shape's width on the other two axes just inside each end along the pull: [{ at, x, y }]",
+      "unit": "mm"
      }
     },
     "refusalNotes": [
@@ -15855,7 +15656,6 @@
     ],
     "effects": [
      "FreeCAD 1.1's LinearPattern also has Direction2 and Occurrences2",
-     "In normalSpan, 0 is the sketch plane, and + is the way the normal points",
      "With direction2 (FreeCAD 1.1), the copies make a grid: every place along direction times every place along direction2",
      "Built-in check: copiesChanging equals copies.count (each copy changes the body). If it fails, it is in expected, and it stops a batch"
     ],
@@ -15958,7 +15758,7 @@
       "means": "when some copies changed nothing: how many of how many, where they are, and the body before"
      },
      "copiesPartial": {
-      "means": "when some copies removed less than their own solid: how many, their own volume and what they removed"
+      "means": "when some copies removed less than the original removed: how many, the original's volume removed and what they removed"
      },
      "repeated": {
       "means": "{ transformMode } for Transform body, or { features: [names] } for the features repeated"
@@ -16382,7 +16182,7 @@
       "means": "when some copies changed nothing: how many of how many, where they are, and the body before"
      },
      "copiesPartial": {
-      "means": "when some copies removed less than their own solid: how many, their own volume and what they removed"
+      "means": "when some copies removed less than the original removed: how many, the original's volume removed and what they removed"
      },
      "repeated": {
       "means": "{ transformMode } for Transform body, or { features: [names] } for the features repeated"
@@ -16827,7 +16627,6 @@
     "effects": [
      "The circle makes a sketch square to the path at its start",
      "It has two circles (a tube); with no wall, one (a rod)",
-     "In normalSpan, 0 is the sketch plane, and + is the way the normal points",
      "FreeCAD's AdditivePipe page asks for the profile square to the path and attached to a vertex of the path. sketch_new { edge: \"PathSketch.Edge1\" } makes such a profile sketch at the path's start",
      "Built-in check: volumeChange is at least 0.01 mm³, or with subtractive at most -0.01 mm³. If it fails, it is in expected, and it stops a batch"
     ],
@@ -18047,7 +17846,7 @@
      "up left out, on a standing face: z",
      "Sketch x is y × normal",
      "An axis shows as +X or as mostly +Z (12° off)",
-     "A sketch_add rectangle { corner: [-25, -20], size: [10, 10] } there is a block on one corner of the plate",
+     "Example, on that plate: sketch_add { \"kind\": \"rectangle\", \"corner\": [-25, -20], \"size\": [10, 10] } draws a 10 mm square at one corner",
      "attachment.supportType is FreeCAD's TypeId of what the sketch hangs on",
      "With edge, the sketch hangs on that edge, square to it, at its start (at: 0) or where at says. The answer gives its frame"
     ],
@@ -43495,6 +43294,9 @@
      },
      "partialCut": {
       "means": "op cut that took less than its tools' volume: how much it took and where things were"
+     },
+     "toolBodies": {
+      "means": "each body in bodies, and whether it is shown (FreeCAD's Visibility as it is after the call)"
      }
     }
    },
@@ -43608,28 +43410,7 @@
      "when": "=b.Tip != f"
     }
    ],
-   "answer": {
-    "via": "settle",
-    "with": [
-     "=b",
-     "=f",
-     "pd_boolean",
-     "=before"
-    ],
-    "then": [
-     {
-      "put": {
-       "bodies": "=[o.Label for o in others]"
-      }
-     },
-     {
-      "put": {
-       "partialCut": "=cut_share(f.Label, op, toolsWere, out, boxBefore)"
-      },
-      "when": "=cut_share(f.Label, op, toolsWere, out, boxBefore)"
-     }
-    ]
-   }
+   "answer": {"via": "settle", "with": ["=b", "=f", "pd_boolean", "=before"], "then": [{"put": {"bodies": "=[o.Label for o in others]"}}, {"put": {"toolBodies": "=[{'object': o.Label, 'shown': bool(get(o, 'Visibility', True))} for o in others]"}}, {"put": {"partialCut": "=cut_share(f.Label, op, toolsWere, out, boxBefore)"}, "when": "=cut_share(f.Label, op, toolsWere, out, boxBefore)"}]}
   },
   "sketch_copy": {
    "group": "sketch",

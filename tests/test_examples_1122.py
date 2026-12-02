@@ -151,7 +151,7 @@ class Placed(unittest.TestCase):
         self.assertIn("kind rectangle, corner [-25, -20], size [10, 10]", add)
         self.assertIn("Then pd_pad { length: 6 } makes the block", add)
         self.assertIn("bodyExtent is { x: [-25.0, 25.0], y: [-20.0, 20.0] }", new)
-        self.assertIn("sketch_add rectangle { corner: [-25, -20], size: [10, 10] } there is a block on one corner of the plate", new)
+        self.assertIn('Example, on that plate: sketch_add { "kind": "rectangle", "corner": [-25, -20], "size": [10, 10] } draws a 10 mm square at one corner', new)
         self.assertEqual(tj["sketch_new"]["inputSchema"]["properties"]["face"], {"type": "string"})  # a name or a word pick (29 Nov)
         with open(os.path.join(HERE, "..", "agentlink", "guides", "sketch.md"), encoding="utf-8") as f:
             g = f.read()

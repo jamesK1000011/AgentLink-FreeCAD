@@ -1082,7 +1082,11 @@ def build(item):
         try:
             c = Part.Circle(*pts)
         except Exception:
-            raise ToolError("invalid_input", f"{k}.points: three points not on one line.") from None
+            # QA s1201b fix 11: the fact, with the points given.
+            said = ", ".join(f"[{p.x:g}, {p.y:g}]" for p in pts)
+            what = "an arc" if k == "arc3" else "a circle"
+            raise ToolError("invalid_input", f"{k}.points {said} lie on one line, or two of them are the same point; "
+                                             f"{what} needs three points not on one line.") from None
         if k == "circle3":
             D.append(("d", ("Diameter", 0, 2 * c.Radius)))
             return [Part.Circle(c.Location, V(0, 0, 1), c.Radius)], C, D
