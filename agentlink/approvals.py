@@ -45,15 +45,17 @@ fingerprint): a new version needs a new approval.
 The FreeCAD window's Approve dialog (agentlink/person_ok.py) is an
 optional extra path: a person's press there gives the same approval.
 
-Only a client that asks the person before a tool call makes the client's
-approve call an approval (live findings, 22 Nov: a local model in a client
-that runs every tool without asking called approve_code by itself). The
-client names itself in the MCP initialize (clientInfo.name; note_client).
-ASKING_CLIENTS lists the clients known to ask. For any other client, or a
-connection that never said its name, approve_file and approve_code give no
-approval: the request goes to the FreeCAD window's Approve dialog, and the
-person's press there is the approval. With no window (headless), such a
-client cannot approve at all.
+Each client asks the person as it is set up (Claude Desktop's tool
+permissions, OpenCode's permission "ask" or "deny"), so a client's approve call
+is an approval unless the person names that client in the setting
+Mod/AgentLink ApproveInWindowFor (owner, 22 Nov: Agent Link does not judge a
+client by its name unless the person says so). For a client named there, the
+request goes to the FreeCAD window's Approve dialog, and the person's press
+there is the approval. ASKING_CLIENTS is kept for the log only. The setting is
+the person's: agents cannot change it (agentlink/families/app.py _GUARDED).
+A client that runs every tool without asking (live, 22 Nov: a local model
+called approve_code by itself) needs the person to set approve_* to "deny"
+or "ask" in that client, or to name it in ApproveInWindowFor.
 """
 import hashlib
 import json

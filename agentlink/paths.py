@@ -268,7 +268,18 @@ def check(tool, key, value, out_dir, write):
             raise ToolError("invalid_input", f"{key}: {raw} is a FreeCAD document already there — {tool} would write over it. Another name, or doc_save for the document itself.")
         if ext.lower() in {e.lower() for e in NEVER_WRITE_EXT}:
             raise ToolError("invalid_input", f"{key}: {raw} — the add-on writes models, drawings, data and G-code, never {ext} files (scripts, programs, settings).")
+        # Outside the session's folder, a file that is there already is the person's unless this hub wrote it
+        # (red team 2 Dec, M4): an export does not write over their STEP, STL or JSON files.
+        if not in_out and ext.lower() != ".fcstd" and os.path.isfile(real) and real not in WRITTEN:
+            raise ToolError("invalid_input", f"{key}: {raw} is a file that is there already, outside the session's folder, and this hub did not write it — "
+                                             f"{tool} would write over it. Give another name. Nothing was changed.")
+        WRITTEN.add(real)
     return value
+
+
+# The files outside the session's folder that a call was let write since FreeCAD started: written again, they are
+# the hub's own, not the person's (M4).
+WRITTEN = set()
 
 
 def local(session, p, expand=True, kind=None):

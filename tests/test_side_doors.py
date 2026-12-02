@@ -68,5 +68,50 @@ class PersonNotes(unittest.TestCase):
         self.assertEqual(got[4], 5000 - got[5])
 
 
+class CountCaps(unittest.TestCase):
+    def test_a_count_past_its_cap_is_refused_and_a_plain_one_is_not(self):
+        got = run('''
+    from agentlink import protocol
+    out = []
+    for name, args in (("pd_polar_pattern", {"count": 1000000}), ("pd_polar_pattern", {"count": 12}),
+                       ("asm_create_simulation", {"steps": 0}), ("pd_linear_pattern", {"count": 500, "count2": 500}),
+                       ("pd_linear_pattern", {"count": 5, "count2": 4})):
+        try:
+            protocol.count_cap(name, args)
+            out.append("ok")
+        except protocol.ToolError:
+            out.append("refused")
+    print(json.dumps(out))
+''')
+        self.assertEqual(got, ["refused", "ok", "refused", "refused", "ok"])
+
+
+class NoOverwriteOfThePersonsFiles(unittest.TestCase):
+    def test_an_existing_file_outside_the_session_folder_is_refused_once_written_by_the_hub_it_is_not(self):
+        got = run('''
+    import os, tempfile
+    from agentlink import paths, protocol
+    home = os.path.realpath(os.path.expanduser("~"))
+    base = tempfile.mkdtemp(dir=home if os.access(home, os.W_OK) else None)
+    out_dir = tempfile.mkdtemp()
+    theirs = os.path.join(base, "client.step")
+    open(theirs, "w").write("x")
+    res = []
+    for p in (theirs, os.path.join(base, "new.step")):
+        try:
+            paths.check("export_file", "path", p, out_dir, True)
+            res.append("ok")
+        except protocol.ToolError:
+            res.append("refused")
+    p2 = os.path.join(base, "new.step"); open(p2, "w").write("y")
+    try:
+        paths.check("export_file", "path", p2, out_dir, True); res.append("ok")
+    except protocol.ToolError:
+        res.append("refused")
+    print(json.dumps(res))
+''')
+        self.assertEqual(got, ["refused", "ok", "ok"])
+
+
 if __name__ == "__main__":
     unittest.main()

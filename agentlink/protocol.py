@@ -954,6 +954,38 @@ def close_in(n, names, k=4):
     return [t for _, _, t in scored[:k]]
 
 
+# Counts that make geometry or run a loop on the window's thread: the most a call may ask for (red team 2 Dec, M6).
+# A larger count held FreeCAD's window (a million pattern copies); the cards are not changed, the refusal says it.
+COUNT_CAPS = {
+    ("asm_create_simulation", "steps"): (1, 500), ("bim_grid", "count"): (1, 1000), ("bim_stairs", "steps"): (2, 200),
+    ("cam_dressup", "count"): (1, 100), ("fem_linearized_stresses", "points"): (5, 1000), ("meshobj_sections", "count"): (1, 1000),
+    ("meshobj_unwrap", "iterations"): (1, 10000), ("object_group", "count"): (1, 1000), ("part_cross_sections", "count"): (1, 1000),
+    ("part_primitive", "polygon"): (3, 1000), ("pd_primitive", "polygon"): (3, 1000), ("part_transform", "count"): (1, 1000),
+    ("pd_linear_pattern", "count"): (1, 1000), ("pd_linear_pattern", "count2"): (1, 1000), ("pd_polar_pattern", "count"): (1, 1000),
+    ("points_fit", "iterations"): (1, 100000), ("sheet_rows", "rows"): (1, 10000), ("sketch_array", "rows"): (1, 1000),
+    ("sketch_array", "cols"): (1, 1000), ("td_dim_format", "count"): (0, 15), ("history_undo", "steps"): (1, 1000),
+    ("history_redo", "steps"): (1, 1000),
+}
+COUNT_PRODUCTS = {"pd_linear_pattern": (("count", "count2"), 10000), "sketch_array": (("rows", "cols"), 10000)}
+
+
+def count_cap(name, args):
+    """Refuse a count outside its range (COUNT_CAPS); nothing runs."""
+    if not isinstance(args, dict):
+        return
+    for (t, k), (lo, hi) in COUNT_CAPS.items():
+        if t != name:
+            continue
+        v = args.get(k)
+        if isinstance(v, (int, float)) and not isinstance(v, bool) and not lo <= v <= hi:
+            raise ToolError("invalid_input", f"{k}: {v:g} is outside {lo} … {hi}. A larger count holds the FreeCAD window. Nothing was changed.")
+    if name in COUNT_PRODUCTS:
+        keys, hi = COUNT_PRODUCTS[name]
+        vals = [args.get(k) for k in keys]
+        if all(isinstance(v, int) and not isinstance(v, bool) for v in vals) and vals[0] * vals[1] > hi:
+            raise ToolError("invalid_input", f"{' × '.join(keys)}: {vals[0] * vals[1]} copies; {hi} at most. Nothing was changed.")
+
+
 def plain_name(server, n):
     """A tool's own name from a client's prefixed one (agentlink_pd_pad,
     mcp__…__pd_pad: the prefix the client puts on MCP tools). Only an exact
@@ -2202,6 +2234,7 @@ class Server:
 
                 _names.start(id(sess0) if sess0 is not None else None)
             read_as = check_input(tool.schema, args, tool.name)
+            count_cap(tool.name, args)
             if self.guard is not None:
                 with _ar.part("guard"):
                     self.guard(tool, args)
