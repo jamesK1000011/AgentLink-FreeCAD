@@ -614,7 +614,7 @@ def bake(session, base, shape, name=None, consumed=(), keep=False):
             iname = "_" + iname
         out = doc.addObject("Part::Feature", iname)
         out.Shape = shape
-        out.Label = label if name is None else session.unique(label)
+        out.Label = label if name is None else session.unique(label, own=out)
     hid = []
     for o in gone:
         if keep or o.InList:
