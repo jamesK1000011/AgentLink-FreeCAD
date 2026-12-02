@@ -130,6 +130,32 @@ LISTED_SCHEMAS = {
 }
 
 
+# Hub keys every call takes (protocol.HUB_KEYS): listed where a tool's own schema shuts out other fields, so a
+# client that checks the schema sends what the guides and the brief teach (guide vs schema audit, 2 Dec).
+LISTED_HUB_KEYS = {"what": {"anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}]}}
+
+
+def listed_schema(name, tool):
+    """The listed schema of run, batch or fast: the short calls list of LISTED_SCHEMAS and the tool's other inputs as
+    they are (guide vs schema audit, 2 Dec: start, writeTo, lines, check … were taught but not listed)."""
+    out = copy.deepcopy(LISTED_SCHEMAS[name])
+    own = (getattr(tool, "schema", None) or {}).get("properties") or {}
+    for k, v in own.items():
+        if k not in out["properties"]:
+            out["properties"][k] = copy.deepcopy(v)
+    return out
+
+
+def with_hub_keys(entry):
+    """A listed entry whose schema shuts out other fields gets the hub keys it lacks."""
+    sch = entry.get("inputSchema")
+    if isinstance(sch, dict) and sch.get("additionalProperties") is False:
+        props = sch.setdefault("properties", {})
+        for k, v in LISTED_HUB_KEYS.items():
+            props.setdefault(k, copy.deepcopy(v))
+    return entry
+
+
 def listing(server, tools):
     """The tools/list entries, with the STE descriptions when asked for,
     and in the static list the short listed schemas (LISTED_SCHEMAS)."""
@@ -141,13 +167,16 @@ def listing(server, tools):
             if e.get("name") in ste and e.get("name") not in carded:
                 e["description"] = ste[e["name"]]
             if e.get("name") in LISTED_SCHEMAS and mode() == "static":
-                e["inputSchema"] = copy.deepcopy(LISTED_SCHEMAS[e["name"]])
+                e["inputSchema"] = listed_schema(e["name"], next((t for t in tools if t.name == e["name"]), None))
                 if e.get("name") in carded:
                     # A tool with a card lists its does line and a bare schema
                     # (owner, 28 Nov): the meanings are in its card's inputNotes.
                     from . import cards
 
                     e["inputSchema"] = cards.bare(e["inputSchema"])
+    if mode() == "static":
+        for e in out:
+            with_hub_keys(e)
     return out
 
 

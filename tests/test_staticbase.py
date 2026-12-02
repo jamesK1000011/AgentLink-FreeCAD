@@ -6,6 +6,7 @@ import sys
 import unittest
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from agentlink import staticbase  # noqa: E402
 from agentlink.protocol import Server, Tool, ToolError  # noqa: E402
@@ -84,3 +85,28 @@ class Static(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ListedInputsAreTheTaughtOnes(unittest.TestCase):
+    """Guide vs schema audit, 2 Dec: the listed run, batch and fast schemas carry every input the tool takes
+    (start, writeTo, lines …), and a listed schema that shuts out other fields takes the hub key what."""
+
+    def test_batch_fast_and_the_closed_schemas(self):
+        from test_hubfix2 import in_a_process
+        from test_hubfix4 import SETUP
+        import tempfile
+
+        got = in_a_process(SETUP + '''
+    from agentlink import tools
+    s = tools.Session(out_dir=%r)
+    srv = tools.build_server(s, lean=False)
+    r = srv.handle({"jsonrpc": "2.0", "id": 1, "method": "tools/list", "params": {}})
+    print(json.dumps({t["name"]: sorted(t["inputSchema"].get("properties", {})) for t in r["result"]["tools"]}))
+''' % tempfile.mkdtemp())
+        for k in ("start", "writeTo", "lines", "check", "rollback", "path", "build", "title"):
+            self.assertIn(k, got["batch"])
+        for k in ("check", "keep", "rollback"):
+            self.assertIn(k, got["fast"])
+        self.assertEqual(got["run"], ["calls"])
+        self.assertIn("what", got["tool_find"])
+        self.assertIn("what", got["guide_read"])
