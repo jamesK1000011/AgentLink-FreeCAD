@@ -981,6 +981,8 @@ class Session:
         most). Top level: not inside a PartDesign body, a group or a page, and no other object links to it by a
         link property (an expression does not count). The parts (bodies, hidden) and the assemblies are left out:
         they have their own parts of the answer. ([rows], how many more)."""
+        from . import store as _store
+
         parts = {o.Name for o in cls._parts_in(doc, shown=True)} | {o.Name for o in cls._parts_in(doc, shown=False)}
 
         def linked_by(o):
@@ -1006,8 +1008,8 @@ class Session:
         rows = []
         for o in doc.Objects:
             t = getattr(o, "TypeId", "")
-            if o.Name in parts or t in cls.OBJECTS_SKIP or cls.helper(o):
-                continue
+            if o.Name in parts or t in cls.OBJECTS_SKIP or t == "PartDesign::Body" or cls.helper(o) or o.Name == _store.HOLDER:
+                continue  # a body (empty ones are in bodies) or the hub's own records
             try:
                 if o.getParentGeoFeatureGroup() is not None or o.getParentGroup() is not None:
                     continue
