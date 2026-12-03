@@ -337,14 +337,16 @@ def rank(rows, find, bonus=None):
     if not words:
         return []
     hits = _rank_words(rows, words, bonus)
-    # A word that no tool matches is searched by its stem (search-miss audit 2 Dec, P4).
-    if len(words) and any(not _rank_words(rows, [w], None) for w in words):
-        stemmed = []
-        for w in words:
-            s = light_stem(w)
-            stemmed.append(s if s != w and len(s) >= 4 and not _rank_words(rows, [w], None) else w)
-        if stemmed != words:
-            hits = _rank_words(rows, stemmed, bonus)
+    # A word that no tool matches is searched by its stem (search-miss audit 2 Dec, P4). Only when no tool
+    # matched every word: then each word is tried alone.
+    if hits and hits[0][1] == len(words):
+        return hits
+    stemmed = []
+    for w in words:
+        s = light_stem(w)
+        stemmed.append(s if s != w and len(s) >= 4 and not _rank_words(rows, [w], None) else w)
+    if stemmed != words:
+        hits = _rank_words(rows, stemmed, bonus)
     return hits
 
 
