@@ -1043,6 +1043,59 @@ INPUT_WRAPPERS = frozenset(("inputs", "input", "properties", "params", "paramete
 SCHEMA_TYPE_WORDS = frozenset(("string", "object", "array", "number", "integer", "boolean"))
 
 
+def _takes(p, kind):
+    """Whether an input's schema takes this JSON type (type, or in anyOf/oneOf)."""
+    if not isinstance(p, dict):
+        return False
+    t = p.get("type")
+    if t == kind or (isinstance(t, list) and kind in t):
+        return True
+    return any(_takes(x, kind) for x in (p.get("anyOf") or []) + (p.get("oneOf") or []))
+
+
+AXIS_WORDS = {"x": [1, 0, 0], "y": [0, 1, 0], "z": [0, 0, 1], "+x": [1, 0, 0], "+y": [0, 1, 0], "+z": [0, 0, 1],
+              "-x": [-1, 0, 0], "-y": [0, -1, 0], "-z": [0, 0, -1]}
+DIRECTION_FIELDS = frozenset(("normal", "direction", "dir", "axis", "toward", "along"))
+POINT_KEYS = (("u", "v"), ("x", "y"), ("x", "y", "z"))
+
+
+def coerce_inputs(props, args, tool):
+    """Narrow forms read as the field takes them (3 Dec held set, the refusals left after unwrap_inputs). Each is
+    said in the list it gives back: one name for a list field of that name plus s (object: "Wall" for objects);
+    an axis word for a direction list (normal: "z"); a point as an object for a list ({u, v}, {x, y, z});
+    <field>_unit beside its field; the tool's own name with true or false for its only true/false field."""
+    read_as = []
+    if not props or tool in STRICT_SHAPE:
+        return read_as
+    for k in [k for k in args if k not in props]:
+        plural = k + "s"
+        if plural in props and plural not in args and _takes_array(props[plural]):
+            v = args.pop(k)
+            args[plural] = v if isinstance(v, list) else [v]
+            read_as.append({"given": k, "as": plural})
+        elif k.endswith("_unit") and k[:-5] in props and k[:-5] in args and isinstance(args[k], str):
+            args.pop(k)
+            read_as.append({"names": [k], "reason": "unitOfField"})
+        elif names_tool(k, tool) and isinstance(args[k], bool):
+            flags = [f for f, sp in props.items() if _takes(sp, "boolean")]
+            if len(flags) == 1 and flags[0] not in args:
+                args[flags[0]] = args.pop(k)
+                read_as.append({"given": k, "as": flags[0]})
+    for k, sp in props.items():
+        v = args.get(k)
+        if not _takes_array(sp) or _takes(sp, "object"):
+            continue
+        if isinstance(v, str) and k in DIRECTION_FIELDS and not _takes(sp, "string") and v.strip().lower() in AXIS_WORDS:
+            args[k] = list(AXIS_WORDS[v.strip().lower()])
+            read_as.append({"given": k, "as": "axis word"})
+        elif isinstance(v, dict):
+            keys = next((ks for ks in POINT_KEYS if set(v) == set(ks)), None)
+            if keys and all(isinstance(v[x], (int, float)) and not isinstance(v[x], bool) for x in keys):
+                args[k] = [v[x] for x in keys]
+                read_as.append({"given": k, "as": "point list"})
+    return read_as
+
+
 def unwrap_inputs(props, args, tool):
     """The inputs one level down, under a key that is not a field here
     (INPUT_WRAPPERS or the tool's own name), taken from inside when every key
@@ -1106,6 +1159,7 @@ def check_input(schema, args, tool=None):
             raise ToolError("invalid_input", f"inputs go at the top level of a direct call: {form}, not inside arguments. "
                                              "A batch step is { tool, <its inputs> }: the inputs stand beside tool.")
     read_as.extend(unwrap_inputs(props, args, tool))
+    read_as.extend(coerce_inputs(props, args, tool))
     for old, new in (RENAMED_INPUTS.get(tool) or {}).items():
         if old in args and old not in props and new in props:
             raise ToolError("invalid_input", f"input.{old}: not an input of {tool}. The input is now called {new}: {tool} {{ {new}: {RENAMED_SHOWS.get(tool, 'name')} }}.")

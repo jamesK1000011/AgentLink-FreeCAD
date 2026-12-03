@@ -813,7 +813,7 @@ class Session:
 
     # Every top-level part that session_state's answer can have: the names
     # that its input what takes (27 Nov, decision 11).
-    STATE_PARTS = ("document", "label", "freecad", "bodies", "documents", "hidden", "assemblies", "step", "steps", "stepsLeftOut", "stepsOtherDocuments", "outDir",
+    STATE_PARTS = ("document", "label", "freecad", "bodies", "objects", "objectsLeftOut", "documents", "hidden", "assemblies", "step", "steps", "stepsLeftOut", "stepsOtherDocuments", "outDir",
                    "where", "next", "options", "toolsChanged", "leftOut", "warning", "machine", "queue", "dialog", "agentDocument", "frontDocument",
                    "mismatch", "time", "supervised", "launcher", "stamp", "state")
 
@@ -842,6 +842,7 @@ class Session:
         return [
             (("document", "label", "freecad"), lambda: {"document": self.doc.Name, "label": self.doc.Label, "freecad": ".".join(FreeCAD.Version()[:3])}),
             (("bodies",), lambda: {"bodies": [self._body_row(o) for o in self.bodies()] + self.empty_body_rows()}),
+            (("objects", "objectsLeftOut"), self._objects_state),
             (("documents",), lambda: {"documents": self.documents_state()}),
             (("hidden", "assemblies"), self._hidden_state),
             (("step",), lambda: {"step": len(self.steps)}),
@@ -968,6 +969,69 @@ class Session:
         except Exception:
             stale = None
         return {"toolsChanged": stale} if stale else {}
+
+    OBJECTS_CAP = 20
+    OBJECTS_SKIP = ("App::Origin", "App::Line", "App::Plane", "App::Point", "Assembly::AssemblyObject")
+
+    @classmethod
+    def objects_in(cls, doc, cap=None):
+        """The top-level objects of the tree that are not parts (3 Dec audit: pages, studies, sheets, meshes, point
+        clouds, loose sketches and Draft objects were in no part of session_state): each { name, label, type } and,
+        for one that holds others (a page's views, a group's or an analysis's members), holds: their labels (6 at
+        most). Top level: not inside a PartDesign body, a group or a page, and no other object links to it by a
+        link property (an expression does not count). The parts (bodies, hidden) and the assemblies are left out:
+        they have their own parts of the answer. ([rows], how many more)."""
+        parts = {o.Name for o in cls._parts_in(doc, shown=True)} | {o.Name for o in cls._parts_in(doc, shown=False)}
+
+        def linked_by(o):
+            for p in o.InList:
+                for prop in getattr(p, "PropertiesList", []):
+                    try:
+                        t = p.getTypeIdOfProperty(prop)
+                    except Exception:
+                        continue
+                    if not (t.startswith("App::PropertyLink") or t.startswith("App::PropertyXLink")):
+                        continue
+                    try:
+                        v = p.getPropertyByName(prop)
+                    except Exception:
+                        continue
+                    vals = v if isinstance(v, (list, tuple)) else [v]
+                    for x in vals:
+                        x = x[0] if isinstance(x, tuple) and x else x
+                        if x is o:
+                            return True
+            return False
+
+        rows = []
+        for o in doc.Objects:
+            t = getattr(o, "TypeId", "")
+            if o.Name in parts or t in cls.OBJECTS_SKIP or cls.helper(o):
+                continue
+            try:
+                if o.getParentGeoFeatureGroup() is not None or o.getParentGroup() is not None:
+                    continue
+            except Exception:
+                pass
+            if linked_by(o):
+                continue
+            row = {"name": o.Name, "label": o.Label, "type": t}
+            held = list(getattr(o, "Views", None) or getattr(o, "Group", None) or [])
+            if held and t not in ("PartDesign::Body",):
+                row["holds"] = [getattr(x, "Label", "") for x in held[:6]] + ([f"+{len(held) - 6}"] if len(held) > 6 else [])
+            rows.append(row)
+        cap = cls.OBJECTS_CAP if cap is None else cap
+        return rows[:cap], max(0, len(rows) - cap)
+
+    def _objects_state(self):
+        try:
+            rows, more = Session.objects_in(self.doc)
+        except Exception:
+            return {}
+        out = {"objects": rows} if rows else {}
+        if more:
+            out["objectsLeftOut"] = more
+        return out
 
     def _hidden_state(self):
         """Hidden parts (left out of bodies, of renders and of checks that go
@@ -1797,7 +1861,7 @@ def make_tools(session):
                               "(after a restart, for example). Then the tools that act on the front document act on the other one. doc_switch to the agent's "
                               "document binds both again. documents: every open document (name, label, unsaved, byAgent; the agent's own has agent: true). "
                               "machine: true adds the machine (chip, cores, memory, fan, heavy-job slots); it also comes while heavy jobs run or wait. "
-                              "orient: true answers only a short read: where, the documents, the agent's document and its bodies, the options. The answer gives all parts: document, label, freecad, bodies, documents, step, steps, outDir, where, next, options. steps: one line for each call that the hub ran or refused in the document the session is in now. Calls that only read (tool_find, guide_read, session_state, get and the like) have no line. The lines are in order. A line is \"call N: tool object: volume change …; history step S\". N counts the session's calls. S is the document's history step. A refused call has \"refused\" and its code. run, batch, fast and pick are not lines: each call that they run is. The list starts again at initialize. stepsLeftOut: how many older lines do not fit. stepsOtherDocuments: how many lines belong to other documents; they are not given. orient: true does not give steps. what: a part name or a list of part names. The answer then has only those parts. The part names: document, label, freecad, bodies, documents, hidden, assemblies, step, steps, stepsLeftOut, stepsOtherDocuments, outDir, where, next, options. More part names: toolsChanged, leftOut, warning, machine, queue, dialog, agentDocument, frontDocument, mismatch, time, supervised, launcher, stamp, state. stamp: the hub's step count and the document's undo count, as on each answer. state: one short read of what exists, the last step not refused and the stamp. supervised: true when the hidden FreeCAD answered, so this is not the document on screen. mismatch: true when the document in front is not the agent's. Tools that act on the front document act on it. doc_switch { document } binds both to the agent's again. hidden: the hidden bodies, not in bodies and not drawn by view_render (object_set { object, values: { Visibility: true } } shows one; view_render { objects } draws it anyway). queue.held: true when new heavy jobs wait for the person's go (queue_go), with heldBy { tool, since }. agentDocumentOwner person: do not change, save or close that document unless the person asks. An unknown name is refused, and the refusal lists the names. A part that the document does not have now is left out. what and orient together are refused. Changes nothing.",
+                              "orient: true answers only a short read: where, the documents, the agent's document and its bodies, the options. The answer gives all parts: document, label, freecad, bodies, objects, documents, step, steps, outDir, where, next, options. steps: one line for each call that the hub ran or refused in the document the session is in now. Calls that only read (tool_find, guide_read, session_state, get and the like) have no line. The lines are in order. A line is \"call N: tool object: volume change …; history step S\". N counts the session's calls. S is the document's history step. A refused call has \"refused\" and its code. run, batch, fast and pick are not lines: each call that they run is. The list starts again at initialize. stepsLeftOut: how many older lines do not fit. stepsOtherDocuments: how many lines belong to other documents; they are not given. orient: true does not give steps. what: a part name or a list of part names. The answer then has only those parts. The part names: document, label, freecad, bodies, objects, objectsLeftOut, documents, hidden, assemblies, step, steps, stepsLeftOut, stepsOtherDocuments, outDir, where, next, options. More part names: toolsChanged, leftOut, warning, machine, queue, dialog, agentDocument, frontDocument, mismatch, time, supervised, launcher, stamp, state. stamp: the hub's step count and the document's undo count, as on each answer. state: one short read of what exists, the last step not refused and the stamp. supervised: true when the hidden FreeCAD answered, so this is not the document on screen. mismatch: true when the document in front is not the agent's. Tools that act on the front document act on it. doc_switch { document } binds both to the agent's again. objects: the objects at the top of the tree that are not bodies. Examples: pages, studies, sheets, meshes, point clouds, sketches outside a body. Each is { name, label, type }. holds: what it holds (a page's views), 6 at most. 20 objects at most; objectsLeftOut: how many more. hidden: the hidden bodies, not in bodies and not drawn by view_render (object_set { object, values: { Visibility: true } } shows one; view_render { objects } draws it anyway). queue.held: true when new heavy jobs wait for the person's go (queue_go), with heldBy { tool, since }. agentDocumentOwner person: do not change, save or close that document unless the person asks. An unknown name is refused, and the refusal lists the names. A part that the document does not have now is left out. what and orient together are refused. Changes nothing.",
              obj({"launcher": {"type": "boolean"}, "orient": {"type": "boolean"}, "machine": {"type": "boolean"},
                   "what": {"anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}], "description": "A part name or a list of part names: the answer has only those parts."}}), s.session_state),
         Tool("app_force_restart", "Stop FreeCAD's window process and start it again in the background, whatever holds it (a dialog, a hang). Agent Link runs this outside FreeCAD. The "

@@ -191,6 +191,18 @@ def steps_of(server, c, where, runner="batch"):
         # What it is, never its own text (an echo of a failed call makes the same call again more likely).
         raise Refused(f"{where} is {describe(c)}, not an object. A step is {EXAMPLE}.")
     if "tool" not in c:
+        # A step whose one key is a tool's name, its inputs inside ({"history_undo": {"steps": 1}}; 3 Dec held
+        # set, gemma 4 times): read as that tool. The inputs stay under the name, so check_input reads them from
+        # inside and says so (unwrap_inputs: given <name>, as topLevel).
+        own = [k for k in c if k not in RESERVED]
+        if len(own) == 1 and isinstance(c[own[0]], dict):
+            from .cookbook import own_name
+
+            name = own_name(own[0])
+            tools = getattr(server, "tools", None) or {}
+            if isinstance(name, str) and name in tools:
+                c = dict(c, tool=name)
+    if "tool" not in c:
         if "call" in c:
             raise Refused(old_words("call", where, c["call"] if isinstance(c["call"], str) else None))
         if isinstance(c.get("each"), str):
