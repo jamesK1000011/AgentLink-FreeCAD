@@ -1035,6 +1035,38 @@ def orient_text(got):
 # The keys of a batch step (and of the batch) that come with arguments
 # when a direct call is sent in the step's form.
 WRAP_KEYS = frozenset(("rollback", "stopOnError"))
+# Keys that local models put a tool's inputs under (3 Dec, held set: gemma's
+# 31 refused calls, 24 of them the right fields one level down, under
+# inputs 8, properties 6, the tool's own name 4, object 4).
+INPUT_WRAPPERS = frozenset(("inputs", "input", "properties", "params", "parameters", "args", "object", "values"))
+# JSON-schema type words that a model copies from the card as a value of "type".
+SCHEMA_TYPE_WORDS = frozenset(("string", "object", "array", "number", "integer", "boolean"))
+
+
+def unwrap_inputs(props, args, tool):
+    """The inputs one level down, under a key that is not a field here
+    (INPUT_WRAPPERS or the tool's own name), taken from inside when every key
+    inside is a field here and none is also given outside. What it read is in
+    the list it gives back (read as … in the answer); [] when nothing."""
+    read_as = []
+    if not props or tool in STRICT_SHAPE:
+        return read_as
+    for k in [k for k in args if k not in props]:
+        inner = args.get(k)
+        if not isinstance(inner, dict) or not inner:
+            continue
+        if not (k in INPUT_WRAPPERS or names_tool(k, tool)):
+            continue
+        if not all(x in props for x in inner) or any(x in args for x in inner):
+            continue
+        args.pop(k)
+        args.update(inner)
+        read_as.append({"given": k, "as": "topLevel"})
+    t = args.get("type")
+    if "type" not in props and isinstance(t, str) and t in SCHEMA_TYPE_WORDS:
+        args.pop("type")
+        read_as.append({"names": ["type"], "reason": "schemaWord"})
+    return read_as
 
 
 def names_tool(v, tool):
@@ -1073,6 +1105,7 @@ def check_input(schema, args, tool=None):
             form = f"{tool} {{ {first}: … }}" if tool and first else "{ field: … }"
             raise ToolError("invalid_input", f"inputs go at the top level of a direct call: {form}, not inside arguments. "
                                              "A batch step is { tool, <its inputs> }: the inputs stand beside tool.")
+    read_as.extend(unwrap_inputs(props, args, tool))
     for old, new in (RENAMED_INPUTS.get(tool) or {}).items():
         if old in args and old not in props and new in props:
             raise ToolError("invalid_input", f"input.{old}: not an input of {tool}. The input is now called {new}: {tool} {{ {new}: {RENAMED_SHOWS.get(tool, 'name')} }}.")
