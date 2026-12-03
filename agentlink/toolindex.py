@@ -143,10 +143,49 @@ def tokens(text):
 
 
 def query_words(find):
-    """The words of a search that count: stop words go unless nothing is left."""
-    raw = [w for w in re.findall(r"[a-z0-9]+", str(find or "").lower()) if len(w) > 1]
+    """The words of a search that count: stop words go unless nothing is left. A hyphen pair is
+    also one word (add-on: addon; search-miss audit 2 Dec, P4)."""
+    text = str(find or "").lower()
+    raw = [w for w in re.findall(r"[a-z0-9]+", text) if len(w) > 1]
     kept = [w for w in raw if w not in STOP]
-    return list(dict.fromkeys(norm(w) for w in (kept or raw)))
+    joined = [a + b for a, b in re.findall(r"([a-z]+)-([a-z]+)", text)]
+    return list(dict.fromkeys([norm(w) for w in (kept or raw)] + [norm(w) for w in joined]))
+
+
+# Words of one action across every workbench (search-miss audit 2 Dec, P3): a tool whose own words have one
+# has the others too, on the tool's side (no tool is named here).
+SYNONYMS = (
+    {"delete", "remove", "erase", "del", "clear"},
+    {"copy", "duplicate", "copies"},
+    {"move", "place", "position", "placement"},
+    {"rotate", "turn", "orient"},
+    {"join", "glue", "merge", "fuse", "connect", "combine"},
+    {"hide", "show", "visible", "invisible", "visibility"},
+    {"overlap", "intersect", "interference", "collision", "clash"},
+    {"extend", "enlarge", "lengthen", "extension"},
+)
+_SYN = {}
+for _g in SYNONYMS:
+    for _w in _g:
+        _SYN.setdefault(norm(_w), set()).update(norm(x) for x in _g)
+
+
+def with_synonyms(words):
+    out = set(words)
+    for w in words:
+        out |= _SYN.get(w, set())
+    return out
+
+
+def light_stem(w):
+    """A word's stem, for a word that no tool matches (defeature: defeatur)."""
+    w = norm(w)
+    for suf, rep in (("ies", "y"), ("ying", "y"), ("ysis", "ys"), ("yse", "ys"), ("yze", "ys"), ("ise", ""), ("ize", ""),
+                     ("ing", ""), ("ure", ""), ("ed", ""), ("es", ""), ("e", "")):
+        if len(w) - len(suf) >= 4 and w.endswith(suf):
+            w = w[: len(w) - len(suf)] + rep
+            break
+    return w[:-1] if len(w) > 6 else w
 
 
 COMMAND_BONUS = 20
@@ -209,7 +248,7 @@ def score(words, name, e, description="", group="", about="", named=None):
     count a little against it."""
     name = name.lower()
     name_words = set(tokens(name))
-    idx_words = {norm(w) for w in e.get("words") or []}
+    idx_words = with_synonyms({norm(w) for w in e.get("words") or []} | name_words) - name_words
     cmd_words = set()
     for c in e.get("commands") or []:
         cmd_words |= command_tokens(c)
@@ -297,6 +336,19 @@ def rank(rows, find, bonus=None):
     words = query_words(find)
     if not words:
         return []
+    hits = _rank_words(rows, words, bonus)
+    # A word that no tool matches is searched by its stem (search-miss audit 2 Dec, P4).
+    if len(words) and any(not _rank_words(rows, [w], None) for w in words):
+        stemmed = []
+        for w in words:
+            s = light_stem(w)
+            stemmed.append(s if s != w and len(s) >= 4 and not _rank_words(rows, [w], None) else w)
+        if stemmed != words:
+            hits = _rank_words(rows, stemmed, bonus)
+    return hits
+
+
+def _rank_words(rows, words, bonus=None):
     named = workbenches_named(set(words))
     hits = []
     for r in rows:

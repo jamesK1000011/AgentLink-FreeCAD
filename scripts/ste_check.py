@@ -43,6 +43,7 @@ GUARDS = {"copy": r"\bcop(?:y|ies|ied)\b", "undo": r"\bundo", "refuse": r"\brefu
 
 # (tool, token): reason. Keep it short: a token is waived only when it truly does not belong.
 WAIVERS = {
+    ("tool_find", "8"): "the default limit is 10 since 2 Dec (search-miss audit P2: the wanted tool was often 9th or 10th)",
     ("export", "20"): "the 20 s estimate that sent an export to a job is gone (no prejudging, 18 Nov); a call past about 60 s moves to the background",
     ("export", "batch"): "the batch-only estimate question is gone with the estimates (18 Nov)",
     ("asm_joint", "get"): "the English verb in the original text, not the get tool that came on 22 Nov",

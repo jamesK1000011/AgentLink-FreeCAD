@@ -958,7 +958,7 @@
     "style": "full",
     "default": false,
     "tools": 6,
-    "chars": 21403,
+    "chars": 21404,
     "tokens": 6115,
     "estimatedCards": 6
    },
@@ -983,7 +983,7 @@
   ],
   "allHubListed": {
    "tools": 430,
-   "chars": 540550,
+   "chars": 540551,
    "estimatedCards": 29,
    "tokens": 154443
   },

@@ -241,6 +241,9 @@
     "cards": {
      "means": "with card and queries in one call: the cards"
     },
+    "related": {
+     "means": "with one card: the three tools its name's words find next, without itself"
+    },
     "notFound": {
      "means": "with card: each name that is no tool: { tool, near }, near is the close names, closest first"
     },
@@ -428,6 +431,7 @@
     "The hub reads each path in the call's whole answer and gives expected: [{ path, holds, wanted, got }].",
     "A call whose expect does not hold stops the batch there; its change stays (refused code expectNotHeld, status done), and rollback undoes the batch (status rolled_back).",
     "At a refusal, goOn { start, kept, documentsMade } names the calls that ran and stay; the same calls with start: goOn.start go on from the refused call",
+    "When the refused call ran and a check of its answer did not hold, it is in kept and goOn.start is the call after it",
     "A batch cannot hold a batch.",
     "A gui_input that opens a menu or dialog does not end the batch",
     "The calls after it run inside it, in order.",

@@ -3162,8 +3162,13 @@ def build_server(session, name="freecad-agentlink", version="1.0.0", lean=None):
                 # The calls before it ran and stay (s1128c QA: 12 runs sent the
                 # whole list again, doc_new too): the same list with start goes on.
                 kept = [first + j for j, r2 in enumerate(rows[:k]) if isinstance(r2, dict) and r2.get("ok") and not r2.get("takenBack")]
+                # A call whose check did not hold ran, and its change stays: it is kept, and the batch goes on
+                # after it (2 Dec answer-reading cases: start at it made the change a second time).
+                ran_stays = ref.get("code") == "expectNotHeld" and ref.get("status") == "done"
+                if ran_stays:
+                    kept = kept + [first + k]
                 if kept:
-                    out["goOn"] = {"start": first + k, "kept": kept}
+                    out["goOn"] = {"start": first + k + (1 if ran_stays else 0), "kept": kept}
                     made_docs = [((r2.get("result") or {}).get("document")) for r2 in rows[:k]
                                  if isinstance(r2, dict) and r2.get("ok") and not r2.get("takenBack") and r2.get("tool") == "doc_new"]
                     made_docs = [d for d in made_docs if d]
@@ -3197,12 +3202,15 @@ def build_server(session, name="freecad-agentlink", version="1.0.0", lean=None):
                 ks = go["kept"]
                 span = f"Call {ks[0]}" if len(ks) == 1 else f"Calls {ks[0]}–{ks[-1]}" if ks == list(range(ks[0], ks[-1] + 1)) else "Calls " + ", ".join(map(str, ks))
                 docs = go.get("documentsMade")
-                line = f"{span} ran and stay{'s' if len(ks) == 1 else ''}" + (f" (document {', '.join(docs)} is open)" if docs else "") + f". The batch stopped at call {go['start']}."
                 ref = out.get("refused") if isinstance(out.get("refused"), dict) else {}
-                if ref.get("code") == "expectNotHeld" and ref.get("status") == "done":
+                held_not = ref.get("code") == "expectNotHeld" and ref.get("status") == "done"
+                line = f"{span} ran and stay{'s' if len(ks) == 1 else ''}" + (f" (document {', '.join(docs)} is open)" if docs else "")
+                if held_not:
                     # Live, 30 Nov: a check that did not hold stops the batch after
                     # its call ran; that call's change stays too.
-                    line += f" Call {go['start']} ran too and its change stays: a check of its answer did not hold."
+                    line += f". The batch stopped after call {ref.get('call', go['start'] - 1)}: a check of its answer did not hold, and its change stays."
+                else:
+                    line += f". The batch stopped at call {go['start']}."
                 rest = list(out.items())
                 out.clear()  # in place: the caller keeps this dict
                 out["stays"] = line
@@ -3767,6 +3775,15 @@ def build_server(session, name="freecad-agentlink", version="1.0.0", lean=None):
         lone = isinstance(a.get("queries"), list) and len(a["queries"]) == 1 or isinstance(a.get("words"), str)
         if names and not qs and not (lone and not a.get("card")):
             got = tool_groups({"card": names if len(names) > 1 or isinstance(a.get("card"), list) else names[0]})
+            if len(names) == 1:
+                # The tools nearest to the one asked for: the top 3 hits of its name's words, without itself
+                # (search-miss audit 2 Dec, P6: doc_save asked for doc_save_all, pd_datum for td_datum).
+                from .protocol import name_words as _nw
+
+                near = tool_groups({"find": _nw(server, names[0]), "limit": 4}).get("tools") or []
+                rel = [h.get("tool") for h in near if h.get("tool") != names[0]][:3]
+                if rel:
+                    got["related"] = rel
             if read_as:
                 got["readAs"] = read_as
             return got
@@ -3776,14 +3793,36 @@ def build_server(session, name="freecad-agentlink", version="1.0.0", lean=None):
             # One query that is a name: its search hits and its card, as before.
             qs = names
             names = []
-        limit = int(a.get("limit") or 8)
+        limit = int(a.get("limit") or 10)
+        # A guessed name was searched by its words past the family word (pd_wall: wall); its whole words are
+        # searched too and merged after them, so a right family word still counts (search-miss audit 2 Dec, P5).
+        whole = {}
+        for r in read_as or []:
+            g = r.get("given")
+            if r.get("as") == "search" and isinstance(g, str) and r.get("searched"):
+                w = " ".join(p for p in g.lower().replace("-", "_").split("_") if p)
+                if w != r["searched"]:
+                    whole[r["searched"]] = w
+        from . import protocol as _proto
+        from . import toolindex as _ti
+
+        families = _proto.name_prefixes(server) | {_ti.norm(x) for ws in _ti.WORKBENCH_WORDS.values() for x in ws}
         out = []
         for q in qs:
             # Words that are a tool's name (or a client's prefixed name):
             # its card with the hits, so the next call can be the call.
             exact = server.tools.get(plain_name(server, q.strip()))
-            got = tool_groups({"find": q, "limit": limit, **({"group": a["group"]} if a.get("group") else {})})
-            one = {"find": q, "tools": got.get("tools") or []}
+            # A search of only family or workbench words ("mesh", "techdraw") answers the family, up to 40
+            # (search-miss audit 2 Dec, P1): a tie of equal tools is not cut by their names.
+            qw = _ti.query_words(q)
+            lim = max(limit, 40) if qw and all(w in families for w in qw) else limit
+            got = tool_groups({"find": q, "limit": lim, **({"group": a["group"]} if a.get("group") else {})})
+            hits = list(got.get("tools") or [])
+            if q in whole:
+                more = tool_groups({"find": whole[q], "limit": lim, **({"group": a["group"]} if a.get("group") else {})}).get("tools") or []
+                seen = {h.get("tool") for h in hits}
+                hits = (hits + [h for h in more if h.get("tool") not in seen])[:lim]
+            one = {"find": q, "tools": hits}
             if exact is not None:
                 one["card"] = tool_groups({"card": exact.name})["tools"][0]
             out.append(one)
@@ -3821,7 +3860,7 @@ def build_server(session, name="freecad-agentlink", version="1.0.0", lean=None):
                             "way. Changes nothing but which tools are listed. needs: tool reads that tool's own leading checks against the document now, and never runs it. Answer: "
                             "{ applies: true | false | null (not checked), wouldRefuse [{ code, words }], notChecked }. arguments: {…} also reads that call's checks; advice only. "
                             "find's hits that would refuse now come last, with applies: false. now: true carries appliesNow, the full form of the health's appliesNow line.", obj({"enable": {"type": "array", "items": {"type": "string"}}, "disable": {"type": "array", "items": {"type": "string"}}, "group": {"type": "string"}, "detail": {"type": "boolean"}, "find": {"type": "string"}, "now": {"type": "boolean"}, "card": {"anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}]}, "limit": {"type": "integer"}, "needs": {"type": "string"}, "arguments": {"type": "object"}}), tool_groups),
-        Tool("tool_find", "Find a tool by plain words: what it does, or FreeCAD's own command or workbench name. It gives up to limit (8) tools, best first. Each has its group, "
+        Tool("tool_find", "Find a tool by plain words: what it does, or FreeCAD's own command or workbench name. It gives up to limit (10) tools, best first. Each has its group, "
                           "and one line on what it does. queries: a list of searches (up to 6) and tool names (up to 20). card: a name or a list of names answers the "
                           "whole description and inputs of each one (its card). A name with a prefix, other letter case or a letter wrong is read as the name; readAs says so. "
                           "A card has two example calls and fill. plain has every input. ready is the same call filled from the open document. fill names the values to give. card and queries can be in one call: cards gives the cards, results the searches. groups: true gives the tool groups and what each holds. group: narrows a search. Every tool is "
